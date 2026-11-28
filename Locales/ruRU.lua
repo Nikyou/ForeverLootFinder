@@ -504,7 +504,6 @@ L["General"] = "Общие"
 L["Crafted"] = "Создаётся"
 L["Professions: mine first"] = "Профессии: сначала мои"
 L["Dungeons, Raids: hide empty places"] = "Подземелья, рейды: скрывать пустые"
-L["Dungeons, Raids: drop chance on icons"] = "Подземелья, рейды: шанс на значках"
 L["Auction price (Auctionator)"] = "Цена на аукционе (Auctionator)"
 L["For when Auctionator's own price lines are off."] = "Если строки цен Auctionator отключены."
 L["Empty columns stay hidden. Also: right-click the list header."] =
@@ -762,3 +761,23 @@ L["Honor & Ranks"] = "Честь и звания"
 
 -- Options/DisplayTab.lua
 L["Display"] = "Отображение"
+
+-- UI/Marks.lua
+L["Upgrade arrow"] = "Стрелка улучшения"
+L["Favourite star"] = "Звезда избранного"
+L["Quest mark"] = "Знак задания"
+L["Set piece"] = "Часть комплекта"
+
+-- Options/IconsTab.lua
+L["Icon corners"] = "Углы значков"
+L["Marks on the item icons of the card tabs: Dungeons, Quests, Professions and the rest. By slot is a list and has none."] =
+  "Метки на значках предметов во вкладках с карточками: «Подземелья», «Задания», «Профессии» и другие. «По ячейкам» — список, там их нет."
+L["Click a mark to pick it up, then click in a corner's list to put it there, or anywhere else to take it off. A corner shows the first mark in its list that the item has."] =
+  "Щёлкните метку, чтобы взять её, затем щёлкните по списку угла, чтобы положить туда, или в другом месте, чтобы убрать. В углу видна первая метка из списка, которая есть у предмета."
+L["Add a mark"] = "Добавить метку"
+L["Default corners"] = "Углы по умолчанию"
+L["Upgrade arrow: an upgrade for the scale picked at the top. Not shown while \"Upgrades only\" is on, every item there is one."] =
+  "Стрелка улучшения: улучшение по шкале, выбранной вверху. Не видна, пока включено «Только улучшения»: там улучшение — каждый предмет."
+L["Quest mark: a quest gives the item there. Not shown on the Quests tab."] =
+  "Знак задания: предмет даёт задание в этом месте. Не виден во вкладке «Задания»."
+L["Icons"] = "Значки"

@@ -7,8 +7,6 @@ local Cards = {}
 ns.Cards = Cards
 
 local ICON, GAP = 32, 4
--- where a drop chance goes
-local UNKNOWN_SOURCE = "|cffff8040?|r"
 Cards.TOP = 32 -- the tab's top bar, also a card's header
 
 -- every card tab shares one slot setting
@@ -82,12 +80,8 @@ function Cards.Create(parent, top)
         b.border = b:CreateTexture(nil, "OVERLAY")
         b.border:SetTexture("Interface\\Common\\WhiteIconFrame")
         b.border:SetAllPoints()
-        b.star = b:CreateTexture(nil, "OVERLAY", nil, 2)
-        b.star:SetSize(14, 14)
-        b.star:SetPoint("TOPRIGHT", 3, 3)
-        b.chance = b:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
-        b.chance:SetPoint("BOTTOMRIGHT", 1, 1)
-        b.chance:SetJustifyH("RIGHT")
+        ns.Marks.Attach(b)
+        b.star, b.chance = b.marks.star, b.marks.chance
         b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
         b:SetScript("OnEnter", function(self) ns.Guard(ns.Row.ShowTooltip, self) end)
         b:SetScript("OnLeave", function() ns.Row.HideTooltip() end)
@@ -108,12 +102,12 @@ function Cards.Create(parent, top)
 
     function view:ScrollToTop() self.scroll:SetVerticalScroll(0) end
 
-    -- buttons stay shown while rebound, so a hovered icon keeps its tooltip
-    function view:Render(list, opts)
+    -- buttons stay shown while rebound, so a hovered icon keeps its tooltip. marks: ns.Marks.Env
+    function view:Render(list, opts, marks)
         local width = self.scroll:GetWidth()
         if not width or width < 100 then width = 600 end
         local perLine = math.max(1, math.floor((width - 24) / (ICON + GAP)))
-        local profile = ns.addon.db.profile
+        local item = {}
         local y, used = 0, 0
         for i, entry in ipairs(list) do
             local c = card(i)
@@ -174,15 +168,8 @@ function Cards.Create(parent, top)
                     b:SetPoint("TOPLEFT", c, "TOPLEFT", left + column * (ICON + GAP), -(top + line * (ICON + GAP)))
                     b.icon:SetTexture(row.info.icon or 134400)
                     b.border:SetVertexColor(Labels.QualityRGB(row.info.quality))
-                    local tier = row.record.id > 0 and ns.Favourites.Get(row.record.id)
-                    b.star:SetShown(profile.stars and tier and true or false)
-                    if tier then W.SetStar(b.star, tier) end
-                    local chance = profile.cardChance ~= false and group.chances and group.chances[n]
-                    if row.record.noSource then
-                        b.chance:SetText(UNKNOWN_SOURCE)
-                    else
-                        b.chance:SetText(chance and ns.Labels.Chance(chance) or "")
-                    end
+                    item.row, item.chance, item.quest = row, group.chances and group.chances[n], group.quests and group.quests[n]
+                    ns.Marks.Apply(b, marks.corners, item, marks)
                     b:SetAlpha((row.status == "unknown" or row.status == "missing"
                                  or (row.filteredOut and row.filteredOut ~= "level")) and 0.5 or 1)
                     -- too high a level for now: red, not faded
@@ -219,6 +206,9 @@ end
 -- a set piece no addon gives a source for (SetsTab) goes on its card once, by the item alone
 local NO_SOURCE = {{}}
 
+-- folded into a PvP, reputation or event line, a quest leaves fromQuest or viaQuests on it
+local function fromQuest(source) return ns.Index.IsQuest(source) or source.fromQuest or source.viaQuests ~= nil end
+
 -- an item counts once per card however many of its groups it's in
 local function collect(spec, rows, ctx, grouped)
     local cards, order, shown, counted = {}, {}, 0, {}
@@ -241,12 +231,20 @@ local function collect(spec, rows, ctx, grouped)
                     seen[seenKey] = true
                     local group = card.groups[groupKey]
                     if not group then
-                        group = {label = groupLabel or "", order = groupOrder or (#card.list + 1), rows = {}, chances = {}}
+                        group = {
+                            label = groupLabel or "",
+                            order = groupOrder or (#card.list + 1),
+                            rows = {},
+                            chances = {},
+                            quests = {},
+                            at = {},
+                        }
                         card.groups[groupKey] = group
                         card.list[#card.list + 1] = group
                     end
                     group.rows[#group.rows + 1] = row
                     group.chances[#group.rows] = source.chance
+                    group.at[row] = #group.rows
                     if not card.has[row] then
                         card.has[row] = true
                         card.items = card.items + 1
@@ -255,6 +253,11 @@ local function collect(spec, rows, ctx, grouped)
                         counted[row] = true
                         shown = shown + 1
                     end
+                end
+                -- a boss drop that a quest there also gives still gets the mark
+                if fromQuest(source) then
+                    local group = card.groups[groupKey]
+                    group.quests[group.at[row]] = true
                 end
             end
         end
@@ -283,8 +286,9 @@ end
 -- the source switches a tab ignores, it lists those anyway: [tab key] = {"pvp"}
 Cards.OWN = {}
 
--- spec: key, label, accept, card, group?, grouping?, onSource?, entries?, emptyHint?, rows?, own?. see DungeonTab for a
--- full one. rows(slot, ctx) -> rows, ctx replaces the filtered list. alsoLoad() -> records asked for after the shown ones
+-- spec: key, label, accept, card, group?, grouping?, onSource?, entries?, emptyHint?, rows?, own?, wholeItems?. see
+-- DungeonTab for a full one. rows(slot, ctx) -> rows, ctx replaces the filtered list. alsoLoad() -> records asked for
+-- after the shown ones. wholeItems: the tab shows items "Upgrades only" leaves out, so its icons keep the arrow
 -- each gets (source, ctx, row): a tab can go by the item itself, not its sources (SetsTab)
 -- without spec.grouping a tab with group() always groups
 function Cards.Tab(spec)
@@ -323,7 +327,7 @@ function Cards.Tab(spec)
         end
         local cards, order, shown = collect(spec, rows, ctx, grouped)
         local list = (spec.entries or plainEntries)(cards, order, ctx, index)
-        ui.view:Render(list, ns.MainWindow.RowOptions(nil, nil, ctx))
+        ui.view:Render(list, ns.MainWindow.RowOptions(nil, nil, ctx), ns.Marks.Env(ctx, spec.key, not spec.wholeItems))
         -- new data keeps the scroll position
         if (kinds and kinds.tab) or ui.shownSlot ~= slot then ui.view:ScrollToTop() end
         if (kinds and (kinds.tab or kinds.data or kinds.filters)) or ui.shownSlot ~= slot then

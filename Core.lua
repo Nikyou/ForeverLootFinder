@@ -38,7 +38,8 @@ local defaults = {
         -- allItems: every tooltip, not only FLF's windows. auction off by default, Auctionator has its own line
         tooltip = {allItems = false, favourite = true, otherChars = false, auction = false},
         dungeonTab = {hideEmpty = false, byBoss = false},
-        cardChance = true,
+        -- the card tabs' icons, a corner's marks as "quest,chance": see UI/Marks.lua
+        iconCorners = {TOPLEFT = "upgrade", TOPRIGHT = "star", BOTTOMLEFT = "quest", BOTTOMRIGHT = "chance"},
         favourites = {defaultTier = "MUST"},
         reminder = {mode = "window"}, -- off, chat or window
         dropAlert = {toast = true, chat = true, sound = true},
@@ -80,12 +81,25 @@ local defaults = {
 ns.DEFAULTS = defaults
 
 -- MIGRATIONS[scope][n] upgrades from version n - 1
-local SCHEMA = {profile = 2, char = 1, global = 1}
+local SCHEMA = {profile = 3, char = 1, global = 1}
 local MIGRATIONS = {
     profile = {
         [1] = function() end,
         -- AceDB saves only changes and the old switch defaulted to on, so a saved value can only mean "off"
         [2] = function(profile) if type(profile.tooltip) == "table" then profile.tooltip.source = nil end end,
+        -- the drop chance switch became a corner of the icons: off takes it out of its corner
+        [3] = function(profile)
+            if profile.cardChance == false then
+                local corners = ns.Marks.Corners(profile)
+                for _, corner in ipairs(ns.Marks.CORNERS) do
+                    for i = #corners[corner], 1, -1 do
+                        if corners[corner][i] == "chance" then table.remove(corners[corner], i) end
+                    end
+                end
+                ns.Marks.Save(profile, corners)
+            end
+            profile.cardChance = nil
+        end,
     },
     char = {[1] = function() end},
     global = {[1] = function() end},

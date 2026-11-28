@@ -36,10 +36,6 @@ local function create(parent)
         profile().dungeonTab.hideEmpty = value
         changed()
     end)
-    controls.cardChance = left.check(L["Dungeons, Raids: drop chance on icons"], function(value)
-        profile().cardChance = value
-        changed()
-    end)
     controls.learnedFirst = left.check(L["Professions: mine first"], function(value)
         profile().craftTab.learnedFirst = value
         changed()
@@ -110,7 +106,6 @@ local function refresh()
     controls.missing:SetChecked(p.showMissing == true)
     controls.random:SetChecked(p.randomPass)
     controls.hideEmpty:SetChecked(p.dungeonTab.hideEmpty)
-    controls.cardChance:SetChecked(p.cardChance ~= false)
     controls.learnedFirst:SetChecked(p.craftTab.learnedFirst ~= false)
     for key, box in pairs(controls.columns) do
         box:SetChecked(ns.Row.ColumnChosen(p.columns, key))

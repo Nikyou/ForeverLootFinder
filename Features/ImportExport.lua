@@ -9,11 +9,9 @@ local PAYLOAD_VERSION = 1
 local ENUMS = {mode = {off = true, chat = true, window = true}}
 local SECTIONS = {
     "badges", "tooltip", "dungeonTab", "favourites", "reminder", "dropAlert", "tabs", "questTab", "craftTab", "questieKinds",
-    "columns",
+    "columns", "iconCorners",
 }
-local FLAGS = {
-    "showUnknown", "showMissing", "randomPass", "stars", "cardChance", "syndicator", "questie", "atlasloot", "auctionator",
-}
+local FLAGS = {"showUnknown", "showMissing", "randomPass", "stars", "syndicator", "questie", "atlasloot", "auctionator"}
 local WAYPOINTS = {auto = true, tomtom = true, pin = true}
 
 local function allowed(key, value)

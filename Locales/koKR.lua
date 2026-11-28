@@ -475,7 +475,6 @@ if not L then return end
 -- L["Crafted"] = true -- Translation missing
 -- L["Professions: mine first"] = true -- Translation missing
 -- L["Dungeons, Raids: hide empty places"] = true -- Translation missing
--- L["Dungeons, Raids: drop chance on icons"] = true -- Translation missing
 -- L["Auction price (Auctionator)"] = true -- Translation missing
 -- L["For when Auctionator's own price lines are off."] = true -- Translation missing
 -- L["Empty columns stay hidden. Also: right-click the list header."] = true -- Translation missing
@@ -695,3 +694,19 @@ if not L then return end
 
 -- Options/DisplayTab.lua
 -- L["Display"] = true -- Translation missing
+
+-- UI/Marks.lua
+-- L["Upgrade arrow"] = true -- Translation missing
+-- L["Favourite star"] = true -- Translation missing
+-- L["Quest mark"] = true -- Translation missing
+-- L["Set piece"] = true -- Translation missing
+
+-- Options/IconsTab.lua
+-- L["Icon corners"] = true -- Translation missing
+-- L["Marks on the item icons of the card tabs: Dungeons, Quests, Professions and the rest. By slot is a list and has none."] = true -- Translation missing
+-- L["Click a mark to pick it up, then click in a corner's list to put it there, or anywhere else to take it off. A corner shows the first mark in its list that the item has."] = true -- Translation missing
+-- L["Add a mark"] = true -- Translation missing
+-- L["Default corners"] = true -- Translation missing
+-- L["Upgrade arrow: an upgrade for the scale picked at the top. Not shown while \"Upgrades only\" is on, every item there is one."] = true -- Translation missing
+-- L["Quest mark: a quest gives the item there. Not shown on the Quests tab."] = true -- Translation missing
+-- L["Icons"] = true -- Translation missing

@@ -57,6 +57,7 @@ UI\Widgets.lua
 Options\Options.lua
 UI\Labels.lua
 UI\Row.lua
+UI\Marks.lua
 UI\Menu.lua
 UI\SetPanel.lua
 UI\AddFavourite.lua
@@ -74,6 +75,7 @@ UI\Tabs\SetsTab.lua
 UI\Tabs\FavouritesTab.lua
 Options\GeneralTab.lua
 Options\DisplayTab.lua
+Options\IconsTab.lua
 Options\FavouritesTab.lua
 Options\AddonsTab.lua
 Options\ProfilesTab.lua

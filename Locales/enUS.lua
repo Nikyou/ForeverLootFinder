@@ -475,7 +475,6 @@ L["General"] = true
 L["Crafted"] = true
 L["Professions: mine first"] = true
 L["Dungeons, Raids: hide empty places"] = true
-L["Dungeons, Raids: drop chance on icons"] = true
 L["Auction price (Auctionator)"] = true
 L["For when Auctionator's own price lines are off."] = true
 L["Empty columns stay hidden. Also: right-click the list header."] = true
@@ -696,3 +695,21 @@ L["Honor & Ranks"] = true
 
 -- Options/DisplayTab.lua
 L["Display"] = true
+
+-- UI/Marks.lua
+L["Upgrade arrow"] = true
+L["Favourite star"] = true
+L["Quest mark"] = true
+L["Set piece"] = true
+
+-- Options/IconsTab.lua
+L["Icon corners"] = true
+L["Marks on the item icons of the card tabs: Dungeons, Quests, Professions and the rest. By slot is a list and has none."] = true
+L["Click a mark to pick it up, then click in a corner's list to put it there, or anywhere else to take it off. A corner shows the first mark in its list that the item has."] =
+  true
+L["Add a mark"] = true
+L["Default corners"] = true
+L["Upgrade arrow: an upgrade for the scale picked at the top. Not shown while \"Upgrades only\" is on, every item there is one."] =
+  true
+L["Quest mark: a quest gives the item there. Not shown on the Quests tab."] = true
+L["Icons"] = true

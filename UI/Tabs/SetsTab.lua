@@ -124,6 +124,7 @@ end
 ns.Cards.Tab({
     key = "sets",
     label = L["Sets"],
+    wholeItems = true,
     -- every source of an item puts it on the same card, the card view counts it once
     accept = function(_, _, row) return setOf(row) ~= nil end,
     card = function(_, _, row)
