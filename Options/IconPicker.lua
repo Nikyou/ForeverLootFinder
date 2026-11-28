@@ -183,10 +183,13 @@ local function create()
     frame.iconDataProvider = provider
     frame.BorderBox.EditBoxHeaderText:SetText(L["Tier name:"])
 
-    -- the template's scripts call these on the frame
+    -- the template's buttons and events call these on the frame. its OnShow and OnHide were bound when it was made, so
+    -- those two are set again below
     function frame:OnShow()
         base.OnShow(self)
+        -- the filter only rebuilds the list when it changes, and it opens as it was
         provider.found = nil
+        provider:Build()
         local filters = rawget(_G, "IconSelectorPopupFrameIconFilterTypes")
         self:SetIconFilter(filters and filters.All or 1)
         self:Update()
@@ -203,6 +206,8 @@ local function create()
         base.OnHide(self)
         self.search:SetText("")
     end
+    frame:SetScript("OnShow", frame.OnShow)
+    frame:SetScript("OnHide", frame.OnHide)
 
     function frame:Update()
         local edit = self.BorderBox.IconSelectorEditBox
@@ -232,6 +237,8 @@ local function create()
 
     -- left of Okay, along the bottom
     local box = W.EditBox(frame, 200)
+    -- over the template's border box, which covers the frame
+    box:SetFrameLevel(frame.BorderBox:GetFrameLevel() + 1)
     box:SetPoint("BOTTOMLEFT", 74, 15)
     box:SetPoint("RIGHT", frame.BorderBox.OkayButton, "LEFT", -8, 0)
     box.label = W.Label(box, L["Search:"], 13, ns.Style.ACCENT)
