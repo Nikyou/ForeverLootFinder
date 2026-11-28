@@ -66,6 +66,7 @@ local function create(parent)
                 changed()
             end)
             box.Text:SetWidth(half - 30)
+            box.Text:SetJustifyH("LEFT")
             box:SetHitRectInsets(0, -math.min(box.Text:GetStringWidth() + 4, half - 26), 0, 0)
             controls.badges[badge.key] = box
             entries[#entries + 1] = {box, (j - i) * half}
