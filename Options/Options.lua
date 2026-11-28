@@ -349,8 +349,7 @@ function Options:NewTier(charKey, id)
     charKey = charKey or ns.charKey
     self:ShowDialog({
         title = L["New tier"],
-        message = format(L["A tier of %s's own, like \"Healer\" or \"Tank raid\". An item can be in several."],
-                         F.CharacterName(charKey)),
+        message = format(L["A tier of %s's own. An item can be in several."], F.CharacterName(charKey)),
         field = {label = L["Name"], text = ""},
         buttons = {
             {

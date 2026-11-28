@@ -141,10 +141,10 @@ L["Nothing new to import."] = true
 L["Copy this character's Dungeon Journal favourites as \"Nice to have\"?"] = true
 L["Add %s to your favourites as \"BiS\"?"] = true
 L["New tier"] = true
-L["A tier of %s's own, like \"Healer\" or \"Tank raid\". An item can be in several."] = true
 L["Couldn't make it: the name is empty or taken, or there are %d already."] = true
 L["Rename tier"] = true
 L["Rename"] = true
+L["A tier of %s's own. An item can be in several."] = true
 
 -- UI/Labels.lua
 L["Head"] = true

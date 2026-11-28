@@ -56,6 +56,11 @@ local function characterItems()
     return items
 end
 
+local function hasPicker()
+    local picker = rawget(_G, "ColorPickerFrame")
+    return picker ~= nil and picker.SetupColorPickerAndShow ~= nil
+end
+
 local function refresh()
     controls.defaultTier:SetValue(F().DefaultTier(), true)
     if not selected or not ns.addon.db.global.characters[selected] then selected = ns.charKey end
@@ -71,6 +76,7 @@ local function refresh()
             row.label:SetText(F().TierColor(tier.key) .. tier.label .. "|r")
             -- the three are everyone's
             for _, button in ipairs(row.buttons) do button:SetShown(tier.charKey ~= nil) end
+            row.buttons[2]:SetShown(tier.charKey ~= nil and hasPicker())
         end
     end
     controls.newTier:SetEnabled(#tiers - #F().TIERS < F().MAX_OWN)
@@ -79,6 +85,21 @@ local function refresh()
     controls.fdjTitle:SetShown(hasFDJ)
     controls.fdjHelp:SetShown(hasFDJ)
     refreshBiS()
+end
+
+-- the game's colour picker: the star changes as you pick, Cancel puts the old colour back
+local function pickColour(key)
+    local picker = rawget(_G, "ColorPickerFrame")
+    local old = F().Tier(key).color
+    -- a drag changes it many times a second, the windows redraw once it rests
+    local apply = W.Debounce(0.1, function(r, g, b) F().SetTierColour(key, r, g, b) end)
+    picker:SetupColorPickerAndShow({
+        r = old[1],
+        g = old[2],
+        b = old[3],
+        swatchFunc = function() apply(picker:GetColorRGB()) end,
+        cancelFunc = function() F().SetTierColour(key, old[1], old[2], old[3]) end,
+    })
 end
 
 -- buttons right to left: Delete, Colour, Rename
@@ -98,7 +119,7 @@ local function tierRow(parent)
                                   F().TierLabel(row.key)),
                                 {{label = L["Delete"], onClick = function() F().DeleteTier(row.key) end}, {label = L["Cancel"]}})
             end,
-        }, {L["Colour"], function() F().RecolourTier(row.key) end}, {L["Rename"], function() Options:RenameTier(row.key) end},
+        }, {L["Colour"], function() pickColour(row.key) end}, {L["Rename"], function() Options:RenameTier(row.key) end},
     }) do
         local button = W.Button(row, spec[1], nil, 20, spec[2])
         button:FitWidth(16)

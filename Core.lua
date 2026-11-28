@@ -78,7 +78,7 @@ local defaults = {
         -- ["Name-Realm"] = {name, realm, class, classID, race, raceID, level, faction, professions, pvpRank, standings}
         characters = {},
         favourites = {}, -- ["Name-Realm"] = {[itemID] = "BIS" or "BIS,c3"}: its tiers, in tier order
-        -- ["Name-Realm"] = {{key = "c3", label = "Healer", color = palette index}}, a character's own tiers
+        -- ["Name-Realm"] = {{key = "c3", label = name, color = {r, g, b}}}, a character's own tiers
         favouriteTiers = {},
         favouriteTierNext = 1,
         tradeSkills = {}, -- [skill line] = {[itemID] = spell or true}, from profession windows

@@ -15,7 +15,7 @@ for index, tier in ipairs(Favourites.TIERS) do
     Favourites.BY_TIER[tier.key] = tier
 end
 Favourites.IMPORT_TIER = "NICE"
--- a character's own tiers come after the three, each a colour from here
+-- a character's own tiers come after the three, a new one takes the next colour from here
 Favourites.PALETTE = {
     {0.25, 0.9, 0.35}, {1, 0.3, 0.3}, {1, 0.9, 0.25}, {0.3, 0.9, 0.9}, {1, 0.5, 0.8}, {0.65, 0.45, 1}, {0.8, 0.8, 0.8},
     {0.7, 0.55, 0.3},
@@ -29,7 +29,7 @@ local PAYLOAD_VERSION = 1
 local function global() return ns.addon.db.global end
 
 -- own tiers by key, all characters', worked out again after a change. keys are account-wide ("c3"), so two
--- characters' "Healer" never mix in a tooltip
+-- characters' tiers of the same name never mix in a tooltip
 local own, ownOf
 local function ownTiers()
     local saved = global().favouriteTiers or {}
@@ -40,7 +40,7 @@ local function ownTiers()
             own[tier.key] = {
                 key = tier.key,
                 label = tier.label,
-                color = Favourites.PALETTE[tier.color] or Favourites.PALETTE[1],
+                color = type(tier.color) == "table" and tier.color or Favourites.PALETTE[tier.color] or Favourites.PALETTE[1],
                 order = 100 + (tonumber(tier.key:match("%d+") or "") or 0),
                 charKey = charKey,
             }
@@ -108,7 +108,7 @@ local function join(keys)
     return table.concat(list, ",")
 end
 
--- the item's tiers coloured, "BiS, Healer"
+-- the item's tiers coloured, "BiS, Must have"
 function Favourites.TiersText(value)
     local parts = {}
     for _, key in ipairs(Favourites.Keys(value)) do
@@ -234,7 +234,8 @@ function Favourites.CreateTier(label, charKey)
     for _, tier in ipairs(Favourites.TiersFor(charKey)) do if tier.label == label then return nil end end
     local key = "c" .. global().favouriteTierNext
     global().favouriteTierNext = global().favouriteTierNext + 1
-    list[#list + 1] = {key = key, label = label, color = (#list % #Favourites.PALETTE) + 1}
+    local colour = Favourites.PALETTE[(#list % #Favourites.PALETTE) + 1]
+    list[#list + 1] = {key = key, label = label, color = {colour[1], colour[2], colour[3]}}
     changedTiers()
     return key
 end
@@ -253,10 +254,10 @@ function Favourites.RenameTier(key, label)
     changedTiers()
 end
 
-function Favourites.RecolourTier(key)
+function Favourites.SetTierColour(key, r, g, b)
     local tier = ownTier(key)
     if not tier then return end
-    tier.color = (tier.color or 1) % #Favourites.PALETTE + 1
+    tier.color = {r, g, b}
     changedTiers()
 end
 

@@ -151,12 +151,12 @@ L["Copy this character's Dungeon Journal favourites as \"Nice to have\"?"] =
   "Скопировать избранное Dungeon Journal этого персонажа как «Желательно»?"
 L["Add %s to your favourites as \"BiS\"?"] = "Добавить %s в избранное как «БиС»?"
 L["New tier"] = "Новый приоритет"
-L["A tier of %s's own, like \"Healer\" or \"Tank raid\". An item can be in several."] =
-  "Собственный приоритет персонажа %s, например «Лекарь» или «Танк в рейде». Предмет может быть в нескольких."
 L["Couldn't make it: the name is empty or taken, or there are %d already."] =
   "Не получилось: название пустое или занято, или их уже %d."
 L["Rename tier"] = "Переименовать приоритет"
 L["Rename"] = "Переименовать"
+L["A tier of %s's own. An item can be in several."] =
+  "Собственный приоритет персонажа %s. Предмет может быть в нескольких."
 
 -- UI/Labels.lua
 L["Head"] = "Голова"

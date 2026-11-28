@@ -1,7 +1,7 @@
 #### 1.5.2
 ##### New
 * Marks in the corners of item icons on the Dungeons, Quests and other card tabs: an upgrade arrow, a quest mark for items a quest gives, and owned, BoE and set piece marks. Pick what goes in each corner on the new Icons settings page, along with the icon and text size and which items fade.
-* Favourite tiers of your own, like "Healer" or "Tank raid", for each character. An item can be in several tiers at once: right-click it to tick them.
+* Favourite tiers of your own for each character, named and coloured as you like. An item can be in several tiers at once: right-click it to tick them.
 
 ##### Changed
 * A new look for the settings window: pages listed on the left, every addon on a card of its own, and alerts now on the General page.

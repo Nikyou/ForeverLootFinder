@@ -141,10 +141,10 @@ if not L then return end
 -- L["Copy this character's Dungeon Journal favourites as \"Nice to have\"?"] = true -- Translation missing
 -- L["Add %s to your favourites as \"BiS\"?"] = true -- Translation missing
 -- L["New tier"] = true -- Translation missing
--- L["A tier of %s's own, like \"Healer\" or \"Tank raid\". An item can be in several."] = true -- Translation missing
 -- L["Couldn't make it: the name is empty or taken, or there are %d already."] = true -- Translation missing
 -- L["Rename tier"] = true -- Translation missing
 -- L["Rename"] = true -- Translation missing
+-- L["A tier of %s's own. An item can be in several."] = true -- Translation missing
 
 -- UI/Labels.lua
 -- L["Head"] = true -- Translation missing
