@@ -168,6 +168,8 @@ end
 local function create()
     local base = template()
     frame = CreateFrame("Frame", "ForeverLootFinderIconPicker", UIParent, "IconSelectorPopupFrameTemplate")
+    -- the template sits it beside its parent's right edge, the macro window's; UIParent's is off the screen
+    frame:ClearAllPoints()
     frame:SetPoint("CENTER")
     frame:SetFrameStrata("DIALOG")
     frame:SetToplevel(true)
