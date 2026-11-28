@@ -146,7 +146,7 @@ local function iconTooltip(button)
     local index, icon = button:GetSelectionIndex(), button:GetSelection()
     GameTooltip:SetOwner(button, "ANCHOR_TOPLEFT")
     if index == 1 then
-        GameTooltip:AddLine(L["Coloured star"])
+        GameTooltip:AddLine(L["Default star"])
     else
         GameTooltip:AddLine(format("%d |cff71d5ff%s|r", index, tostring(icon)))
         local name = type(icon) == "number" and (iconNames() or {})[icon]

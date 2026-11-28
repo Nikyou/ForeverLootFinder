@@ -737,6 +737,6 @@ L["Text size"] = true
 L["Default sizes"] = true
 
 -- Options/IconPicker.lua
-L["Coloured star"] = true
 L["Tier name:"] = true
 L["Search:"] = true
+L["Default star"] = true

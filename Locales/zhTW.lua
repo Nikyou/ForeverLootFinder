@@ -733,6 +733,6 @@ if not L then return end
 -- L["Default sizes"] = true -- Translation missing
 
 -- Options/IconPicker.lua
--- L["Coloured star"] = true -- Translation missing
 -- L["Tier name:"] = true -- Translation missing
 -- L["Search:"] = true -- Translation missing
+-- L["Default star"] = true -- Translation missing

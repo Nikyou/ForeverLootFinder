@@ -812,6 +812,6 @@ L["Text size"] = "Размер текста"
 L["Default sizes"] = "Размеры по умолчанию"
 
 -- Options/IconPicker.lua
-L["Coloured star"] = "Цветная звезда"
 L["Tier name:"] = "Название приоритета:"
 L["Search:"] = "Поиск:"
+L["Default star"] = "Звезда по умолчанию"
