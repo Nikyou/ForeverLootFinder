@@ -299,6 +299,8 @@ function DungeonJournal.ReadData(fdj)
     end
     local shared = type(fdj.SHARED_BY_BOSS) == "table" and fdj.SHARED_BY_BOSS or {}
     local rates = type(fdj.DROP_RATES) == "table" and fdj.DROP_RATES or nil
+    -- FDJ 2.1.8 keeps fullItemsTBD but stopped showing its note, so its own answer counts when it has one
+    local showsTBD = type(fdj.ShowsItemsTBD) == "function" and fdj.ShowsItemsTBD
 
     for order, key in ipairs(fdj.ORDER) do
         local dungeon = type(key) == "string" and fdj.DB[key]
@@ -315,7 +317,7 @@ function DungeonJournal.ReadData(fdj)
                 levelMax = high,
                 location = type(dungeon.location) == "string" and dungeon.location or nil,
                 icon = dungeon.icon,
-                incomplete = dungeon.fullItemsTBD == true,
+                incomplete = showsTBD and select(2, pcall(showsTBD, key)) == true or not showsTBD and dungeon.fullItemsTBD == true,
                 bosses = {},
             }
             -- from FDJ's DungeonEntrances.lua
