@@ -102,7 +102,7 @@ local function pickColour(key)
     })
 end
 
--- buttons right to left: Delete, Colour, Rename
+-- buttons right to left: Delete, Colour. the star opens Blizzard's icon popup, which renames an own tier too
 local function tierRow(parent)
     local row = CreateFrame("Frame", nil, parent)
     row:SetSize(Options.COLUMN, 24)
@@ -111,11 +111,12 @@ local function tierRow(parent)
     row.icon:SetSize(18, 18)
     row.icon:SetPoint("LEFT", 0, 0)
     row.icon:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
-    row.icon:SetScript("OnClick", function()
-        local key = row.key
-        ns.IconPicker.Open(function(icon) F().SetTierIcon(key, icon) end)
+    row.icon:SetScript("OnClick", function() ns.IconPicker.EditTier(row.key) end)
+    W.AddTooltip(row.icon, function(tooltip)
+        local tier = F().Tier(row.key)
+        tooltip:AddLine(tier and tier.charKey and L["Click: rename it or choose an icon"] or L["Click: choose an icon"])
     end)
-    W.AddTooltip(row.icon, function(tooltip) tooltip:AddLine(L["Click: choose an icon"]) end)
+    row.icon:SetEnabled(ns.IconPicker.Available())
     row.star = row.icon:CreateTexture(nil, "ARTWORK")
     row.star:SetAllPoints()
     row.buttons = {}
@@ -128,7 +129,7 @@ local function tierRow(parent)
                                   F().TierLabel(row.key)),
                                 {{label = L["Delete"], onClick = function() F().DeleteTier(row.key) end}, {label = L["Cancel"]}})
             end,
-        }, {L["Colour"], function() pickColour(row.key) end}, {L["Rename"], function() Options:RenameTier(row.key) end},
+        }, {L["Colour"], function() pickColour(row.key) end},
     }) do
         local button = W.Button(row, spec[1], nil, 20, spec[2])
         button:FitWidth(16)

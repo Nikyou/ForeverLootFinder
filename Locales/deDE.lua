@@ -142,8 +142,6 @@ if not L then return end
 -- L["Add %s to your favourites as \"BiS\"?"] = true -- Translation missing
 -- L["New tier"] = true -- Translation missing
 -- L["Couldn't make it: the name is empty or taken, or there are %d already."] = true -- Translation missing
--- L["Rename tier"] = true -- Translation missing
--- L["Rename"] = true -- Translation missing
 -- L["A tier of %s's own. An item can be in several."] = true -- Translation missing
 
 -- UI/Labels.lua
@@ -526,6 +524,7 @@ if not L then return end
 -- L["BiS, Must have and Nice to have are every character's, the rest the selected one's own. An item can be in several: right-click it."] = true -- Translation missing
 -- L["Adding"] = true -- Translation missing
 -- L["Click: choose an icon"] = true -- Translation missing
+-- L["Click: rename it or choose an icon"] = true -- Translation missing
 
 -- Options/ProfilesTab.lua
 -- L["Current profile"] = true -- Translation missing
@@ -734,8 +733,6 @@ if not L then return end
 -- L["Default sizes"] = true -- Translation missing
 
 -- Options/IconPicker.lua
--- L["Choose an icon"] = true -- Translation missing
--- L["This client lists no icons: type one below."] = true -- Translation missing
--- L["Item ID, icon name, or shift-click a link:"] = true -- Translation missing
--- L["Use"] = true -- Translation missing
 -- L["Coloured star"] = true -- Translation missing
+-- L["Tier name:"] = true -- Translation missing
+-- L["Search:"] = true -- Translation missing

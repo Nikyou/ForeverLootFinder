@@ -343,10 +343,11 @@ function Options:ShowProfileImport()
     })
 end
 
--- id: an item to put in it once it's made (the right-click menu)
+-- id: an item to put in it once it's made (the right-click menu). Blizzard's icon popup, a name dialog without it
 function Options:NewTier(charKey, id)
     local F = ns.Favourites
     charKey = charKey or ns.charKey
+    if ns.IconPicker.Available() then return ns.IconPicker.NewTier(charKey, id) end
     self:ShowDialog({
         title = L["New tier"],
         message = format(L["A tier of %s's own. An item can be in several."], F.CharacterName(charKey)),
@@ -365,15 +366,6 @@ function Options:NewTier(charKey, id)
                 end,
             }, {label = L["Cancel"]},
         },
-    })
-end
-
-function Options:RenameTier(key)
-    local F = ns.Favourites
-    self:ShowDialog({
-        title = L["Rename tier"],
-        field = {label = L["Name"], text = F.TierLabel(key)},
-        buttons = {{label = L["Rename"], onClick = function(name) F.RenameTier(key, name) end}, {label = L["Cancel"]}},
     })
 end
 

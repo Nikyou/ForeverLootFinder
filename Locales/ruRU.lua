@@ -153,8 +153,6 @@ L["Add %s to your favourites as \"BiS\"?"] = "Добавить %s в избра�
 L["New tier"] = "Новый приоритет"
 L["Couldn't make it: the name is empty or taken, or there are %d already."] =
   "Не получилось: название пустое или занято, или их уже %d."
-L["Rename tier"] = "Переименовать приоритет"
-L["Rename"] = "Переименовать"
 L["A tier of %s's own. An item can be in several."] =
   "Собственный приоритет персонажа %s. Предмет может быть в нескольких."
 
@@ -566,6 +564,7 @@ L["BiS, Must have and Nice to have are every character's, the rest the selected 
   "«БиС», «Обязательно» и «Желательно» есть у всех персонажей, остальные — только у выбранного. Предмет может быть в нескольких: щёлкните по нему правой кнопкой."
 L["Adding"] = "Добавление"
 L["Click: choose an icon"] = "Щелчок — выбрать значок"
+L["Click: rename it or choose an icon"] = "Щелчок — переименовать или выбрать значок"
 
 -- Options/ProfilesTab.lua
 L["Current profile"] = "Текущий профиль"
@@ -813,10 +812,6 @@ L["Text size"] = "Размер текста"
 L["Default sizes"] = "Размеры по умолчанию"
 
 -- Options/IconPicker.lua
-L["Choose an icon"] = "Выбор значка"
-L["This client lists no icons: type one below."] =
-  "Клиент не даёт список значков: введите значок ниже."
-L["Item ID, icon name, or shift-click a link:"] =
-  "ID предмета, имя значка или ссылка (Shift+щелчок):"
-L["Use"] = "Применить"
 L["Coloured star"] = "Цветная звезда"
+L["Tier name:"] = "Название приоритета:"
+L["Search:"] = "Поиск:"
