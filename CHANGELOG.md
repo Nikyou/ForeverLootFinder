@@ -1,3 +1,14 @@
+#### 1.5.2
+##### New
+* Marks in the corners of item icons on the Dungeons, Quests and other card tabs: an upgrade arrow, a quest mark for items a quest gives, and owned, BoE and set piece marks. Pick what goes in each corner on the new Icons settings page, along with the icon and text size and which items fade.
+
+##### Changed
+* A new look for the settings window: pages listed on the left, every addon on a card of its own, and alerts now on the General page.
+
+##### Fixed
+* GearQuest scores counting ranged attack power for classes other than hunters.
+* Dungeon cards still saying the loot list is incomplete after DungeonJournal dropped that note.
+
 #### 1.5.1
 ##### New
 * Crafted gear shows where to get its recipe: who sells it, the quest that gives it, or what drops it and where.
