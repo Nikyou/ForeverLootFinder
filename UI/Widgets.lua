@@ -370,7 +370,7 @@ end
 -- the raid star desaturated, then tinted with the tier colour
 function W.SetStar(texture, tier)
     texture:SetTexture(ns.Tooltip.STAR_TEXTURE)
-    local data = tier and ns.Favourites.BY_TIER[tier]
+    local data = tier and ns.Favourites.Tier(tier)
     if data then
         texture:SetDesaturated(true)
         texture:SetVertexColor(data.color[1], data.color[2], data.color[3])

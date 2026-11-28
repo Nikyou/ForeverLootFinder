@@ -34,9 +34,10 @@ end
 
 local function F() return ns.Favourites end
 
+-- clicking a star adds with it, on the logged-in character
 local function tierItems()
     local items = {}
-    for _, tier in ipairs(F().TIERS) do items[#items + 1] = {value = tier.key, text = tier.label} end
+    for _, tier in ipairs(F().TiersFor(ns.charKey)) do items[#items + 1] = {value = tier.key, text = tier.label} end
     return items
 end
 
@@ -56,10 +57,23 @@ local function characterItems()
 end
 
 local function refresh()
-    controls.defaultTier:SetValue(ns.addon.db.profile.favourites.defaultTier)
+    controls.defaultTier:SetValue(F().DefaultTier(), true)
     if not selected or not ns.addon.db.global.characters[selected] then selected = ns.charKey end
     controls.character:SetValue(selected, true)
     controls.delete:SetEnabled(selected ~= ns.charKey)
+    local tiers = F().TiersFor(selected)
+    for i, row in ipairs(controls.tiers) do
+        local tier = tiers[i]
+        row:SetShown(tier ~= nil)
+        if tier then
+            row.key = tier.key
+            W.SetStar(row.star, tier.key)
+            row.label:SetText(F().TierColor(tier.key) .. tier.label .. "|r")
+            -- the three are everyone's
+            for _, button in ipairs(row.buttons) do button:SetShown(tier.charKey ~= nil) end
+        end
+    end
+    controls.newTier:SetEnabled(#tiers - #F().TIERS < F().MAX_OWN)
     local hasFDJ = F().HasFDJList()
     controls.fdj:SetShown(hasFDJ)
     controls.fdjTitle:SetShown(hasFDJ)
@@ -67,43 +81,50 @@ local function refresh()
     refreshBiS()
 end
 
+-- buttons right to left: Delete, Colour, Rename
+local function tierRow(parent)
+    local row = CreateFrame("Frame", nil, parent)
+    row:SetSize(Options.COLUMN, 24)
+    row.star = row:CreateTexture(nil, "ARTWORK")
+    row.star:SetSize(14, 14)
+    row.star:SetPoint("LEFT", 2, 0)
+    row.buttons = {}
+    local right
+    for _, spec in ipairs({
+        {
+            L["Delete"], function()
+                Options:Confirm(format(
+                                  L["Delete the tier \"%s\"? Its items stay in their other tiers, or stop being favourites."],
+                                  F().TierLabel(row.key)),
+                                {{label = L["Delete"], onClick = function() F().DeleteTier(row.key) end}, {label = L["Cancel"]}})
+            end,
+        }, {L["Colour"], function() F().RecolourTier(row.key) end}, {L["Rename"], function() Options:RenameTier(row.key) end},
+    }) do
+        local button = W.Button(row, spec[1], nil, 20, spec[2])
+        button:FitWidth(16)
+        if right then
+            button:SetPoint("RIGHT", right, "LEFT", -4, 0)
+        else
+            button:SetPoint("RIGHT", -20, 0)
+        end
+        right = button
+        row.buttons[#row.buttons + 1] = button
+    end
+    row.label = W.Label(row, "")
+    row.label:SetPoint("LEFT", row.star, "RIGHT", 6, 0)
+    row.label:SetPoint("RIGHT", right, "LEFT", -6, 0)
+    row.label:SetWordWrap(false)
+    return row
+end
+
 local function create(parent)
     local left = W.Column(parent, 0, Options.COLUMN)
-    left.title(L["Tiers"])
-    local lines = {}
-    for _, tier in ipairs(F().TIERS) do
-        lines[#lines + 1] = F().TierColor(tier.key) .. ns.Tooltip.STAR .. " " .. tier.label .. "|r"
-    end
-    left.label(table.concat(lines, "    "))
-    left.label(L["Click adds items with this tier:"])
-    controls.defaultTier = W.Dropdown(parent, 220, tierItems,
-                                      function(value) ns.addon.db.profile.favourites.defaultTier = value end)
-    left.place(controls.defaultTier, 34)
-
-    controls.fdjTitle = left.title(L["From the Dungeon Journal"])
-    controls.fdjHelp = left.help(L["Copies this character's Dungeon Journal favourites once, as \"Nice to have\"."], 0)
-    controls.fdj = W.Button(parent, L["Import FDJ favourites"], nil, 22, function() Options:ImportFDJ() end)
-    controls.fdj:FitWidth()
-    left.place(controls.fdj, 30)
-
-    left.title(L["AtlasLoot BiS lists"])
-    left.help(L["Adds a list's items as \"BiS\". Nothing is imported until you click."], 0)
-    controls.bis = W.Dropdown(parent, Options.COLUMN - 20, bisItems, function(value) bisList = value end)
-    left.place(controls.bis, 34)
-    controls.bisImport = W.Button(parent, L["Import BiS list"], nil, 22, function()
-        for _, list in ipairs(bisLists()) do if list.key == bisList then return Options:ImportBiS(list) end end
-    end)
-    controls.bisImport:FitWidth()
-    left.place(controls.bisImport, 30)
-    controls.bisMissing = left.help("", 0)
-
-    local right = W.Column(parent, Options.RIGHT, Options.COLUMN)
-    right.title(L["Characters"])
+    left.title(L["Characters"])
     controls.character = W.Dropdown(parent, Options.COLUMN - 20, characterItems, function(value)
         selected = value
-        refresh()
+        Options:RefreshActiveTab()
     end)
-    right.place(controls.character, 34)
+    left.place(controls.character, 34)
     controls.delete = W.Button(parent, L["Delete character"], nil, 22, function()
         Options:Confirm(format(L["Delete %s and their favourites?"], selected), {
             {
@@ -111,23 +132,62 @@ local function create(parent)
                 onClick = function()
                     F().DeleteCharacter(selected)
                     selected = ns.charKey
-                    refresh()
+                    Options:RefreshActiveTab()
                 end,
             }, {label = L["Cancel"]},
         })
     end)
     controls.delete:FitWidth()
-    right.place(controls.delete, 34)
-    right.help(L["Characters are added on login. The current one can't be deleted."], 0)
+    left.place(controls.delete, 34)
+    left.help(L["Characters are added on login. The current one can't be deleted."], 0)
+
+    left.title(L["Tiers"])
+    left.help(
+      L["BiS, Must have and Nice to have are every character's, the rest the selected one's own. An item can be in several: right-click it."],
+      0)
+    controls.tiers = {}
+    for i = 1, #F().TIERS + F().MAX_OWN do
+        controls.tiers[i] = tierRow(parent)
+        left.place(controls.tiers[i], 26)
+    end
+    controls.newTier = W.Button(parent, L["New tier..."], nil, 22, function() Options:NewTier(selected) end)
+    controls.newTier:FitWidth()
+    left.place(controls.newTier, 34)
+
+    local right = W.Column(parent, Options.RIGHT, Options.COLUMN)
+    right.title(L["Adding"])
+    right.label(L["Click adds items with this tier:"])
+    controls.defaultTier = W.Dropdown(parent, 220, tierItems,
+                                      function(value) ns.addon.db.profile.favourites.defaultTier = value end)
+    right.place(controls.defaultTier, 34)
 
     right.title(L["Share"])
     right.help(L["The selected character's favourites and tiers, as a string."], 0)
     local export = W.Button(parent, L["Export favourites"], nil, 22, function() Options:ShowFavouritesExport(selected) end)
     export:FitWidth()
-    right.place(export, 0)
+    right.place(export, 30)
     local import = W.Button(parent, L["Import favourites"], nil, 22, function() Options:ShowFavouritesImport(selected) end)
     import:FitWidth()
     import:SetPoint("LEFT", export, "RIGHT", 6, 0)
+
+    controls.fdjTitle = right.title(L["From the Dungeon Journal"])
+    controls.fdjHelp = right.help(L["Copies this character's Dungeon Journal favourites once, as \"Nice to have\"."], 0)
+    controls.fdj = W.Button(parent, L["Import FDJ favourites"], nil, 22, function() Options:ImportFDJ() end)
+    controls.fdj:FitWidth()
+    right.place(controls.fdj, 30)
+
+    right.title(L["AtlasLoot BiS lists"])
+    right.help(L["Adds a list's items as \"BiS\". Nothing is imported until you click."], 0)
+    controls.bis = W.Dropdown(parent, Options.COLUMN - 20, bisItems, function(value) bisList = value end)
+    right.place(controls.bis, 34)
+    controls.bisImport = W.Button(parent, L["Import BiS list"], nil, 22, function()
+        for _, list in ipairs(bisLists()) do if list.key == bisList then return Options:ImportBiS(list) end end
+    end)
+    controls.bisImport:FitWidth()
+    right.place(controls.bisImport, 30)
+    controls.bisMissing = right.help("", 0)
 end
 
 table.insert(ns.OptionsTabs, {key = "favourites", label = L["Favourites"], Create = create, Refresh = refresh})
+
+ns.OnChange(function(kinds) if kinds.favourites then Options:RefreshActiveTab() end end)

@@ -140,6 +140,11 @@ if not L then return end
 -- L["Nothing new to import."] = true -- Translation missing
 -- L["Copy this character's Dungeon Journal favourites as \"Nice to have\"?"] = true -- Translation missing
 -- L["Add %s to your favourites as \"BiS\"?"] = true -- Translation missing
+-- L["New tier"] = true -- Translation missing
+-- L["A tier of %s's own, like \"Healer\" or \"Tank raid\". An item can be in several."] = true -- Translation missing
+-- L["Couldn't make it: the name is empty or taken, or there are %d already."] = true -- Translation missing
+-- L["Rename tier"] = true -- Translation missing
+-- L["Rename"] = true -- Translation missing
 
 -- UI/Labels.lua
 -- L["Head"] = true -- Translation missing
@@ -254,6 +259,7 @@ if not L then return end
 -- L["Already on shopping list \"%s\"."] = true -- Translation missing
 -- L["Added to shopping list \"%s\"."] = true -- Translation missing
 -- L["Auctionator couldn't add it."] = true -- Translation missing
+-- L["New tier..."] = true -- Translation missing
 
 -- UI/SetPanel.lua
 -- L["Favourite all pieces"] = true -- Translation missing
@@ -447,6 +453,8 @@ if not L then return end
 -- L["No source listed"] = true -- Translation missing
 -- L["Add item"] = true -- Translation missing
 -- L["Any wearable item, even one no addon lists. It shows only here."] = true -- Translation missing
+-- L["Use filters"] = true -- Translation missing
+-- L["Off: every favourite shows, whatever the filters say. The search box still works."] = true -- Translation missing
 
 -- Options/GeneralTab.lua
 -- L["Rare"] = true -- Translation missing
@@ -513,6 +521,10 @@ if not L then return end
 -- L["AtlasLoot BiS lists"] = true -- Translation missing
 -- L["Adds a list's items as \"BiS\". Nothing is imported until you click."] = true -- Translation missing
 -- L["Import BiS list"] = true -- Translation missing
+-- L["Delete the tier \"%s\"? Its items stay in their other tiers, or stop being favourites."] = true -- Translation missing
+-- L["Colour"] = true -- Translation missing
+-- L["BiS, Must have and Nice to have are every character's, the rest the selected one's own. An item can be in several: right-click it."] = true -- Translation missing
+-- L["Adding"] = true -- Translation missing
 
 -- Options/ProfilesTab.lua
 -- L["Current profile"] = true -- Translation missing

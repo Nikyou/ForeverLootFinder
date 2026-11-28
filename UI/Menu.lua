@@ -84,13 +84,14 @@ function Menu.Row(owner, record, row, charKey)
     ns.Widgets.ContextMenu(owner, function(_, root)
         root:CreateTitle(info.name or record.name or "?")
         if id then
-            local function isTier(tier) return ns.Favourites.Get(id, charKey) == tier end
-            local function setTier(tier) ns.Favourites.Set(id, tier, charKey) end
-            for _, tier in ipairs(ns.Favourites.TIERS) do
-                root:CreateRadio(ns.Favourites.TierColor(tier.key) .. tier.label .. "|r", isTier, setTier, tier.key)
+            local function isTier(tier) return ns.Favourites.Has(id, tier, charKey) end
+            local function setTier(tier) ns.Favourites.SetTier(id, tier, not isTier(tier), charKey) end
+            for _, tier in ipairs(ns.Favourites.TiersFor(charKey)) do
+                root:CreateCheckbox(ns.Favourites.TierColor(tier.key) .. tier.label .. "|r", isTier, setTier, tier.key)
             end
+            root:CreateButton(L["New tier..."], function() ns.Options:NewTier(charKey, id) end)
             if ns.Favourites.Get(id, charKey) then
-                root:CreateButton(L["Remove from favourites"], function() setTier(nil) end)
+                root:CreateButton(L["Remove from favourites"], function() ns.Favourites.Set(id, nil, charKey) end)
             end
             root:CreateDivider()
         end

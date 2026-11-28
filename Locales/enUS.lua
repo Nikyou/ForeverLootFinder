@@ -140,6 +140,11 @@ L["Merge"] = true
 L["Nothing new to import."] = true
 L["Copy this character's Dungeon Journal favourites as \"Nice to have\"?"] = true
 L["Add %s to your favourites as \"BiS\"?"] = true
+L["New tier"] = true
+L["A tier of %s's own, like \"Healer\" or \"Tank raid\". An item can be in several."] = true
+L["Couldn't make it: the name is empty or taken, or there are %d already."] = true
+L["Rename tier"] = true
+L["Rename"] = true
 
 -- UI/Labels.lua
 L["Head"] = true
@@ -254,6 +259,7 @@ L["Add to Auctionator shopping list"] = true
 L["Already on shopping list \"%s\"."] = true
 L["Added to shopping list \"%s\"."] = true
 L["Auctionator couldn't add it."] = true
+L["New tier..."] = true
 
 -- UI/SetPanel.lua
 L["Favourite all pieces"] = true
@@ -447,6 +453,8 @@ L["Dropped by many creatures"] = true
 L["No source listed"] = true
 L["Add item"] = true
 L["Any wearable item, even one no addon lists. It shows only here."] = true
+L["Use filters"] = true
+L["Off: every favourite shows, whatever the filters say. The search box still works."] = true
 
 -- Options/GeneralTab.lua
 L["Rare"] = true
@@ -513,6 +521,11 @@ L["It has no lists for your class yet."] = true
 L["AtlasLoot BiS lists"] = true
 L["Adds a list's items as \"BiS\". Nothing is imported until you click."] = true
 L["Import BiS list"] = true
+L["Delete the tier \"%s\"? Its items stay in their other tiers, or stop being favourites."] = true
+L["Colour"] = true
+L["BiS, Must have and Nice to have are every character's, the rest the selected one's own. An item can be in several: right-click it."] =
+  true
+L["Adding"] = true
 
 -- Options/ProfilesTab.lua
 L["Current profile"] = true

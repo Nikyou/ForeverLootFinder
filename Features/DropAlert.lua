@@ -57,12 +57,11 @@ local function createToast()
     toast:Hide()
 end
 
-local function showToast(link, tier, id)
+local function showToast(link, value, id)
     if not toast then createToast() end
     local icon = C_Item.GetItemIconByID and C_Item.GetItemIconByID(id)
     toast.icon:SetTexture((not isSecret(icon) and icon) or 134400)
-    toast.title:SetText(
-      format(L["Favourite dropped (%s)"], ns.Favourites.TierColor(tier) .. ns.Favourites.TierLabel(tier) .. "|r"))
+    toast.title:SetText(format(L["Favourite dropped (%s)"], ns.Favourites.TiersText(value)))
     toast.text:SetText(link)
     toast:Show()
     toast.serial = (toast.serial or 0) + 1
@@ -73,12 +72,12 @@ end
 function DropAlert.Check(link)
     local id = ns.Util.ItemIDFromLink(link)
     if not id then return end
-    local tier = ns.Favourites.Get(id)
-    if not tier then return end
+    local value = ns.Favourites.Value(id)
+    if not value then return end
     if not DropAlert.ShouldAlert(seen, id, GetTime()) then return end
     local settings = ns.addon.db.profile.dropAlert
-    if settings.toast then showToast(link, tier, id) end
-    if settings.chat then ns.Print(format(L["Favourite dropped: %s (%s)"], link, ns.Favourites.TierLabel(tier))) end
+    if settings.toast then showToast(link, value, id) end
+    if settings.chat then ns.Print(format(L["Favourite dropped: %s (%s)"], link, ns.Favourites.TiersText(value))) end
     if settings.sound and SOUNDKIT then PlaySound(SOUNDKIT.RAID_WARNING or 8959, "Master") end
 end
 

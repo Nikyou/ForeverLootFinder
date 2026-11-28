@@ -150,6 +150,13 @@ L["Nothing new to import."] = "Нечего импортировать."
 L["Copy this character's Dungeon Journal favourites as \"Nice to have\"?"] =
   "Скопировать избранное Dungeon Journal этого персонажа как «Желательно»?"
 L["Add %s to your favourites as \"BiS\"?"] = "Добавить %s в избранное как «БиС»?"
+L["New tier"] = "Новый приоритет"
+L["A tier of %s's own, like \"Healer\" or \"Tank raid\". An item can be in several."] =
+  "Собственный приоритет персонажа %s, например «Лекарь» или «Танк в рейде». Предмет может быть в нескольких."
+L["Couldn't make it: the name is empty or taken, or there are %d already."] =
+  "Не получилось: название пустое или занято, или их уже %d."
+L["Rename tier"] = "Переименовать приоритет"
+L["Rename"] = "Переименовать"
 
 -- UI/Labels.lua
 L["Head"] = "Голова"
@@ -268,6 +275,7 @@ L["Add to Auctionator shopping list"] = "В список покупок Auctiona
 L["Already on shopping list \"%s\"."] = "Уже в списке покупок «%s»."
 L["Added to shopping list \"%s\"."] = "Добавлено в список покупок «%s»."
 L["Auctionator couldn't add it."] = "Auctionator не смог его добавить."
+L["New tier..."] = "Новый приоритет..."
 
 -- UI/SetPanel.lua
 L["Favourite all pieces"] = "Весь комплект в избранное"
@@ -473,6 +481,9 @@ L["No source listed"] = "Источник не указан"
 L["Add item"] = "Добавить"
 L["Any wearable item, even one no addon lists. It shows only here."] =
   "Любой надеваемый предмет, даже если ни один аддон его не знает. Он будет виден только здесь."
+L["Use filters"] = "Учитывать фильтры"
+L["Off: every favourite shows, whatever the filters say. The search box still works."] =
+  "Выключено: видно всё избранное, что бы ни говорили фильтры. Поиск по-прежнему работает."
 
 -- Options/GeneralTab.lua
 L["Rare"] = "Редкий"
@@ -548,6 +559,12 @@ L["AtlasLoot BiS lists"] = "Списки БиС из AtlasLoot"
 L["Adds a list's items as \"BiS\". Nothing is imported until you click."] =
   "Добавляет предметы списка как «БиС». Без нажатия ничего не импортируется."
 L["Import BiS list"] = "Импорт списка БиС"
+L["Delete the tier \"%s\"? Its items stay in their other tiers, or stop being favourites."] =
+  "Удалить приоритет «%s»? Его предметы останутся в других приоритетах или уйдут из избранного."
+L["Colour"] = "Цвет"
+L["BiS, Must have and Nice to have are every character's, the rest the selected one's own. An item can be in several: right-click it."] =
+  "«БиС», «Обязательно» и «Желательно» есть у всех персонажей, остальные — только у выбранного. Предмет может быть в нескольких: щёлкните по нему правой кнопкой."
+L["Adding"] = "Добавление"
 
 -- Options/ProfilesTab.lua
 L["Current profile"] = "Текущий профиль"

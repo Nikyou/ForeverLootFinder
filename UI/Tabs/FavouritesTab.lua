@@ -1,4 +1,4 @@
--- by tier, then by farming place
+-- by tier, then by farming place. an item in several tiers shows under each
 local _, ns = ...
 local L = ns.L
 local W, Style = ns.Widgets, ns.Style
@@ -49,6 +49,17 @@ local function create(parent)
     end)
     ui.note = W.Label(parent, "", 11, Style.MUTED)
     ui.note:SetPoint("TOPRIGHT", -4, -10)
+    ui.filters = W.CheckBox(parent, "", function(on)
+        ns.addon.db.profile.favouritesTab.useFilters = on
+        ns.FireChange("filters")
+    end)
+    ui.filters.Text:SetFontObject("GameFontHighlightSmall")
+    ui.filters:SetLabel(L["Use filters"])
+    ui.filters:SetPoint("RIGHT", ui.note, "LEFT", -(ui.filters.Text:GetStringWidth() + 16), 0)
+    W.AddTooltip(ui.filters, function(tooltip)
+        tooltip:AddLine(L["Use filters"])
+        tooltip:AddLine(L["Off: every favourite shows, whatever the filters say. The search box still works."], 1, 1, 1, true)
+    end)
     ui.list = ns.SlotTab.CreateList(parent, function(key) ns.MainWindow.SetSort(key) end)
     ui.list:Place(-34, 0, 0, 0)
 end
@@ -71,8 +82,24 @@ local function refresh(ctx, kinds)
     end
     -- a favourite the server doesn't know shows anyway: it was picked on purpose
     ctx = ctx or ns.FilterContext(key)
-    local favCtx = setmetatable({showMissing = true}, {__index = ctx})
-    local rows = ns.MainWindow.Rows(records, nil, key, favCtx)
+    local useFilters = ns.addon.db.profile.favouritesTab.useFilters == true
+    ui.filters:SetChecked(useFilters)
+    local rows
+    if useFilters then
+        local favCtx = setmetatable({showMissing = true}, {__index = ctx})
+        rows = ns.MainWindow.Rows(records, nil, key, favCtx)
+    else
+        rows = {}
+        for _, record in ipairs(records) do
+            local info = ns.Items.Info(record)
+            local name = ns.Util.Lower(info.name or record.name or "")
+            if not ctx.hidden[record.key] and (ctx.search == "" or name:find(ctx.search, 1, true)) then
+                local status = info.missing and "missing" or (info.loaded and "pass" or "unknown")
+                rows[#rows + 1] = {record = record, info = info, status = status, sources = record.sources}
+            end
+        end
+        ns.MainWindow.PrepareRows(rows, ctx)
+    end
     -- never drop a favourite silently, even when no addon lists it any more
     for id in pairs(favourites) do
         if type(id) == "number" and id > 0 and not index.byKey[id] then
@@ -118,19 +145,20 @@ local function refresh(ctx, kinds)
     end
     local byTier = {}
     for _, row in ipairs(rows) do
-        local tier = favourites[row.record.id]
-        local key, label, order = placeOf(row.sources[1])
-        if row.record.orphan then key, label, order = "orphan", L["No source listed"], 99999 end
-        byTier[tier] = byTier[tier] or {order = {}, groups = {}}
-        local entry = byTier[tier]
-        if not entry.groups[key] then
-            entry.groups[key] = {label = label, order = order, rows = {}}
-            entry.order[#entry.order + 1] = entry.groups[key]
+        local place, label, order = placeOf(row.sources[1])
+        if row.record.orphan then place, label, order = "orphan", L["No source listed"], 99999 end
+        for _, tier in ipairs(ns.Favourites.Keys(favourites[row.record.id])) do
+            byTier[tier] = byTier[tier] or {order = {}, groups = {}}
+            local entry = byTier[tier]
+            if not entry.groups[place] then
+                entry.groups[place] = {label = label, order = order, rows = {}}
+                entry.order[#entry.order + 1] = entry.groups[place]
+            end
+            table.insert(entry.groups[place].rows, row)
         end
-        table.insert(entry.groups[key].rows, row)
     end
     local list = {}
-    for _, tier in ipairs(ns.Favourites.TIERS) do
+    for _, tier in ipairs(ns.Favourites.TiersFor(key)) do
         local entry = byTier[tier.key]
         if entry then
             list[#list + 1] = {header = ns.Favourites.TierColor(tier.key) .. ns.Tooltip.STAR .. " " .. tier.label .. "|r"}

@@ -343,6 +343,41 @@ function Options:ShowProfileImport()
     })
 end
 
+-- id: an item to put in it once it's made (the right-click menu)
+function Options:NewTier(charKey, id)
+    local F = ns.Favourites
+    charKey = charKey or ns.charKey
+    self:ShowDialog({
+        title = L["New tier"],
+        message = format(L["A tier of %s's own, like \"Healer\" or \"Tank raid\". An item can be in several."],
+                         F.CharacterName(charKey)),
+        field = {label = L["Name"], text = ""},
+        buttons = {
+            {
+                label = L["Create"],
+                onClick = function(name)
+                    local key = F.CreateTier(name, charKey)
+                    if not key then
+                        return self:ShowMessage(format(
+                                                  L["Couldn't make it: the name is empty or taken, or there are %d already."],
+                                                  F.MAX_OWN))
+                    end
+                    if id then F.SetTier(id, key, true, charKey) end
+                end,
+            }, {label = L["Cancel"]},
+        },
+    })
+end
+
+function Options:RenameTier(key)
+    local F = ns.Favourites
+    self:ShowDialog({
+        title = L["Rename tier"],
+        field = {label = L["Name"], text = F.TierLabel(key)},
+        buttons = {{label = L["Rename"], onClick = function(name) F.RenameTier(key, name) end}, {label = L["Cancel"]}},
+    })
+end
+
 function Options:ShowFavouritesExport(charKey)
     self:ShowDialog({
         title = L["Export favourites"],

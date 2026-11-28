@@ -301,14 +301,18 @@ function Tooltip.Lines(record, dungeonByKey, opts)
     -- off by default, Auctionator has its own line
     if opts.auction then lines[#lines + 1] = {text = format(L["Auction: %s"], opts.auction), color = {1, 1, 1}} end
     if opts.showFavourite and opts.who then
-        for _, tier in ipairs(ns.Favourites.TIERS) do
+        local tiers = {}
+        for key in pairs(opts.who) do
+            local tier = ns.Favourites.Tier(key)
+            if tier then tiers[#tiers + 1] = tier end
+        end
+        table.sort(tiers, function(a, b) return a.order < b.order end)
+        for _, tier in ipairs(tiers) do
             local names = opts.who[tier.key]
-            if names then
-                local text = Tooltip.STAR .. " " .. tier.label
-                -- just your own tier needs no name
-                if #names > 0 then text = text .. " — " .. table.concat(names, ", ") end
-                lines[#lines + 1] = {text = text, color = tier.color}
-            end
+            local text = Tooltip.STAR .. " " .. tier.label
+            -- just your own tier needs no name
+            if #names > 0 then text = text .. " — " .. table.concat(names, ", ") end
+            lines[#lines + 1] = {text = text, color = tier.color}
         end
     end
     return lines

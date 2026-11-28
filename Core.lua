@@ -59,6 +59,8 @@ local defaults = {
         -- a column with no data hides whatever the choice
         columns = {upgrade = true, pawn = true, weapon = true, chance = true, source = true, price = false},
         questTab = {byQuest = true},
+        -- off: every favourite shows, only the search box narrows them
+        favouritesTab = {useFilters = false},
         tabs = {dungeon = true, raids = true, quests = true, crafts = true, reputation = true, pvp = true, events = true},
         craftTab = {bySkill = false, learnedFirst = true},
         -- priority = {drops = "fdj>atlasloot", ...}, see Core/State.lua
@@ -75,7 +77,10 @@ local defaults = {
     global = {
         -- ["Name-Realm"] = {name, realm, class, classID, race, raceID, level, faction, professions, pvpRank, standings}
         characters = {},
-        favourites = {}, -- ["Name-Realm"] = {[itemID] = tier}
+        favourites = {}, -- ["Name-Realm"] = {[itemID] = "BIS" or "BIS,c3"}: its tiers, in tier order
+        -- ["Name-Realm"] = {{key = "c3", label = "Healer", color = palette index}}, a character's own tiers
+        favouriteTiers = {},
+        favouriteTierNext = 1,
         tradeSkills = {}, -- [skill line] = {[itemID] = spell or true}, from profession windows
         vendors = {}, -- [npcID] = {name, faction, map, x, y, items = {[itemID] = true}}, from merchant windows
     },
@@ -495,8 +500,8 @@ function addon:OnSlashCommand(input)
         elseif not ns.Favourites.CanAdd(id) then
             self:Print(L["That item can't be worn."])
         else
-            local tier = self.db.profile.favourites.defaultTier
-            ns.Favourites.Set(id, tier)
+            local tier = ns.Favourites.DefaultTier()
+            ns.Favourites.SetTier(id, tier, true)
             self:Print(format(L["Added to favourites (%s)."], ns.Favourites.TierLabel(tier)))
             if not (idx and idx.byKey[id]) then
                 self:Print(L["No addon lists where it's from, so it shows only under Favourites."])

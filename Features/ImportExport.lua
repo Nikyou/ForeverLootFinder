@@ -9,13 +9,13 @@ local PAYLOAD_VERSION = 1
 local ENUMS = {mode = {off = true, chat = true, window = true}}
 local SECTIONS = {
     "badges", "tooltip", "dungeonTab", "favourites", "reminder", "dropAlert", "tabs", "questTab", "craftTab", "questieKinds",
-    "columns", "iconCorners", "icons",
+    "columns", "iconCorners", "icons", "favouritesTab",
 }
 local FLAGS = {"showUnknown", "showMissing", "randomPass", "stars", "syndicator", "questie", "atlasloot", "auctionator"}
 local WAYPOINTS = {auto = true, tomtom = true, pin = true}
 
 local function allowed(key, value)
-    if key == "defaultTier" then return ns.Favourites.BY_TIER[value] ~= nil end
+    if key == "defaultTier" then return ns.Favourites.Tier(value) ~= nil end
     return not (ENUMS[key] and not ENUMS[key][value])
 end
 

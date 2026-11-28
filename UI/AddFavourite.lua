@@ -90,7 +90,7 @@ local function add(id)
         setStatus(L["That item can't be worn."], ns.Style.WARN)
         return
     end
-    ns.Favourites.Set(id, tier)
+    ns.Favourites.SetTier(id, tier, true)
     local name = C_Item.GetItemNameByID and C_Item.GetItemNameByID(id) or ("#" .. id)
     local index = ns.GetIndex()
     local text = format(L["%s added (%s)."], name, ns.Favourites.TierLabel(tier))
@@ -171,7 +171,7 @@ end
 
 local function tierItems()
     local items = {}
-    for _, entry in ipairs(ns.Favourites.TIERS) do items[#items + 1] = {value = entry.key, text = entry.label} end
+    for _, entry in ipairs(ns.Favourites.TiersFor()) do items[#items + 1] = {value = entry.key, text = entry.label} end
     return items
 end
 
@@ -207,7 +207,7 @@ local function create()
         if first then add(first.id) end
     end)
     frame.edit:SetScript("OnEscapePressed", function() frame:Hide() end)
-    tier = ns.addon.db.profile.favourites.defaultTier
+    tier = ns.Favourites.DefaultTier()
     frame.tier = W.Dropdown(frame, 100, tierItems, function(value) tier = value end)
     frame.tier:SetPoint("LEFT", frame.edit, "RIGHT", 8, 0)
     frame.hint = W.Label(frame, L["Item name, ID, or Shift-click an item."], 10, ns.Style.MUTED)

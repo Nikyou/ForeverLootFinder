@@ -34,7 +34,8 @@ function Reminder.Collect(index, favourites, keys, doable)
             end
         end
         table.sort(group.items, function(a, b)
-            local ta, tb = ns.Favourites.BY_TIER[a.tier].order, ns.Favourites.BY_TIER[b.tier].order
+            local ta = (ns.Favourites.Tier(ns.Favourites.Keys(a.tier)[1]) or {order = 999}).order
+            local tb = (ns.Favourites.Tier(ns.Favourites.Keys(b.tier)[1]) or {order = 999}).order
             if ta ~= tb then return ta < tb end
             return (a.record.name or "") < (b.record.name or "")
         end)
@@ -53,8 +54,7 @@ local function itemText(entry)
     local name = info.link or info.name or entry.record.name
     local bosses = {}
     for _, boss in ipairs(entry.bosses) do bosses[#bosses + 1] = bossText(boss) end
-    return format("%s%s|r %s — %s", ns.Favourites.TierColor(entry.tier), ns.Favourites.TierLabel(entry.tier), name,
-                  table.concat(bosses, ", "))
+    return format("%s %s — %s", ns.Favourites.TiersText(entry.tier), name, table.concat(bosses, ", "))
 end
 
 local ICON = 18
