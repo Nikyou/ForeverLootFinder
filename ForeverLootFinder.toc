@@ -55,6 +55,7 @@ Features\ImportExport.lua
 
 UI\Widgets.lua
 Options\Options.lua
+Options\IconPicker.lua
 UI\Labels.lua
 UI\Row.lua
 UI\Marks.lua

@@ -161,14 +161,22 @@ local function refresh(ctx, kinds)
     for _, tier in ipairs(ns.Favourites.TiersFor(key)) do
         local entry = byTier[tier.key]
         if entry then
-            list[#list + 1] = {header = ns.Favourites.TierColor(tier.key) .. ns.Tooltip.STAR .. " " .. tier.label .. "|r"}
+            list[#list + 1] = {
+                header = ns.Favourites.IconText(tier.key) .. " " .. ns.Favourites.TierColor(tier.key) .. tier.label .. "|r",
+            }
             table.sort(entry.order, function(a, b)
                 if a.order ~= b.order then return a.order < b.order end
                 return a.label < b.label
             end)
             for _, group in ipairs(entry.order) do
                 list[#list + 1] = {header = group.label, indent = 1}
-                for _, row in ipairs(group.rows) do list[#list + 1] = row end
+                for _, row in ipairs(group.rows) do
+                    -- a copy each: an item in two tiers shows each heading's star
+                    local copy = {}
+                    for k, v in pairs(row) do copy[k] = v end
+                    copy.starTier = tier.key
+                    list[#list + 1] = copy
+                end
             end
         end
     end

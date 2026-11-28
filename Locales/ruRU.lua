@@ -565,6 +565,7 @@ L["Colour"] = "Цвет"
 L["BiS, Must have and Nice to have are every character's, the rest the selected one's own. An item can be in several: right-click it."] =
   "«БиС», «Обязательно» и «Желательно» есть у всех персонажей, остальные — только у выбранного. Предмет может быть в нескольких: щёлкните по нему правой кнопкой."
 L["Adding"] = "Добавление"
+L["Click: choose an icon"] = "Щелчок — выбрать значок"
 
 -- Options/ProfilesTab.lua
 L["Current profile"] = "Текущий профиль"
@@ -810,3 +811,12 @@ L["Size"] = "Размер"
 L["Icon size"] = "Размер значков"
 L["Text size"] = "Размер текста"
 L["Default sizes"] = "Размеры по умолчанию"
+
+-- Options/IconPicker.lua
+L["Choose an icon"] = "Выбор значка"
+L["This client lists no icons: type one below."] =
+  "Клиент не даёт список значков: введите значок ниже."
+L["Item ID, icon name, or shift-click a link:"] =
+  "ID предмета, имя значка или ссылка (Shift+щелчок):"
+L["Use"] = "Применить"
+L["Coloured star"] = "Цветная звезда"

@@ -369,7 +369,18 @@ end
 
 -- the raid star desaturated, then tinted with the tier colour
 function W.SetStar(texture, tier)
+    local icon = tier and ns.Favourites.TierIcon(tier)
+    if icon then
+        texture:SetTexture(icon)
+        -- an item icon's own border trimmed
+        texture:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+        texture:SetDesaturated(false)
+        texture:SetVertexColor(1, 1, 1)
+        texture:SetAlpha(1)
+        return
+    end
     texture:SetTexture(ns.Tooltip.STAR_TEXTURE)
+    texture:SetTexCoord(0, 1, 0, 1)
     local data = tier and ns.Favourites.Tier(tier)
     if data then
         texture:SetDesaturated(true)

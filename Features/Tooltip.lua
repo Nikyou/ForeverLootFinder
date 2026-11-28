@@ -309,7 +309,7 @@ function Tooltip.Lines(record, dungeonByKey, opts)
         table.sort(tiers, function(a, b) return a.order < b.order end)
         for _, tier in ipairs(tiers) do
             local names = opts.who[tier.key]
-            local text = Tooltip.STAR .. " " .. tier.label
+            local text = ns.Favourites.IconText(tier.key) .. " " .. tier.label
             -- just your own tier needs no name
             if #names > 0 then text = text .. " — " .. table.concat(names, ", ") end
             lines[#lines + 1] = {text = text, color = tier.color}

@@ -43,6 +43,7 @@ local function ownTiers()
                 color = type(tier.color) == "table" and tier.color or Favourites.PALETTE[tier.color] or Favourites.PALETTE[1],
                 order = 100 + (tonumber(tier.key:match("%d+") or "") or 0),
                 charKey = charKey,
+                icon = tier.icon,
             }
         end
     end
@@ -69,6 +70,21 @@ function Favourites.TierColor(tier)
     local data = Favourites.Tier(tier)
     local c = data and data.color or {1, 1, 1}
     return format("|cff%02x%02x%02x", c[1] * 255, c[2] * 255, c[3] * 255)
+end
+
+-- nil: the star in the tier's colour
+function Favourites.TierIcon(tier)
+    if Favourites.BY_TIER[tier] then return (global().favouriteIcons or {})[tier] end
+    local data = Favourites.Tier(tier)
+    return data and data.icon or nil
+end
+
+-- for text: the tier's icon, else the star
+function Favourites.IconText(tier, size)
+    local icon = Favourites.TierIcon(tier)
+    if not icon then return ns.Tooltip.STAR end
+    size = size or 12
+    return "|T" .. icon .. ":" .. size .. ":" .. size .. ":0:0:64:64:4:60:4:60|t"
 end
 
 function Favourites.TierLabel(tier)
@@ -254,6 +270,18 @@ function Favourites.RenameTier(key, label)
     changedTiers()
 end
 
+-- nil goes back to the star
+function Favourites.SetTierIcon(key, icon)
+    if Favourites.BY_TIER[key] then
+        global().favouriteIcons[key] = icon
+    else
+        local tier = ownTier(key)
+        if not tier then return end
+        tier.icon = icon
+    end
+    changedTiers()
+end
+
 function Favourites.SetTierColour(key, r, g, b)
     local tier = ownTier(key)
     if not tier then return end
@@ -319,14 +347,22 @@ end
 
 -- a character's own tiers go by name: the one importing has its own keys
 function Favourites.Export(charKey)
-    local list, tiers = {}, {}
+    local list, tiers, icons = {}, {}, {}
     for id, value in pairs(Favourites.List(charKey)) do
         list[id] = value
         for _, key in ipairs(Favourites.Keys(value)) do
-            if not Favourites.BY_TIER[key] then tiers[key] = Favourites.TierLabel(key) end
+            if not Favourites.BY_TIER[key] then
+                tiers[key], icons[key] = Favourites.TierLabel(key), Favourites.TierIcon(key)
+            end
         end
     end
-    return ns.Util.Encode(PREFIX, {v = PAYLOAD_VERSION, items = list, tiers = tiers, from = Favourites.CharacterName(charKey)})
+    return ns.Util.Encode(PREFIX, {
+        v = PAYLOAD_VERSION,
+        items = list,
+        tiers = tiers,
+        icons = icons,
+        from = Favourites.CharacterName(charKey),
+    })
 end
 
 local DECODE_ERRORS = {
@@ -341,9 +377,12 @@ function Favourites.Decode(text)
     if type(payload.items) ~= "table" then return nil, L["The string is damaged."] end
 
     if payload.v ~= PAYLOAD_VERSION then return nil, L["Needs a newer Forever LootFinder."] end
-    local tiers = {}
+    local tiers, icons = {}, {}
     for key, label in pairs(type(payload.tiers) == "table" and payload.tiers or {}) do
         if type(key) == "string" and type(label) == "string" and strtrim(label) ~= "" then tiers[key] = strtrim(label) end
+    end
+    for key, icon in pairs(type(payload.icons) == "table" and payload.icons or {}) do
+        if tiers[key] and (type(icon) == "number" or type(icon) == "string") then icons[key] = icon end
     end
     local items, count = {}, 0
     for id, value in pairs(payload.items) do
@@ -358,7 +397,13 @@ function Favourites.Decode(text)
             end
         end
     end
-    return {items = items, tiers = tiers, count = count, from = type(payload.from) == "string" and payload.from or nil}
+    return {
+        items = items,
+        tiers = tiers,
+        icons = icons,
+        count = count,
+        from = type(payload.from) == "string" and payload.from or nil,
+    }
 end
 
 -- the imported keys as this character's: a tier of the same name, else a new one (none when it has too many)
@@ -366,7 +411,10 @@ local function mapTiers(data, charKey, create)
     local map = {}
     for key, label in pairs(data.tiers) do
         for _, tier in ipairs(Favourites.TiersFor(charKey)) do if tier.label == label then map[key] = tier.key end end
-        if not map[key] and create then map[key] = Favourites.CreateTier(label, charKey) end
+        if not map[key] and create then
+            map[key] = Favourites.CreateTier(label, charKey)
+            if map[key] and data.icons[key] then Favourites.SetTierIcon(map[key], data.icons[key]) end
+        end
     end
     return function(keys)
         local out = {}

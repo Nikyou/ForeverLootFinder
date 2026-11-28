@@ -526,6 +526,7 @@ L["Colour"] = true
 L["BiS, Must have and Nice to have are every character's, the rest the selected one's own. An item can be in several: right-click it."] =
   true
 L["Adding"] = true
+L["Click: choose an icon"] = true
 
 -- Options/ProfilesTab.lua
 L["Current profile"] = true
@@ -735,3 +736,10 @@ L["Size"] = true
 L["Icon size"] = true
 L["Text size"] = true
 L["Default sizes"] = true
+
+-- Options/IconPicker.lua
+L["Choose an icon"] = true
+L["This client lists no icons: type one below."] = true
+L["Item ID, icon name, or shift-click a link:"] = true
+L["Use"] = true
+L["Coloured star"] = true

@@ -525,6 +525,7 @@ if not L then return end
 -- L["Colour"] = true -- Translation missing
 -- L["BiS, Must have and Nice to have are every character's, the rest the selected one's own. An item can be in several: right-click it."] = true -- Translation missing
 -- L["Adding"] = true -- Translation missing
+-- L["Click: choose an icon"] = true -- Translation missing
 
 -- Options/ProfilesTab.lua
 -- L["Current profile"] = true -- Translation missing
@@ -731,3 +732,10 @@ if not L then return end
 -- L["Icon size"] = true -- Translation missing
 -- L["Text size"] = true -- Translation missing
 -- L["Default sizes"] = true -- Translation missing
+
+-- Options/IconPicker.lua
+-- L["Choose an icon"] = true -- Translation missing
+-- L["This client lists no icons: type one below."] = true -- Translation missing
+-- L["Item ID, icon name, or shift-click a link:"] = true -- Translation missing
+-- L["Use"] = true -- Translation missing
+-- L["Coloured star"] = true -- Translation missing

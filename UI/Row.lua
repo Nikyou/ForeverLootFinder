@@ -319,7 +319,7 @@ function Row.Bind(button, data, opts)
     button.icon:SetTexture(info.icon or 134400)
     button.name:SetText(Labels.QualityHex(info.quality) .. (info.name or record.name or "?") .. "|r")
     button.sub:SetText(Row.SubText(data))
-    local tier = record.id and record.id > 0 and ns.Favourites.Get(record.id, opts.charKey)
+    local tier = data.starTier or (record.id and record.id > 0 and ns.Favourites.Get(record.id, opts.charKey))
     if ns.addon.db.profile.stars then
         W.SetStar(button.star, tier)
         button.star:Show()

@@ -81,6 +81,7 @@ local defaults = {
         -- ["Name-Realm"] = {{key = "c3", label = name, color = {r, g, b}}}, a character's own tiers
         favouriteTiers = {},
         favouriteTierNext = 1,
+        favouriteIcons = {}, -- [BIS, MUST or NICE] = file ID or path; own tiers keep theirs with them
         tradeSkills = {}, -- [skill line] = {[itemID] = spell or true}, from profession windows
         vendors = {}, -- [npcID] = {name, faction, map, x, y, items = {[itemID] = true}}, from merchant windows
     },

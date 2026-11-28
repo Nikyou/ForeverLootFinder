@@ -106,9 +106,18 @@ end
 local function tierRow(parent)
     local row = CreateFrame("Frame", nil, parent)
     row:SetSize(Options.COLUMN, 24)
-    row.star = row:CreateTexture(nil, "ARTWORK")
-    row.star:SetSize(14, 14)
-    row.star:SetPoint("LEFT", 2, 0)
+    -- the star is the icon button, every tier's
+    row.icon = CreateFrame("Button", nil, row)
+    row.icon:SetSize(18, 18)
+    row.icon:SetPoint("LEFT", 0, 0)
+    row.icon:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    row.icon:SetScript("OnClick", function()
+        local key = row.key
+        ns.IconPicker.Open(function(icon) F().SetTierIcon(key, icon) end)
+    end)
+    W.AddTooltip(row.icon, function(tooltip) tooltip:AddLine(L["Click: choose an icon"]) end)
+    row.star = row.icon:CreateTexture(nil, "ARTWORK")
+    row.star:SetAllPoints()
     row.buttons = {}
     local right
     for _, spec in ipairs({
