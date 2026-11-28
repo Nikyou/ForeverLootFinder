@@ -22,5 +22,7 @@ manual-changelog:
   markup-type: markdown
 
 ignore:
-  - Dev
+  - README.md
+  - CHANGELOG.md
   - .vscode
+  - Dev/**
