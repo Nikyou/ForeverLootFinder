@@ -17,14 +17,16 @@ local HEALERS = {
     SHAMAN = {restoration = true},
     PRIEST = {holy = true, discipline = true},
 }
--- its weight keys to Data/StatMap.lua's. ranged attack power counts as attack power, as GearQuest scores it
+-- its weight keys to Data/StatMap.lua's. ranged attack power counts only by its own weight (hunters'), as in
+-- GearQuest 1.4.3's Compare.lua
 local STATS = {
     str = {"STR"},
     agi = {"AGI"},
     sta = {"STA"},
     int = {"INT"},
     spi = {"SPI"},
-    ap = {"AP", "RAP"},
+    ap = {"AP"},
+    rap = {"RAP"},
     feralAp = {"FERALAP"},
     hit = {"HIT"},
     crit = {"CRIT"},
