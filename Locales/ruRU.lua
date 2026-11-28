@@ -781,3 +781,15 @@ L["Upgrade arrow: an upgrade for the scale picked at the top. Not shown while \"
 L["Quest mark: a quest gives the item there. Not shown on the Quests tab."] =
   "Знак задания: предмет даёт задание в этом месте. Не виден во вкладке «Задания»."
 L["Icons"] = "Значки"
+L["Look"] = "Вид"
+L["Fade items still loading or not on this server"] =
+  "Бледные: ещё загружаются или нет на этом сервере"
+L["Sets: fade pieces your filters hide elsewhere"] =
+  "Комплекты: бледные части, которые фильтры скрывают в других местах"
+L["Sets: red for pieces above your level filter"] =
+  "Комплекты: красные части выше вашего фильтра по уровню"
+L["Quality colour border"] = "Рамка цвета качества"
+L["Size"] = "Размер"
+L["Icon size"] = "Размер значков"
+L["Text size"] = "Размер текста"
+L["Default sizes"] = "Размеры по умолчанию"

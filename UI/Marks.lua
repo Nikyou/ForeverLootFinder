@@ -152,12 +152,36 @@ local OFFSET = {
     text = {TOPLEFT = {0, -1}, TOPRIGHT = {1, -1}, BOTTOMLEFT = {0, 1}, BOTTOMRIGHT = {1, 1}},
 }
 
+Marks.ICON = 32 -- the size the marks are drawn for
+
+-- the sizes they're made with, so a bigger icon grows them
 function Marks.Attach(button)
     button.marks = {}
     for _, mark in ipairs(Marks.LIST) do
         local region = mark.create(button)
         region:Hide()
+        if mark.text then
+            region.font = {region:GetFont()}
+        else
+            region.width, region.height = region:GetWidth(), region:GetHeight()
+        end
         button.marks[mark.key] = region
+    end
+end
+
+-- textSize 0: the game's size, grown with the icon
+function Marks.Size(button, size, textSize)
+    if button.markSize == size and button.markText == textSize then return end
+    button.markSize, button.markText = size, textSize
+    local scale = size / Marks.ICON
+    for _, mark in ipairs(Marks.LIST) do
+        local region = button.marks[mark.key]
+        if mark.text then
+            local font, base, flags = unpack(region.font)
+            if font then region:SetFont(font, textSize > 0 and textSize or math.floor(base * scale + 0.5), flags) end
+        else
+            region:SetSize(region.width * scale, region.height * scale)
+        end
     end
 end
 

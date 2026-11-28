@@ -10,7 +10,15 @@ local carry -- the mark picked up: {key, corner, index}, the corner and index to
 
 local function profile() return ns.addon.db.profile end
 
+-- the text marks' size before any is picked, for the slider
+local function gameTextSize() return controls.sample.marks.chance.font[2] or 12 end
+
 local function refresh()
+    local look = profile().icons
+    for key, box in pairs(controls.look) do box:SetChecked(look[key] ~= false) end
+    controls.size:SetValue(look.size)
+    controls.textSize:SetValue(look.textSize > 0 and look.textSize or gameTextSize())
+    Marks.Size(controls.sample, 40, look.textSize)
     local corners = Marks.Corners(profile())
     for _, corner in ipairs(Marks.CORNERS) do
         local box, list = controls.boxes[corner], corners[corner]
@@ -107,7 +115,46 @@ local function box(editor, corner)
 end
 
 local function create(parent)
+    -- Baganator's switches and sizes over its corners
+    local left = W.Column(parent, 0, Options.COLUMN)
+    left.title(L["Look"])
+    controls.look = {}
+    for _, entry in ipairs({
+        {"fadeLoading", L["Fade items still loading or not on this server"]},
+        {"fadeFiltered", L["Sets: fade pieces your filters hide elsewhere"]},
+        {"levelRed", L["Sets: red for pieces above your level filter"]}, {"qualityBorder", L["Quality colour border"]},
+    }) do
+        controls.look[entry[1]] = left.check(entry[2], function(value)
+            profile().icons[entry[1]] = value
+            ns.FireChange("profile")
+        end)
+    end
+
+    -- a drag fires on every step, the cards redraw once it stops
+    local resized = W.Debounce(0.2, function() ns.FireChange("profile") end)
+    local right = W.Column(parent, Options.RIGHT, Options.COLUMN)
+    right.title(L["Size"])
+    controls.size = W.Slider(parent, L["Icon size"], 24, 48, 2, Options.COLUMN - 20, function(value)
+        profile().icons.size = value
+        resized()
+    end)
+    right.place(controls.size, 46)
+    controls.textSize = W.Slider(parent, L["Text size"], 6, 20, 1, Options.COLUMN - 20, function(value)
+        profile().icons.textSize = value
+        Marks.Size(controls.sample, 40, value)
+        resized()
+    end)
+    right.place(controls.textSize, 46)
+    local sizes = W.Button(parent, L["Default sizes"], nil, 22, function()
+        profile().icons.size, profile().icons.textSize = Marks.ICON, 0
+        refresh()
+        ns.FireChange("profile")
+    end)
+    sizes:FitWidth()
+    right.place(sizes, 30)
+
     local col = W.Column(parent, 0, Options.RIGHT + Options.COLUMN)
+    col.top = function() return math.max(left.y, right.y) + 6 end
     col.title(L["Icon corners"])
     col.help(
       L["Marks on the item icons of the card tabs: Dungeons, Quests, Professions and the rest. By slot is a list and has none."],

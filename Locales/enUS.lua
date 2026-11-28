@@ -713,3 +713,12 @@ L["Upgrade arrow: an upgrade for the scale picked at the top. Not shown while \"
   true
 L["Quest mark: a quest gives the item there. Not shown on the Quests tab."] = true
 L["Icons"] = true
+L["Look"] = true
+L["Fade items still loading or not on this server"] = true
+L["Sets: fade pieces your filters hide elsewhere"] = true
+L["Sets: red for pieces above your level filter"] = true
+L["Quality colour border"] = true
+L["Size"] = true
+L["Icon size"] = true
+L["Text size"] = true
+L["Default sizes"] = true

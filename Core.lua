@@ -40,6 +40,8 @@ local defaults = {
         dungeonTab = {hideEmpty = false, byBoss = false},
         -- the card tabs' icons, a corner's marks as "quest,chance": see UI/Marks.lua
         iconCorners = {TOPLEFT = "upgrade", TOPRIGHT = "star", BOTTOMLEFT = "quest", BOTTOMRIGHT = "chance"},
+        -- textSize 0: the game's size, grown with the icon
+        icons = {fadeLoading = true, fadeFiltered = true, levelRed = true, qualityBorder = true, size = 32, textSize = 0},
         favourites = {defaultTier = "MUST"},
         reminder = {mode = "window"}, -- off, chat or window
         dropAlert = {toast = true, chat = true, sound = true},

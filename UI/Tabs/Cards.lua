@@ -6,7 +6,7 @@ local W, Style, Labels = ns.Widgets, ns.Style, ns.Labels
 local Cards = {}
 ns.Cards = Cards
 
-local ICON, GAP = 32, 4
+local GAP = 4
 Cards.TOP = 32 -- the tab's top bar, also a card's header
 
 -- every card tab shares one slot setting
@@ -73,7 +73,6 @@ function Cards.Create(parent, top)
         local b = view.icons[i]
         if b then return b end
         b = CreateFrame("Button", nil, view.scroll.content)
-        b:SetSize(ICON, ICON)
         b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         b.icon = b:CreateTexture(nil, "ARTWORK")
         b.icon:SetAllPoints()
@@ -104,9 +103,12 @@ function Cards.Create(parent, top)
 
     -- buttons stay shown while rebound, so a hovered icon keeps its tooltip. marks: ns.Marks.Env
     function view:Render(list, opts, marks)
+        local look = ns.addon.db.profile.icons
+        local size = math.max(24, math.min(48, type(look.size) == "number" and look.size or ns.Marks.ICON))
+        local textSize = type(look.textSize) == "number" and look.textSize or 0
         local width = self.scroll:GetWidth()
         if not width or width < 100 then width = 600 end
-        local perLine = math.max(1, math.floor((width - 24) / (ICON + GAP)))
+        local perLine = math.max(1, math.floor((width - 24) / (size + GAP)))
         local item = {}
         local y, used = 0, 0
         for i, entry in ipairs(list) do
@@ -132,7 +134,7 @@ function Cards.Create(parent, top)
                         label:SetText(group.label)
                         labelWidth = label:GetStringWidth() + 8
                     end
-                    local blockWidth = math.max(labelWidth, math.min(#group.rows, perLine) * (ICON + GAP))
+                    local blockWidth = math.max(labelWidth, math.min(#group.rows, perLine) * (size + GAP))
                     if x > 12 and x + blockWidth > width - 12 then
                         inner, x, lineHeight = inner + lineHeight, 12, 0
                     end
@@ -146,7 +148,7 @@ function Cards.Create(parent, top)
                         top = top + 16
                     end
                     x = x + blockWidth + 10
-                    lineHeight = math.max(lineHeight, (top - inner) + math.ceil(#group.rows / perLine) * (ICON + GAP) + 4)
+                    lineHeight = math.max(lineHeight, (top - inner) + math.ceil(#group.rows / perLine) * (size + GAP) + 4)
                 elseif group.label and group.label ~= "" then
                     labelCount = labelCount + 1
                     local label = groupLabel(c, labelCount)
@@ -165,15 +167,19 @@ function Cards.Create(parent, top)
                     b.data = row
                     local column, line = (n - 1) % perLine, math.floor((n - 1) / perLine)
                     b:ClearAllPoints()
-                    b:SetPoint("TOPLEFT", c, "TOPLEFT", left + column * (ICON + GAP), -(top + line * (ICON + GAP)))
+                    b:SetPoint("TOPLEFT", c, "TOPLEFT", left + column * (size + GAP), -(top + line * (size + GAP)))
+                    b:SetSize(size, size)
                     b.icon:SetTexture(row.info.icon or 134400)
+                    b.border:SetShown(look.qualityBorder ~= false)
                     b.border:SetVertexColor(Labels.QualityRGB(row.info.quality))
+                    ns.Marks.Size(b, size, textSize)
                     item.row, item.chance, item.quest = row, group.chances and group.chances[n], group.quests and group.quests[n]
                     ns.Marks.Apply(b, marks.corners, item, marks)
-                    b:SetAlpha((row.status == "unknown" or row.status == "missing"
-                                 or (row.filteredOut and row.filteredOut ~= "level")) and 0.5 or 1)
+                    local faded = (look.fadeLoading ~= false and (row.status == "unknown" or row.status == "missing"))
+                                    or (look.fadeFiltered ~= false and row.filteredOut and row.filteredOut ~= "level")
+                    b:SetAlpha(faded and 0.5 or 1)
                     -- too high a level for now: red, not faded
-                    if row.filteredOut == "level" then
+                    if row.filteredOut == "level" and look.levelRed ~= false then
                         b.icon:SetVertexColor(1, 0.3, 0.3)
                     else
                         b.icon:SetVertexColor(1, 1, 1)
@@ -182,7 +188,7 @@ function Cards.Create(parent, top)
                     b:Show()
                     ns.Row.RefreshTooltip(b)
                 end
-                if not entry.inline then inner = inner + math.ceil(#group.rows / perLine) * (ICON + GAP) + 4 end
+                if not entry.inline then inner = inner + math.ceil(#group.rows / perLine) * (size + GAP) + 4 end
             end
             inner = inner + lineHeight
             for n = labelCount + 1, #c.labels do c.labels[n]:Hide() end

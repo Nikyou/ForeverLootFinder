@@ -710,3 +710,12 @@ if not L then return end
 -- L["Upgrade arrow: an upgrade for the scale picked at the top. Not shown while \"Upgrades only\" is on, every item there is one."] = true -- Translation missing
 -- L["Quest mark: a quest gives the item there. Not shown on the Quests tab."] = true -- Translation missing
 -- L["Icons"] = true -- Translation missing
+-- L["Look"] = true -- Translation missing
+-- L["Fade items still loading or not on this server"] = true -- Translation missing
+-- L["Sets: fade pieces your filters hide elsewhere"] = true -- Translation missing
+-- L["Sets: red for pieces above your level filter"] = true -- Translation missing
+-- L["Quality colour border"] = true -- Translation missing
+-- L["Size"] = true -- Translation missing
+-- L["Icon size"] = true -- Translation missing
+-- L["Text size"] = true -- Translation missing
+-- L["Default sizes"] = true -- Translation missing

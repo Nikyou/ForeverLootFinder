@@ -9,7 +9,7 @@ local PAYLOAD_VERSION = 1
 local ENUMS = {mode = {off = true, chat = true, window = true}}
 local SECTIONS = {
     "badges", "tooltip", "dungeonTab", "favourites", "reminder", "dropAlert", "tabs", "questTab", "craftTab", "questieKinds",
-    "columns", "iconCorners",
+    "columns", "iconCorners", "icons",
 }
 local FLAGS = {"showUnknown", "showMissing", "randomPass", "stars", "syndicator", "questie", "atlasloot", "auctionator"}
 local WAYPOINTS = {auto = true, tomtom = true, pin = true}
