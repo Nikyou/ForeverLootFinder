@@ -1,4 +1,3 @@
--- card grouping lives on each card tab, not here
 local _, ns = ...
 local L = ns.L
 local W, Options = ns.Widgets, ns.Options
@@ -6,7 +5,6 @@ local W, Options = ns.Widgets, ns.Options
 local controls = {}
 
 local function profile() return ns.addon.db.profile end
-local function changed() ns.FireChange("profile") end
 
 local function hiddenItems()
     local items = {}
@@ -20,11 +18,8 @@ local function hiddenItems()
     return items
 end
 
--- greyed out but still showing the choice
-local function setUsable(box, usable, why)
-    box:SetEnabled(usable and true or false)
-    box.why = (not usable) and why or nil
-    box.Text:SetTextColor(unpack(usable and ns.Style.TEXT or ns.Style.MUTED))
+local function modes()
+    return {{value = "window", text = L["Small window"]}, {value = "chat", text = L["Chat"]}, {value = "off", text = L["Off"]}}
 end
 
 local function create(parent)
@@ -33,78 +28,36 @@ local function create(parent)
     controls.minimap = left.check(L["Minimap button"], function(value) ns.addon:SetMinimapButtonShown(value) end)
     controls.stars = left.check(L["Favourite stars"], function(value)
         profile().stars = value
-        changed()
+        ns.FireChange("profile")
     end)
 
-    left.title(L["Item tooltips"])
-    controls.source = left.check(L["Source on all item tooltips"], function(value)
-        profile().tooltip.allItems = value
-        changed()
-    end)
-    left.help(L["LootFinder's windows always show it."])
-    controls.favourite = left.check(L["Favourite tier"], function(value)
-        profile().tooltip.favourite = value
-        setUsable(controls.otherChars, value)
-        changed()
-    end)
-    controls.otherChars = left.check(L["Other characters' favourites"], function(value)
-        profile().tooltip.otherChars = value
-        changed()
-    end)
-    controls.auction = left.check(L["Auction price (Auctionator)"], function(value)
-        profile().tooltip.auction = value
-        changed()
-    end)
-    W.WhyTooltip(controls.auction, L["Auction price (Auctionator)"])
-    left.help(L["For when Auctionator's own price lines are off."])
-
-    left.title(L["List"])
-    controls.unknown = left.check(L["Show items still loading (greyed)"], function(value)
-        profile().showUnknown = value
-        changed()
-    end)
-    controls.missing = left.check(L["Show items not on this server"], function(value)
-        profile().showMissing = value
-        changed()
-    end)
-    left.help(L["Greyed. Missing favourites always show."])
-    controls.random = left.check(L["Random-bonus items pass stat filters"], function(value)
-        profile().randomPass = value
-        changed()
-    end)
-    left.help(L["Their base stats differ from the drop."])
-    controls.hideEmpty = left.check(L["Dungeons, Raids: hide empty places"], function(value)
-        profile().dungeonTab.hideEmpty = value
-        changed()
-    end)
-    controls.cardChance = left.check(L["Dungeons, Raids: drop chance on icons"], function(value)
-        profile().cardChance = value
-        changed()
-    end)
-    controls.learnedFirst = left.check(L["Professions: mine first"], function(value)
-        profile().craftTab.learnedFirst = value
-        changed()
-    end)
-
-    -- same as right-clicking the list header
-    left.title(L["Columns"])
-    controls.columns = {}
-    for _, column in ipairs(ns.Row.CHOOSABLE) do
-        local box = left.check(column.menu, function(value) ns.Row.SetColumn(column.key, value) end)
-        W.WhyTooltip(box, column.menu)
-        controls.columns[column.key] = box
+    -- By slot and Favourites always show
+    left.title(L["Tabs"])
+    controls.tabs = {}
+    for _, tab in ipairs({
+        {key = "dungeon", label = L["Dungeons"]}, {key = "raids", label = L["Raids"]}, {key = "quests", label = L["Quests"]},
+        {key = "crafts", label = L["Professions"]}, {key = "reputation", label = L["Reputation"]},
+        {key = "pvp", label = L["PvP"]}, {key = "events", label = L["World events"]}, {key = "sets", label = L["Sets"]},
+    }) do
+        if tab.key ~= "raids" or ns.Index.RAIDS_OPEN then
+            controls.tabs[tab.key] = left.check(format(L["Show the %s tab"], tab.label), function(value)
+                profile().tabs[tab.key] = value
+                ns.FireChange("profile")
+            end)
+        end
     end
-    left.help(L["Empty columns stay hidden. Also: right-click the list header."])
 
     local right = W.Column(parent, Options.RIGHT, Options.COLUMN)
-    right.title(L["Badges on rows"])
-    controls.badges = {}
-    for _, badge in ipairs(ns.Labels.BADGES) do
-        controls.badges[badge.key] = right.check(badge.label, function(value)
-            profile().badges[badge.key] = value
-            changed()
-        end)
-    end
+    right.title(L["Dungeon reminder"])
+    right.help(L["On entering a dungeon: your favourites there and their bosses."], 0)
+    controls.reminder = W.Dropdown(parent, 220, modes, function(value) profile().reminder.mode = value end)
+    right.place(controls.reminder, 34)
+
+    right.title(L["Drop alert"])
+    right.help(L["When a favourite drops: loot window, group roll or chat."], 0)
+    controls.toast = right.check(L["On-screen notice"], function(value) profile().dropAlert.toast = value end)
+    controls.chat = right.check(L["Chat line"], function(value) profile().dropAlert.chat = value end)
+    controls.sound = right.check(L["Sound"], function(value) profile().dropAlert.sound = value end)
 
     right.title(L["Hidden items"])
     right.help(L["Hidden with \"Hide this item\", this character only."], 0)
@@ -127,24 +80,11 @@ local function refresh()
     local p = profile()
     controls.minimap:SetChecked(not p.minimap.hide)
     controls.stars:SetChecked(p.stars)
-    controls.source:SetChecked(p.tooltip.allItems == true)
-    controls.favourite:SetChecked(p.tooltip.favourite)
-    controls.otherChars:SetChecked(p.tooltip.otherChars == true)
-    setUsable(controls.otherChars, p.tooltip.favourite ~= false)
-    controls.unknown:SetChecked(p.showUnknown)
-    controls.missing:SetChecked(p.showMissing == true)
-    controls.random:SetChecked(p.randomPass)
-    controls.hideEmpty:SetChecked(p.dungeonTab.hideEmpty)
-    controls.cardChance:SetChecked(p.cardChance ~= false)
-    controls.learnedFirst:SetChecked(p.craftTab.learnedFirst ~= false)
-    setUsable(controls.auction, ns.Auctionator.Active(),
-              {needs = {"Auctionator"}, reason = ns.Auctionator.Installed() and L["Off in Settings, Addons tab."] or nil})
-    controls.auction:SetChecked(p.tooltip.auction == true)
-    for key, box in pairs(controls.columns) do
-        box:SetChecked(ns.Row.ColumnChosen(p.columns, key))
-        setUsable(box, ns.Row.ColumnStatus(key))
-    end
-    for key, box in pairs(controls.badges) do box:SetChecked(p.badges[key]) end
+    for key, box in pairs(controls.tabs) do box:SetChecked(p.tabs[key] ~= false) end
+    controls.reminder:SetValue(p.reminder.mode)
+    controls.toast:SetChecked(p.dropAlert.toast)
+    controls.chat:SetChecked(p.dropAlert.chat)
+    controls.sound:SetChecked(p.dropAlert.sound)
     controls.hidden:SetValue(nil)
 end
 

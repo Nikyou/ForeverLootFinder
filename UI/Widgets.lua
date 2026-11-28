@@ -405,10 +405,12 @@ function W.Column(parent, x, width)
         col.y = col.y + height()
         return widget
     end
+    -- col.top (a number or a function) starts the column below something else on the page
+    local function top() return type(col.top) == "function" and col.top() or col.top or 0 end
     local function at(widget, indent)
         return function(y)
             widget:ClearAllPoints()
-            widget:SetPoint("TOPLEFT", x + (indent or 0), -y)
+            widget:SetPoint("TOPLEFT", x + (indent or 0), -(top() + y))
         end
     end
     local function fixed(height) return function() return height end end
@@ -423,12 +425,21 @@ function W.Column(parent, x, width)
             end
         end
         col.y = y
-        return y
+        return top() + y
     end
 
+    -- the filter panel's header rule
     function col.title(text)
-        local label = W.SectionTitle(parent, text)
-        return add(label, at(label), fixed(24), 10)
+        local title = CreateFrame("Frame", nil, parent)
+        title:SetSize(width, 20)
+        title.text = W.SectionTitle(title, text)
+        title.text:SetPoint("LEFT")
+        title.line = title:CreateTexture(nil, "ARTWORK")
+        title.line:SetHeight(1)
+        title.line:SetPoint("LEFT", title.text, "RIGHT", 8, 0)
+        title.line:SetPoint("RIGHT")
+        title.line:SetColorTexture(1, 0.82, 0, 0.25)
+        return add(title, at(title), fixed(24), 10)
     end
     -- Russian labels are long, let them wrap
     function col.check(text, onChange, indent)
@@ -454,9 +465,9 @@ function W.Column(parent, x, width)
         return add(entries[1][1], function(y)
             for _, entry in ipairs(entries) do
                 entry[1]:ClearAllPoints()
-                entry[1]:SetPoint("TOPLEFT", x + entry[2], -y)
+                entry[1]:SetPoint("TOPLEFT", x + entry[2], -(top() + y))
             end
-        end, fixed(height))
+        end, type(height) == "function" and height or fixed(height))
     end
     return col
 end

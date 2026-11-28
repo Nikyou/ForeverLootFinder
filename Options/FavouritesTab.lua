@@ -24,15 +24,12 @@ local function refreshBiS()
     found = found or lists[1]
     bisList = found and found.key or nil
     controls.bis:SetValue(bisList, true)
-    controls.bis:SetEnabled(found ~= nil)
-    controls.bisImport:SetEnabled(found ~= nil)
-    if found then
-        controls.bisImport.why = nil
-    elseif ns.AtlasLootBiS.Installed() then
-        controls.bisImport.why = {reason = L["It has no lists for your class yet."]}
-    else
-        controls.bisImport.why = {needs = {"AtlasLoot Classic"}}
-    end
+    -- an empty dropdown and a greyed button looked broken, say why instead
+    controls.bis:SetShown(found ~= nil)
+    controls.bisImport:SetShown(found ~= nil)
+    controls.bisMissing:SetShown(found == nil)
+    controls.bisMissing:SetText(ns.AtlasLootBiS.Installed() and L["It has no lists for your class yet."]
+                                  or L["Needs one of these addons:"] .. " AtlasLoot Classic")
 end
 
 local function F() return ns.Favourites end
@@ -65,6 +62,7 @@ local function refresh()
     controls.delete:SetEnabled(selected ~= ns.charKey)
     local hasFDJ = F().HasFDJList()
     controls.fdj:SetShown(hasFDJ)
+    controls.fdjTitle:SetShown(hasFDJ)
     controls.fdjHelp:SetShown(hasFDJ)
     refreshBiS()
 end
@@ -82,7 +80,7 @@ local function create(parent)
                                       function(value) ns.addon.db.profile.favourites.defaultTier = value end)
     left.place(controls.defaultTier, 34)
 
-    left.title(L["From the Dungeon Journal"])
+    controls.fdjTitle = left.title(L["From the Dungeon Journal"])
     controls.fdjHelp = left.help(L["Copies this character's Dungeon Journal favourites once, as \"Nice to have\"."], 0)
     controls.fdj = W.Button(parent, L["Import FDJ favourites"], nil, 22, function() Options:ImportFDJ() end)
     controls.fdj:FitWidth()
@@ -96,8 +94,8 @@ local function create(parent)
         for _, list in ipairs(bisLists()) do if list.key == bisList then return Options:ImportBiS(list) end end
     end)
     controls.bisImport:FitWidth()
-    W.WhyTooltip(controls.bisImport, L["AtlasLoot BiS lists"])
     left.place(controls.bisImport, 30)
+    controls.bisMissing = left.help("", 0)
 
     local right = W.Column(parent, Options.RIGHT, Options.COLUMN)
     right.title(L["Characters"])

@@ -497,7 +497,6 @@ if not L then return end
 -- L["On-screen notice"] = true -- Translation missing
 -- L["Chat line"] = true -- Translation missing
 -- L["Sound"] = true -- Translation missing
--- L["Alerts"] = true -- Translation missing
 
 -- Options/FavouritesTab.lua
 -- L["%s (%s %d, %d favourites)"] = true -- Translation missing
@@ -582,9 +581,7 @@ if not L then return end
 -- L["Dungeon and raid drops"] = true -- Translation missing
 -- L["Quest rewards"] = true -- Translation missing
 -- L["Crafted items"] = true -- Translation missing
--- L["Use for owned items"] = true -- Translation missing
 -- L["Knows your gear, bags, bank and mail across sessions. Without it, the bank counts once opened."] = true -- Translation missing
--- L["Use for crafts, raids and other lists"] = true -- Translation missing
 -- L["Crafts, raid and world boss loot, reputation, PvP and event rewards."] = true -- Translation missing
 -- L["When addons overlap"] = true -- Translation missing
 -- L["Same item, same place (dungeon, quest, profession): the first addon's entry wins."] = true -- Translation missing
@@ -592,7 +589,6 @@ if not L then return end
 -- L["Tabs"] = true -- Translation missing
 -- L["Show the %s tab"] = true -- Translation missing
 -- L["%s (default)"] = true -- Translation missing
--- L["Use for quests, vendors and creature drops"] = true -- Translation missing
 -- L["Vendors"] = true -- Translation missing
 -- L["Creature drops"] = true -- Translation missing
 -- L["Questie's database: quest rewards, vendor goods and creature drops."] = true -- Translation missing
@@ -605,29 +601,21 @@ if not L then return end
 -- L["In use: TomTom."] = true -- Translation missing
 -- L["In use: the game's map pin."] = true -- Translation missing
 -- L["Not available: install TomTom."] = true -- Translation missing
--- L["Use auction prices"] = true -- Translation missing
 -- L["Price column, sort, filters and shopping list. Prices are from your scans."] = true -- Translation missing
 -- L["In use: %d of %d sellable items priced."] = true -- Translation missing
 -- L["In use: %d dungeons."] = true -- Translation missing
--- L["Use for quests the others miss"] = true -- Translation missing
 -- L["Quest rewards from Wowhead's Forever pages. QuestieDB and DungeonJournal come first."] = true -- Translation missing
--- L["Use for rare creatures"] = true -- Translation missing
 -- L["Rares and their loot. DungeonJournal and QuestieDB come first."] = true -- Translation missing
 -- L["%d quests, %d rewards."] = true -- Translation missing
 -- L["%d rares, %d items."] = true -- Translation missing
--- L["Use for its Forever database"] = true -- Translation missing
 -- L["Dungeon loot, quests, vendors, crafts, reputation, PvP and event rewards. Fills what the others miss, and gives recipes their skill level on Forever."] = true -- Translation missing
--- L["Use for crafts, quests, vendors and drop chances"] = true -- Translation missing
 -- L["Links every recipe to what it makes, Forever's own included. Creature drops get their chance, mostly Classic's."] = true -- Translation missing
 -- L["%d sources, %d places."] = true -- Translation missing
 -- L["%d crafts, %d quest rewards, %d vendor and %d creature sources."] = true -- Translation missing
--- L["Use for crafts and recipe skill"] = true -- Translation missing
 -- L["%d crafts, %d recipe skills."] = true -- Translation missing
--- L["Use for dungeon loot, quests and PvP rewards"] = true -- Translation missing
 -- L["The main source: Forever's dungeons, bosses, dungeon quests and PvP rewards."] = true -- Translation missing
 -- L["Gives recipes the skill they need on Forever. For trainer recipes ALL THE THINGS comes first."] = true -- Translation missing
 -- L["Vendors you visit"] = true -- Translation missing
--- L["Remember what they sell"] = true -- Translation missing
 -- L["Gear and recipes from every vendor your characters open, for the vendors the addons miss."] = true -- Translation missing
 -- L["%d vendors, %d gear items, %d recipes."] = true -- Translation missing
 
@@ -668,6 +656,11 @@ if not L then return end
 -- L["Quest rewards from Wowhead's Forever pages."] = true -- Translation missing
 -- L["Rare creatures and their loot."] = true -- Translation missing
 -- L["Dungeon loot, bosses, quests and PvP rewards."] = true -- Translation missing
+-- L["By %s and the ATT team"] = true -- Translation missing
+-- L["Dungeon loot, quests, vendors, crafts, reputation, PvP and event rewards."] = true -- Translation missing
+-- L["Crafts, quest rewards, vendors and drop chances."] = true -- Translation missing
+-- L["The skill each recipe needs on Forever."] = true -- Translation missing
+-- L["Stat weights for each class and spec."] = true -- Translation missing
 
 -- Modules/AtlasLoot/BiS.lua
 -- L["%s, phase %d"] = true -- Translation missing
@@ -699,3 +692,6 @@ if not L then return end
 
 -- Modules/DungeonJournal.lua
 -- L["Honor & Ranks"] = true -- Translation missing
+
+-- Options/DisplayTab.lua
+-- L["Display"] = true -- Translation missing

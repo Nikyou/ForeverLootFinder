@@ -497,7 +497,6 @@ L["When a favourite drops: loot window, group roll or chat."] = true
 L["On-screen notice"] = true
 L["Chat line"] = true
 L["Sound"] = true
-L["Alerts"] = true
 
 -- Options/FavouritesTab.lua
 L["%s (%s %d, %d favourites)"] = true
@@ -582,9 +581,7 @@ L["Profession window"] = true
 L["Dungeon and raid drops"] = true
 L["Quest rewards"] = true
 L["Crafted items"] = true
-L["Use for owned items"] = true
 L["Knows your gear, bags, bank and mail across sessions. Without it, the bank counts once opened."] = true
-L["Use for crafts, raids and other lists"] = true
 L["Crafts, raid and world boss loot, reputation, PvP and event rewards."] = true
 L["When addons overlap"] = true
 L["Same item, same place (dungeon, quest, profession): the first addon's entry wins."] = true
@@ -592,7 +589,6 @@ L["%d crafted, %d other items."] = true
 L["Tabs"] = true
 L["Show the %s tab"] = true
 L["%s (default)"] = true
-L["Use for quests, vendors and creature drops"] = true
 L["Vendors"] = true
 L["Creature drops"] = true
 L["Questie's database: quest rewards, vendor goods and creature drops."] = true
@@ -605,30 +601,22 @@ L["%d quest rewards, %d vendor, %d creature sources."] = true
 L["In use: TomTom."] = true
 L["In use: the game's map pin."] = true
 L["Not available: install TomTom."] = true
-L["Use auction prices"] = true
 L["Price column, sort, filters and shopping list. Prices are from your scans."] = true
 L["In use: %d of %d sellable items priced."] = true
 L["In use: %d dungeons."] = true
-L["Use for quests the others miss"] = true
 L["Quest rewards from Wowhead's Forever pages. QuestieDB and DungeonJournal come first."] = true
-L["Use for rare creatures"] = true
 L["Rares and their loot. DungeonJournal and QuestieDB come first."] = true
 L["%d quests, %d rewards."] = true
 L["%d rares, %d items."] = true
-L["Use for its Forever database"] = true
 L["Dungeon loot, quests, vendors, crafts, reputation, PvP and event rewards. Fills what the others miss, and gives recipes their skill level on Forever."] =
   true
-L["Use for crafts, quests, vendors and drop chances"] = true
 L["Links every recipe to what it makes, Forever's own included. Creature drops get their chance, mostly Classic's."] = true
 L["%d sources, %d places."] = true
 L["%d crafts, %d quest rewards, %d vendor and %d creature sources."] = true
-L["Use for crafts and recipe skill"] = true
 L["%d crafts, %d recipe skills."] = true
-L["Use for dungeon loot, quests and PvP rewards"] = true
 L["The main source: Forever's dungeons, bosses, dungeon quests and PvP rewards."] = true
 L["Gives recipes the skill they need on Forever. For trainer recipes ALL THE THINGS comes first."] = true
 L["Vendors you visit"] = true
-L["Remember what they sell"] = true
 L["Gear and recipes from every vendor your characters open, for the vendors the addons miss."] = true
 L["%d vendors, %d gear items, %d recipes."] = true
 
@@ -669,6 +657,11 @@ L["Credits"] = true
 L["Quest rewards from Wowhead's Forever pages."] = true
 L["Rare creatures and their loot."] = true
 L["Dungeon loot, bosses, quests and PvP rewards."] = true
+L["By %s and the ATT team"] = true
+L["Dungeon loot, quests, vendors, crafts, reputation, PvP and event rewards."] = true
+L["Crafts, quest rewards, vendors and drop chances."] = true
+L["The skill each recipe needs on Forever."] = true
+L["Stat weights for each class and spec."] = true
 
 -- Modules/AtlasLoot/BiS.lua
 L["%s, phase %d"] = true
@@ -700,3 +693,6 @@ L["Stranglethorn Fishing Extravaganza"] = true
 
 -- Modules/DungeonJournal.lua
 L["Honor & Ranks"] = true
+
+-- Options/DisplayTab.lua
+L["Display"] = true

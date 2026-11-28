@@ -1,4 +1,4 @@
--- tabs register themselves in ns.OptionsTabs
+-- pages register themselves in ns.OptionsTabs, the list on the left follows the .toc
 local ADDON_NAME, ns = ...
 local L = ns.L
 local W, Style = ns.Widgets, ns.Style
@@ -7,8 +7,9 @@ local Options = {}
 ns.Options = Options
 ns.OptionsTabs = ns.OptionsTabs or {}
 
-local WIDTH, HEIGHT = 820, 600
-Options.COLUMN, Options.COLUMN_GAP = 360, 30
+local WIDTH, HEIGHT = 900, 600
+local NAV_WIDTH, NAV_ROW, NAV_PAD = 150, 24, 6
+Options.COLUMN, Options.COLUMN_GAP = 330, 30
 Options.RIGHT = Options.COLUMN + Options.COLUMN_GAP
 local frame, activeTab
 local tabFrames = {} -- scroll areas by tab key
@@ -20,11 +21,11 @@ local function selectTab(key)
     activeTab = key
     for index, tab in ipairs(ns.OptionsTabs) do
         local selected = tab.key == key
-        if selected then PanelTemplates_SetTab(frame, index) end
+        frame.Tabs[index]:SetRowSelected(selected)
         if selected and not tabFrames[tab.key] then
-            -- every tab scrolls, for long languages and small screens
+            -- every page scrolls, for long languages and small screens
             local scroll = W.ScrollArea(frame.Inset)
-            scroll:SetPoint("TOPLEFT", 12, -12)
+            scroll:SetPoint("TOPLEFT", NAV_WIDTH + 20, -12)
             scroll:SetPoint("BOTTOMRIGHT", -30, 12)
             tab.Create(scroll.content)
             tabFrames[tab.key] = scroll
@@ -65,31 +66,36 @@ local function create()
     tinsert(UISpecialFrames, "ForeverLootFinderOptions")
 
     frame.Inset:ClearAllPoints()
-    frame.Inset:SetPoint("TOPLEFT", 4, -60)
+    frame.Inset:SetPoint("TOPLEFT", 4, -26)
     frame.Inset:SetPoint("BOTTOMRIGHT", -6, 26)
 
     local r, g, b = CreateColorFromHexString("ff1f1e21"):GetRGB()
     frame.Bg:SetColorTexture(r, g, b, 0.8)
     frame.Inset.Bg:Hide()
 
+    -- looks like the main window's slot list
+    frame.nav = W.Panel(frame.Inset)
+    frame.nav:SetPoint("TOPLEFT", 8, -8)
+    frame.nav:SetPoint("BOTTOMLEFT", 8, 8)
+    frame.nav:SetWidth(NAV_WIDTH)
     frame.Tabs = {}
     for index, tab in ipairs(ns.OptionsTabs) do
-        local button = CreateFrame("Button", nil, frame, "PanelTopTabButtonTemplate")
-        button:SetID(index)
-        button:SetText(tab.label)
-        PanelTemplates_TabResize(button, 0)
-        if index == 1 then
-            button:SetPoint("BOTTOMLEFT", frame.Inset, "TOPLEFT", 8, -2)
-        else
-            button:SetPoint("LEFT", frame.Tabs[index - 1], "RIGHT", 4, 0)
-        end
+        local button = CreateFrame("Button", nil, frame.nav)
+        button:SetHeight(NAV_ROW)
+        button:SetPoint("TOPLEFT", NAV_PAD, -NAV_PAD - (index - 1) * NAV_ROW)
+        button:SetPoint("RIGHT", -NAV_PAD, 0)
+        W.StyleRow(button)
+        button.label = W.Label(button, tab.label)
+        button.label:SetPoint("LEFT", 8, 0)
+        button.label:SetPoint("RIGHT", -4, 0)
+        button.label:SetWordWrap(false)
+        W.FullTextTooltip(button, button.label)
         button:SetScript("OnClick", function()
             PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB)
             selectTab(tab.key)
         end)
         frame.Tabs[index] = button
     end
-    PanelTemplates_SetNumTabs(frame, #frame.Tabs)
 
     local version = W.Label(frame, Options.GetVersionText(), 10)
     version:SetPoint("BOTTOMRIGHT", -12, 8)

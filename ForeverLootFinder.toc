@@ -73,7 +73,7 @@ UI\Tabs\SourceTabs.lua
 UI\Tabs\SetsTab.lua
 UI\Tabs\FavouritesTab.lua
 Options\GeneralTab.lua
-Options\AlertsTab.lua
+Options\DisplayTab.lua
 Options\FavouritesTab.lua
 Options\AddonsTab.lua
 Options\ProfilesTab.lua

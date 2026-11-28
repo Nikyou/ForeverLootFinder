@@ -529,7 +529,6 @@ L["When a favourite drops: loot window, group roll or chat."] =
 L["On-screen notice"] = "Уведомление на экране"
 L["Chat line"] = "Строка в чате"
 L["Sound"] = "Звук"
-L["Alerts"] = "Оповещения"
 
 -- Options/FavouritesTab.lua
 L["%s (%s %d, %d favourites)"] = "%s (%s %d, избранных: %d)"
@@ -624,10 +623,8 @@ L["Profession window"] = "Окно профессии"
 L["Dungeon and raid drops"] = "Добыча в подземельях и рейдах"
 L["Quest rewards"] = "Награды за задания"
 L["Crafted items"] = "Создаваемые предметы"
-L["Use for owned items"] = "Учитывать имеющиеся предметы"
 L["Knows your gear, bags, bank and mail across sessions. Without it, the bank counts once opened."] =
   "Знает экипировку, сумки, банк и почту между сессиями. Без него банк учитывается после открытия."
-L["Use for crafts, raids and other lists"] = "Ремесло, рейды и другие списки"
 L["Crafts, raid and world boss loot, reputation, PvP and event rewards."] =
   "Ремесло, добыча рейдов и мировых боссов, награды за репутацию, PvP и события."
 L["When addons overlap"] = "При совпадении аддонов"
@@ -637,7 +634,6 @@ L["%d crafted, %d other items."] = "Ремесло: %d, другое: %d."
 L["Tabs"] = "Вкладки"
 L["Show the %s tab"] = "Показывать вкладку «%s»"
 L["%s (default)"] = "%s (по умолчанию)"
-L["Use for quests, vendors and creature drops"] = "Задания, торговцы и добыча с существ"
 L["Vendors"] = "Торговцы"
 L["Creature drops"] = "Добыча с существ"
 L["Questie's database: quest rewards, vendor goods and creature drops."] =
@@ -653,38 +649,29 @@ L["%d quest rewards, %d vendor, %d creature sources."] =
 L["In use: TomTom."] = "Используется TomTom."
 L["In use: the game's map pin."] = "Используется метка на карте игры."
 L["Not available: install TomTom."] = "Недоступно: установите TomTom."
-L["Use auction prices"] = "Цены аукциона"
 L["Price column, sort, filters and shopping list. Prices are from your scans."] =
   "Столбец «Цена», сортировка, фильтры и список покупок. Цены — из ваших сканирований."
 L["In use: %d of %d sellable items priced."] = "Используется: цена у %d из %d продаваемых."
 L["In use: %d dungeons."] = "Используется: подземелий: %d."
-L["Use for quests the others miss"] = "Использовать для заданий, которых нет у других"
 L["Quest rewards from Wowhead's Forever pages. QuestieDB and DungeonJournal come first."] =
   "Награды за задания со страниц Wowhead для Forever. QuestieDB и DungeonJournal важнее."
-L["Use for rare creatures"] = "Использовать для редких существ"
 L["Rares and their loot. DungeonJournal and QuestieDB come first."] =
   "Редкие существа и их добыча. DungeonJournal и QuestieDB важнее."
 L["%d quests, %d rewards."] = "Заданий: %d, наград: %d."
 L["%d rares, %d items."] = "Редких: %d, предметов: %d."
-L["Use for its Forever database"] = "Использовать его базу Forever"
 L["Dungeon loot, quests, vendors, crafts, reputation, PvP and event rewards. Fills what the others miss, and gives recipes their skill level on Forever."] =
   "Добыча подземелий, задания, торговцы, ремесло, награды за репутацию, PvP и события. Дополняет то, чего нет у других, и даёт рецептам их уровень навыка в Forever."
-L["Use for crafts, quests, vendors and drop chances"] =
-  "Использовать для ремесла, заданий, торговцев и шансов добычи"
 L["Links every recipe to what it makes, Forever's own included. Creature drops get their chance, mostly Classic's."] =
   "Связывает каждый рецепт с тем, что он создаёт, включая рецепты Forever. Добыча с существ получает шанс, в основном из Classic."
 L["%d sources, %d places."] = "Источников: %d, мест: %d."
 L["%d crafts, %d quest rewards, %d vendor and %d creature sources."] =
   "Ремесло: %d, награды заданий: %d, торговцы: %d, существа: %d."
-L["Use for crafts and recipe skill"] = "Использовать для ремесла и навыка рецептов"
 L["%d crafts, %d recipe skills."] = "Ремесло: %d, навыки рецептов: %d."
-L["Use for dungeon loot, quests and PvP rewards"] = "Добыча и задания подземелий, награды PvP"
 L["The main source: Forever's dungeons, bosses, dungeon quests and PvP rewards."] =
   "Главный источник: подземелья Forever, боссы, задания подземелий и награды PvP."
 L["Gives recipes the skill they need on Forever. For trainer recipes ALL THE THINGS comes first."] =
   "Даёт рецептам навык, нужный на Forever. Для рецептов у учителей ALL THE THINGS в приоритете."
 L["Vendors you visit"] = "Посещённые торговцы"
-L["Remember what they sell"] = "Запоминать их товары"
 L["Gear and recipes from every vendor your characters open, for the vendors the addons miss."] =
   "Снаряжение и рецепты всех торговцев, у которых были ваши персонажи, — для торговцев, которых нет в аддонах."
 L["%d vendors, %d gear items, %d recipes."] = "Торговцы: %d, снаряжение: %d, рецепты: %d."
@@ -732,6 +719,14 @@ L["Quest rewards from Wowhead's Forever pages."] =
 L["Rare creatures and their loot."] = "Редкие существа и их добыча."
 L["Dungeon loot, bosses, quests and PvP rewards."] =
   "Добыча, боссы, задания подземелий и награды PvP."
+L["By %s and the ATT team"] = "Автор: %s и команда ATT"
+L["Dungeon loot, quests, vendors, crafts, reputation, PvP and event rewards."] =
+  "Добыча подземелий, задания, торговцы, ремесло, награды за репутацию, PvP и события."
+L["Crafts, quest rewards, vendors and drop chances."] =
+  "Ремесло, награды за задания, торговцы и шансы выпадения."
+L["The skill each recipe needs on Forever."] = "Навык, нужный каждому рецепту на Forever."
+L["Stat weights for each class and spec."] =
+  "Веса характеристик для каждого класса и специализации."
 
 -- Modules/AtlasLoot/BiS.lua
 L["%s, phase %d"] = "%s, фаза %d"
@@ -764,3 +759,6 @@ L["Stranglethorn Fishing Extravaganza"] = "Рыбомания Тернистой
 
 -- Modules/DungeonJournal.lua
 L["Honor & Ranks"] = "Честь и звания"
+
+-- Options/DisplayTab.lua
+L["Display"] = "Отображение"
