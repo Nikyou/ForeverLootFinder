@@ -1,23 +1,20 @@
 #### 1.6.0
 ##### New
-* Choose what each addon is used for on the Addons tab: its dungeon drops, quests, vendors, creature drops, crafts, reputation, PvP or event rewards, each on its own.
-* forever-db's drop chances, mostly Classic's, can be turned off.
-* A "World rares" filter under creature drops hides rare creatures out in the world. "Rare spawns" still covers dungeons.
-* Add GearQuest Forever's Wowhead guide gear for your spec to your favourites, choosing a tier for each item (Settings > Favourites).
-* Specialisations count: "Only up to my skill" and "Hide items above my skill" also hide gear that needs Armorsmith, Gnomish Engineering or another specialisation your character doesn't have.
-* "BoE crafts" under crafted items: hide crafted BoE gear, or show only what your own professions can make.
-* Right-click a crafted item to see its recipe and where to get it.
-* "Only what I can craft" under crafted items: only recipes your character has learned, plus other professions' BoE gear. Its sub-boxes add unlearned BoP or BoE recipes you can learn now, or hide other professions' BoE. Unlearned recipes get a mark on their icon.
-* Gear you're wearing is tinted green and gear you own blue, on every tab. Turn either off or pick the colours in Settings > Display.
+* Pick a creature type and an area beside the scale: scores then count gear that gives more against Undead, in Forest areas and the like.
+* Scores on every item's tooltip, like Pawn's (Settings > Display).
+* Choose which of each addon's lists LootFinder uses on the Addons tab (dungeon drops, quests, vendors, crafts and more), and turn off forever-db's drop chances, mostly Classic's.
+* Crafted gear: "Only what I can craft" from the recipes your character has learned, a "BoE crafts" filter and a mark on unlearned recipes. Specialisations like Armorsmith count in the skill filters. Right-click a crafted item to see its recipe and where to get it.
+* A "World rares" filter for rare creatures out in the world.
+* Add GearQuest Forever's guide gear for your spec to your favourites (Settings > Favourites).
+* Gear you wear or own is tinted on every tab (Settings > Display).
 
 ##### Changed
-* A filter's sub-boxes hide while the box above them is off.
+* LootFinder works out Pawn's scales itself: faster, and Forever's hit and crit count for casters too. "Pawn's own numbers" in Settings > Display brings Pawn's back.
 
 ##### Fixed
+* Gear that never made it into Forever, like Classic's PvP rank sets, and vendors taken out of the game showed up as sources.
+* Filters and the chance column greyed out without Questie or AtlasLoot even when another addon lists the items.
 * A "0" card on the Professions tab after opening a profession window.
-* The crafted item, vendor, creature drop, other quest, world drop and world event filters, and the chance column, greyed out without Questie or AtlasLoot even when another addon lists them.
-* Gear that never made it into Forever, like Classic's PvP rank sets and copies of tier sets, showed up as sold or dropped.
-* Vendors that were taken out of the game showed up as places to buy gear.
 
 #### 1.5.2
 ##### New

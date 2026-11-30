@@ -8,12 +8,14 @@ https://www.curseforge.com/wow/addons/forever-lootfinder
 
 Pick a slot and see every item for it, with where it comes from and its level. Only what your class can use is listed: armor for your level and every weapon type your class can learn. Sort by item level, a stat, required level, dungeon level, weapon speed or DPS, or by your scale's score and upgrade percent (Pawn or GearQuest Forever). Mark favourites to get a reminder when you enter their dungeon and a notice when one drops.
 
+Scores weigh your scale's stats the way Pawn does, with Forever's hit and crit counting for casters too. Pick a creature type and an area beside the scale to count gear that gives more against Undead, in Forest areas and the like. Scores can also show on every item's tooltip.
+
 ## Other addons
 
 Forever LootFinder has no item lists of its own: it reads them from other addons. None is required, but the more you have, the more it lists. When two addons list the same item, it shows once. It also remembers the gear and recipes sold by the vendors you visit.
 
 Recommended:
-* **Pawn**: item scores, upgrade percent and the "Upgrades only" filter.
+* **Pawn**: its scales for item scores, upgrade percent and the "Upgrades only" filter.
 * **DungeonJournal**: Forever's dungeons with their bosses, loot and quests, PvP rewards, and drop chances when it has them.
 * **Questie**: quest rewards, vendors, creature drops and world drops.
 * **AtlasLoot Classic Forever**: crafted gear, reputation, PvP and event rewards, world drops and drop chances. Its BiS lists can be added to your favourites.
