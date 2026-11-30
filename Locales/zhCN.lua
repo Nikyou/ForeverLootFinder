@@ -249,6 +249,10 @@ if not L then return end
 -- L["Not scored yet."] = true -- Translation missing
 -- L["Source unknown: no addon lists where it comes from."] = true -- Translation missing
 -- L["You haven't learned its recipe."] = true -- Translation missing
+-- L["Random bonus: which ones it can roll isn't known."] = true -- Translation missing
+-- L["(+%d more)"] = true -- Translation missing
+-- L["Random bonuses that fit: %s"] = true -- Translation missing
+-- L["Random bonuses: %s"] = true -- Translation missing
 
 -- UI/Menu.lua
 -- L["Remove from favourites"] = true -- Translation missing
@@ -417,6 +421,8 @@ if not L then return end
 -- L["Unlearned BoP recipes I can learn"] = true -- Translation missing
 -- L["Unlearned BoE recipes I can learn"] = true -- Translation missing
 -- L["Hide other professions' BoE"] = true -- Translation missing
+-- L["Random bonus must fit"] = true -- Translation missing
+-- L["any random bonus"] = true -- Translation missing
 
 -- UI/MainWindow.lua
 -- L["Item level"] = true -- Translation missing

@@ -69,6 +69,16 @@ end
 
 local CHECKS = {
     special = {field = "special", default = false, label = L["Has a Use or proc effect"], summary = {[true] = L["Use or proc"]}},
+    randomRolls = {
+        field = "randomRolls",
+        default = true,
+        label = L["Random bonus must fit"],
+        usable = function()
+            local installed = ns.GearQuest.Installed()
+            return installed, not installed and {needs = {"GearQuest Forever"}} or nil
+        end,
+        summary = {[false] = L["any random bonus"]},
+    },
     dungeon = {
         field = "dungeon",
         group = "sources",
@@ -396,11 +406,11 @@ local CHECKS = {
     hideOwned = {field = "hideOwned", default = false, label = L["Hide items I own"], summary = {[true] = L["not owned"]}},
 }
 FilterBar.CHECK_ORDER = {
-    "special", "dungeon", "raid", "rare", "trash", "shared", "probable", "quest", "zoneQuest", "hideCompleted", "vendor",
-    "npcDrop", "worldRare", "craft", "craftKnown", "craftUnlearnedBoP", "craftUnlearnedBoE", "craftKnownOtherBoE", "craftOwnBoP",
-    "craftOwnSkill", "craftBoE", "craftOwnBoE", "craftOwnBoESkill", "reputation", "repOwnStanding", "pvp", "pvpOwnRank",
-    "pvpOwnStanding", "event", "world", "faction", "chanceOn", "chanceUnknown", "priceOnly", "priceMaxOn", "dungeonLevelOn",
-    "levelOn", "speedOn", "setsOnly", "ownSkill", "ownSkillRank", "hideCosmetic", "upgradesOnly", "hideOwned",
+    "randomRolls", "special", "dungeon", "raid", "rare", "trash", "shared", "probable", "quest", "zoneQuest", "hideCompleted",
+    "vendor", "npcDrop", "worldRare", "craft", "craftKnown", "craftUnlearnedBoP", "craftUnlearnedBoE", "craftKnownOtherBoE",
+    "craftOwnBoP", "craftOwnSkill", "craftBoE", "craftOwnBoE", "craftOwnBoESkill", "reputation", "repOwnStanding", "pvp",
+    "pvpOwnRank", "pvpOwnStanding", "event", "world", "faction", "chanceOn", "chanceUnknown", "priceOnly", "priceMaxOn",
+    "dungeonLevelOn", "levelOn", "speedOn", "setsOnly", "ownSkill", "ownSkillRank", "hideCosmetic", "upgradesOnly", "hideOwned",
 }
 FilterBar.CHECKS = CHECKS
 
@@ -669,6 +679,7 @@ function FilterBar.Create(parent, width)
         end
         if #line > 0 then col.row(20, line) end
     end
+    check("randomRolls")
     check("special")
 
     section("sources", L["Sources"])

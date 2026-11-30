@@ -424,6 +424,23 @@ end
 local hovered
 local function optionsOf(button, row) return button.opts or row.opts or {} end
 
+-- a random-bonus item: the bonuses it can roll, or those that fit the stat filters when some are set
+local MAX_ROLLS = 6
+local function randomLines(tooltip, record, info)
+    local state = ns.Filters()
+    local rolls, own = ns.Filter.FittingRolls(record, info, state, ns.FilterContext())
+    if not own then tooltip:AddLine(L["Random bonus: which ones it can roll isn't known."], 0.7, 0.7, 0.7, true) end
+    if not rolls or #rolls == 0 then return end
+    local names = {}
+    for i = 1, math.min(#rolls, MAX_ROLLS) do names[i] = rolls[i].label end
+    local text = table.concat(names, ", ")
+    if #rolls > MAX_ROLLS then text = text .. " " .. format(L["(+%d more)"], #rolls - MAX_ROLLS) end
+    local filtered = false
+    for _, mode in pairs(state.stats or {}) do if mode ~= 0 then filtered = true end end
+    local line = filtered and L["Random bonuses that fit: %s"] or L["Random bonuses: %s"]
+    tooltip:AddLine(format(line, text), 0.7, 0.7, 0.7, true)
+end
+
 local function compareLines(tooltip, row, opts)
     local record, info = row.record, row.info
     if opts.charKey and opts.charKey ~= ns.charKey then return end
@@ -459,6 +476,7 @@ local function compareLines(tooltip, row, opts)
         end
         if info.setID or info.setName then tooltip:AddLine(L["Scores don't count set bonuses."], 0.7, 0.7, 0.7, true) end
     end
+    if record.randomBonus then randomLines(tooltip, record, info) end
     local price = row.auction or (opts.price and ns.Auctionator.ForRecord(record, info))
     if price and (price.old or not price.exact) then
         tooltip:AddLine(format(L["Auction price: %s"], ns.Auctionator.Text(price, true)), 1, 1, 1)

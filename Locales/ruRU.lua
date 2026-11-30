@@ -265,6 +265,11 @@ L["Not scored yet."] = "Ещё не оценён."
 L["Source unknown: no addon lists where it comes from."] =
   "Источник неизвестен: ни один аддон не знает, откуда этот предмет."
 L["You haven't learned its recipe."] = "Рецепт не изучен."
+L["Random bonus: which ones it can roll isn't known."] =
+  "Случайный бонус: какие могут выпасть, неизвестно."
+L["(+%d more)"] = "(и ещё %d)"
+L["Random bonuses that fit: %s"] = "Подходящие случайные бонусы: %s"
+L["Random bonuses: %s"] = "Случайные бонусы: %s"
 
 -- UI/Menu.lua
 L["Remove from favourites"] = "Убрать из избранного"
@@ -442,6 +447,8 @@ L["only what I can craft"] = "только то, что я могу создат
 L["Unlearned BoP recipes I can learn"] = "Неизученные БоП рецепты, доступные мне"
 L["Unlearned BoE recipes I can learn"] = "Неизученные БоЕ рецепты, доступные мне"
 L["Hide other professions' BoE"] = "Скрыть БоЕ других профессий"
+L["Random bonus must fit"] = "Случайный бонус должен подходить"
+L["any random bonus"] = "любой случайный бонус"
 
 -- UI/MainWindow.lua
 L["Item level"] = "Уровень предмета"

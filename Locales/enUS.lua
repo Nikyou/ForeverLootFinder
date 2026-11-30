@@ -249,6 +249,10 @@ L["Scores don't count set bonuses."] = true
 L["Not scored yet."] = true
 L["Source unknown: no addon lists where it comes from."] = true
 L["You haven't learned its recipe."] = true
+L["Random bonus: which ones it can roll isn't known."] = true
+L["(+%d more)"] = true
+L["Random bonuses that fit: %s"] = true
+L["Random bonuses: %s"] = true
 
 -- UI/Menu.lua
 L["Remove from favourites"] = true
@@ -417,6 +421,8 @@ L["only what I can craft"] = true
 L["Unlearned BoP recipes I can learn"] = true
 L["Unlearned BoE recipes I can learn"] = true
 L["Hide other professions' BoE"] = true
+L["Random bonus must fit"] = true
+L["any random bonus"] = true
 
 -- UI/MainWindow.lua
 L["Item level"] = true
