@@ -114,8 +114,9 @@ local rankOf, standingOf = {}, {}
 local function patterns()
     if not patternSets then
         local G = {}
+        -- the creature type lines are Forever's own
         for _, key in ipairs(Restrictions.GLOBALS) do
-            local value = _G[key]
+            local value = rawget(_G, key)
             if type(value) == "string" and not isSecret(value) then G[key] = value end
         end
         -- PVP_RANK_5_0 to PVP_RANK_19_1, both sides' names. AtlasLoot reads them the same way
@@ -136,11 +137,12 @@ local function patterns()
             end
         end
         local lineTypes = Enum and Enum.TooltipDataLineType
-        local client = Restrictions.BuildPatterns(G, lineTypes)
-        englishSet = Restrictions.BuildPatterns(Restrictions.ENGLISH)
+        local locale = GetLocale and GetLocale() or "enUS"
+        local client = Restrictions.BuildPatterns(G, lineTypes, Restrictions.BONUS_WORDS[locale])
+        englishSet = Restrictions.BuildPatterns(Restrictions.ENGLISH, nil, Restrictions.BONUS_WORDS.enUS)
         patternSets = {client}
         -- FDJ's tip is English
-        local english = GetLocale and GetLocale() == "enUS"
+        local english = locale == "enUS"
         Items.tipPatterns = english and {client} or {client, englishSet}
     end
     return patternSets
@@ -268,6 +270,8 @@ local function applyParsed(info, parsed)
     info.pvpFaction = pvpFaction(info.reqReputation)
     info.reqStanding = parsed.reqStanding and standingOf[parsed.reqStanding] or nil
     info.speed, info.dps = parsed.speed, info.dps or parsed.dps
+    info.minDamage, info.maxDamage = parsed.minDamage, parsed.maxDamage
+    info.bonuses = parsed.bonuses
     info.hasUse, info.hasProc = parsed.hasUse or nil, parsed.hasProc or nil
     info.cosmetic = info.cosmetic or parsed.cosmetic or nil
     info.setName, info.setTotal = parsed.setName, parsed.setTotal

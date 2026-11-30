@@ -60,6 +60,30 @@ end
 
 local function list(names) return names and table.concat(names, ",") or "" end
 
+-- "area:FOREST+GRASSLAND:HEAL=16+SPELLDMG=16;creature:UNDEAD:AP=78+RAP=78"
+local function bonusText(bonuses)
+    local parts = {}
+    for _, bonus in ipairs(bonuses or {}) do
+        local stats = {}
+        for key, value in pairs(bonus.stats) do stats[#stats + 1] = key .. "=" .. num(value) end
+        table.sort(stats)
+        parts[#parts + 1] = bonus.kind .. ":" .. table.concat(bonus.keys, "+") .. ":" .. table.concat(stats, "+")
+    end
+    return table.concat(parts, ";")
+end
+
+local function bonusesOf(text)
+    local out
+    for kind, keys, stats in (text or ""):gmatch("(%a+):([^:;]+):([^;]+)") do
+        local bonus = {kind = kind, keys = {}, stats = {}}
+        for key in keys:gmatch("[^+]+") do bonus.keys[#bonus.keys + 1] = key end
+        for key, value in stats:gmatch("([^+=]+)=([^+]+)") do bonus.stats[key] = tonumber(value) end
+        out = out or {}
+        out[#out + 1] = bonus
+    end
+    return out
+end
+
 local function split(text, sep)
     local out = {}
     if text == "" then return out end
@@ -79,7 +103,8 @@ function Cache.Encode(info)
         info.name or "", num(info.quality), num(info.ilvl), num(info.minLevel), BIND[info.bind] or "", num(info.setID), flags,
         table.concat(stats, ","), num(info.speed), num(info.dps), list(info.classes), list(info.races),
         skill and (skill.id .. "," .. num(skill.rank) .. "," .. (skill.name or "")) or "", info.setName or "", num(info.setTotal),
-        num(info.pvpRank), num(info.reqStanding), info.reqReputation or "", num(info.reqSpec),
+        num(info.pvpRank), num(info.reqStanding), info.reqReputation or "", num(info.reqSpec), bonusText(info.bonuses),
+        num(info.minDamage), num(info.maxDamage),
     }
     for _, field in ipairs(fields) do if field:find(SEP, 1, true) then return nil end end
     return (table.concat(fields, SEP):gsub("%^+$", ""))
@@ -113,6 +138,8 @@ function Cache.Decode(text, info)
     info.pvpRank, info.reqStanding = tonumber(f[16] or ""), tonumber(f[17] or "")
     info.reqReputation = (f[18] or "") ~= "" and f[18] or nil
     info.reqSpec = tonumber(f[19] or "")
+    info.bonuses = bonusesOf(f[20])
+    info.minDamage, info.maxDamage = tonumber(f[21] or ""), tonumber(f[22] or "")
     local bonuses = info.setName and db and db.sets[info.setName]
     info.setBonuses = bonuses and split(bonuses, "\n") or nil
     info.loaded, info.tooltipLoaded = true, true

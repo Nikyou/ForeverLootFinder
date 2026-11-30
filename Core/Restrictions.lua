@@ -1,16 +1,222 @@
--- patterns are built from the client's own format strings, so nothing here is English. pure Lua
+-- patterns are built from the client's own format strings. the English ones are FDJ's tips and the words of the
+-- bonus lines, which come from spell texts the client has no format string for. pure Lua
 local _, ns = ...
 
 local Restrictions = {}
 ns.Restrictions = Restrictions
+
+local Util = ns.Util
 
 Restrictions.GLOBALS = {
     "ITEM_CLASSES_ALLOWED", "ITEM_RACES_ALLOWED", "ITEM_MIN_LEVEL", "ITEM_UNIQUE", "ITEM_UNIQUE_EQUIPPABLE",
     "ITEM_UNIQUE_MULTIPLE", "ITEM_LIMIT_CATEGORY", "ITEM_LIMIT_CATEGORY_MULTIPLE", "ITEM_BIND_ON_PICKUP", "ITEM_BIND_ON_EQUIP",
     "ITEM_BIND_ON_USE", "ITEM_SET_NAME", "ITEM_SET_BONUS", "ITEM_SET_BONUS_GRAY", "ITEM_SPELL_TRIGGER_ONUSE",
     "ITEM_SPELL_TRIGGER_ONPROC", "DAMAGE_TEMPLATE", "DAMAGE_TEMPLATE_WITH_SCHOOL", "SINGLE_DAMAGE_TEMPLATE", "ITEM_REQ_SKILL",
-    "ITEM_REQ_REPUTATION", "ITEM_COSMETIC",
+    "ITEM_REQ_REPUTATION", "ITEM_COSMETIC", "ITEM_SPELL_TRIGGER_ONEQUIP",
 }
+
+local RESISTS = {"ARCANERES", "FIRERES", "FROSTRES", "NATURERES", "SHADOWRES"}
+Restrictions.CREATURES = {"BEAST", "DEMON", "DRAGONKIN", "ELEMENTAL", "GIANT", "HUMANOID", "MECHANICAL", "UNDEAD"}
+-- "Equip: +%1$d Attack Power against Undead.": the client's own lines for an item's creature type stats
+for _, creature in ipairs(Restrictions.CREATURES) do
+    for _, stat in ipairs({"AP", "SD"}) do
+        Restrictions.GLOBALS[#Restrictions.GLOBALS + 1] = "TOOLTIP_ITEM_STAT_" .. stat .. "_VS_" .. creature .. "_INCREASE"
+    end
+end
+
+-- equip spells that give more against a creature type or in some areas have no format string: "+30 Attack Power,
+-- doubled against Mechanical units.", "This effect is tripled in Forest and Grassland areas.", "Gain an additional 4
+-- to all Resistances in ...". their words in each language, lower case, from the client's spell texts. areas and
+-- creatures: a word stem, then its type. stats: the first whose words are all in the text wins; damage and healing
+-- with two numbers is healing then damage in every language
+Restrictions.BONUS_WORDS = {
+    enUS = {
+        areas = {
+            "forest", "FOREST", "grassland", "GRASSLAND", "snowy", "SNOWY", "mountainous", "MOUNTAINOUS", "desert", "DESERT",
+            "wasteland", "WASTELAND", "haunted", "HAUNTED", "volcanic", "VOLCANIC", "swamp", "SWAMP", "marsh", "MARSH",
+            "cavernous", "CAVERNOUS", "underground", "UNDERGROUND",
+        },
+        creatures = {
+            "undead", "UNDEAD", "demon", "DEMON", "beast", "BEAST", "dragonkin", "DRAGONKIN", "elemental", "ELEMENTAL",
+            "humanoid", "HUMANOID", "giant", "GIANT", "mechanical", "MECHANICAL",
+        },
+        twice = {"doubled"},
+        thrice = {"tripled"},
+        more = {" additional "},
+        per5 = {"per 5 sec"},
+        stats = {
+            {{"damage", "healing"}, "SPELLDMG", "HEAL"}, {"damage", "SPELLDMG"}, {"healing", "HEAL"},
+            {"attack power", "AP", "RAP"}, {"pierc", "SPELLPEN"}, {"resistances", unpack(RESISTS)}, {"mana", "MP5"},
+            {"health", "HP5"}, {"spirit", "SPI"}, {"strength", "STR"}, {"critical", "CRITPCT"}, {"block", "BLOCKPCT"},
+        },
+    },
+    deDE = {
+        areas = {
+            "wäld", "FOREST", "grünland", "GRASSLAND", "schneereich", "SNOWY", "berg", "MOUNTAINOUS", "wüste", "DESERT",
+            "Ödland", "WASTELAND", "heimgesucht", "HAUNTED", "vulkanisch", "VOLCANIC", "sumpf", "SWAMP", "marsch", "MARSH",
+            "höhle", "CAVERNOUS", "untergrund", "UNDERGROUND",
+        },
+        creatures = {
+            "untot", "UNDEAD", "dämon", "DEMON", "wildtier", "BEAST", "drachkin", "DRAGONKIN", "elementar", "ELEMENTAL",
+            "humanoid", "HUMANOID", "riese", "GIANT", "mechanisch", "MECHANICAL",
+        },
+        twice = {"verdoppelt"},
+        thrice = {"verdreifacht"},
+        more = {"zusätzlich"},
+        per5 = {"alle 5 sek."},
+        stats = {
+            {{"schaden", "heilung"}, "SPELLDMG", "HEAL"}, {"schaden", "SPELLDMG"}, {"heilung", "HEAL"},
+            {"angriffskraft", "AP", "RAP"}, {"durchdring", "SPELLPEN"}, {"widerstände", unpack(RESISTS)}, {"mana", "MP5"},
+            {"gesundheit", "HP5"}, {"willenskraft", "SPI"}, {"stärke", "STR"}, {"kritisch", "CRITPCT"}, {"blocken", "BLOCKPCT"},
+        },
+    },
+    frFR = {
+        areas = {
+            "forêt", "FOREST", "prairie", "GRASSLAND", "enneigée", "SNOWY", "montagneuse", "MOUNTAINOUS", "de désert",
+            "DESERT", "zones désertiques", "DESERT", "déserts", "DESERT", "terres désertiques", "WASTELAND", "hantée",
+            "HAUNTED", "volcanique", "VOLCANIC", "marécageuse", "SWAMP", "marécageuse", "MARSH", "caverneuse", "CAVERNOUS",
+            "souterraine", "UNDERGROUND",
+        },
+        creatures = {
+            "morts-vivants", "UNDEAD", "démon", "DEMON", "bête", "BEAST", "draconien", "DRAGONKIN", "élémentaire",
+            "ELEMENTAL", "humanoïde", "HUMANOID", "géant", "GIANT", "mécanique", "MECHANICAL",
+        },
+        twice = {"doublé"},
+        thrice = {"triplé"},
+        more = {", plus "},
+        per5 = {"toutes les 5 s"},
+        stats = {
+            {{"dégâts", "soins"}, "SPELLDMG", "HEAL"}, {"dégâts", "SPELLDMG"}, {"soins", "HEAL"},
+            {"puissance d", "AP", "RAP"}, {"pénètr", "SPELLPEN"}, {"résistances", unpack(RESISTS)}, {"mana", "MP5"},
+            {"de vie", "HP5"}, {"esprit", "SPI"}, {"force", "STR"}, {"critique", "CRITPCT"}, {"bloquer", "BLOCKPCT"},
+        },
+    },
+    esES = {
+        areas = {
+            "bosque", "FOREST", "pradera", "GRASSLAND", "nevada", "SNOWY", "montañosa", "MOUNTAINOUS", "desértic", "DESERT",
+            "desierto", "DESERT", "páramo", "WASTELAND", "encantad", "HAUNTED", "embrujad", "HAUNTED", "volcánica", "VOLCANIC",
+            "pantano", "SWAMP", "marisma", "MARSH", "cavern", "CAVERNOUS", "subterráne", "UNDERGROUND",
+        },
+        creatures = {
+            "no-muerto", "UNDEAD", "demonio", "DEMON", "bestia", "BEAST", "dragonante", "DRAGONKIN", "elemental", "ELEMENTAL",
+            "humanoide", "HUMANOID", "gigante", "GIANT", "mecánica", "MECHANICAL",
+        },
+        twice = {"duplica"},
+        thrice = {"triplica"},
+        more = {" más"},
+        per5 = {"cada 5 s"},
+        stats = {
+            {{"daño", "sanación"}, "SPELLDMG", "HEAL"}, {"daño", "SPELLDMG"}, {"sanación", "HEAL"},
+            {"poder de ataque", "AP", "RAP"}, {"perfora", "SPELLPEN"}, {"resistencias", unpack(RESISTS)}, {"maná", "MP5"},
+            {"salud", "HP5"}, {"espíritu", "SPI"}, {"fuerza", "STR"}, {"crítico", "CRITPCT"}, {"bloquear", "BLOCKPCT"},
+        },
+    },
+    ptBR = {
+        areas = {
+            "floresta", "FOREST", "campina", "GRASSLAND", "nevada", "SNOWY", "montanhosa", "MOUNTAINOUS", "desértic", "DESERT",
+            "deserto", "DESERT", "ermas", "WASTELAND", "assombrad", "HAUNTED", "vulcânica", "VOLCANIC", "pântano", "SWAMP",
+            "brejo", "MARSH", "cavernosa", "CAVERNOUS", "subterrânea", "UNDERGROUND",
+        },
+        creatures = {
+            "mortos-vivos", "UNDEAD", "demônio", "DEMON", "fera", "BEAST", "draconiano", "DRAGONKIN", "elementa", "ELEMENTAL",
+            "humanoide", "HUMANOID", "gigante", "GIANT", "mecânic", "MECHANICAL",
+        },
+        twice = {"dobra"},
+        thrice = {"triplica"},
+        more = {" mais "},
+        per5 = {"a cada 5 s", "por 5 s"},
+        stats = {
+            {{"dano", "cura"}, "SPELLDMG", "HEAL"}, {"dano", "SPELLDMG"}, {"cura", "HEAL"}, {"poder de ataque", "AP", "RAP"},
+            {"perfura", "SPELLPEN"}, {"ignoram", "SPELLPEN"}, {"resistências", unpack(RESISTS)}, {"mana", "MP5"},
+            {"vida", "HP5"}, {"espírito", "SPI"}, {"força", "STR"}, {"crítico", "CRITPCT"}, {"bloquear", "BLOCKPCT"},
+        },
+    },
+    ruRU = {
+        areas = {
+            "лес", "FOREST", "поля", "GRASSLAND", "заснежен", "SNOWY", "горн", "MOUNTAINOUS", "пустын",
+            "DESERT", "пустош", "WASTELAND", "проклят", "HAUNTED", "вулканич", "VOLCANIC", "болот",
+            "SWAMP", "топях", "MARSH", "пещер", "CAVERNOUS", "подземел", "UNDERGROUND",
+        },
+        creatures = {
+            "нежит", "UNDEAD", "демон", "DEMON", "животн", "BEAST", "дракон", "DRAGONKIN",
+            "элементал", "ELEMENTAL", "гуманоид", "HUMANOID", "великан", "GIANT", "механизм",
+            "MECHANICAL",
+        },
+        twice = {"удваивается"},
+        thrice = {"утраивается"},
+        more = {" еще ", " ещё "},
+        per5 = {"раз в 5 сек"},
+        stats = {
+            {{"урон", "исцелен"}, "SPELLDMG", "HEAL"}, {"урон", "SPELLDMG"}, {"исцелен", "HEAL"},
+            {"сопротивления магии", "SPELLPEN"}, {"виды сопротивления", unpack(RESISTS)},
+            {"атаки", "AP", "RAP"}, {"маны", "MP5"}, {"здоровья", "HP5"}, {"дух", "SPI"},
+            {"сила повыш", "STR"}, {"критического удара", "CRITPCT"},
+            {"блокирования", "BLOCKPCT"},
+        },
+    },
+    koKR = {
+        areas = {
+            "숲", "FOREST", "초원", "GRASSLAND", "설원", "SNOWY", "산악", "MOUNTAINOUS", "사막", "DESERT", "황무지",
+            "WASTELAND", "원혼", "HAUNTED", "화산", "VOLCANIC", "늪", "SWAMP", "습지", "MARSH", "동굴", "CAVERNOUS",
+            "지하", "UNDERGROUND",
+        },
+        creatures = {
+            "언데드", "UNDEAD", "악마", "DEMON", "야수", "BEAST", "용족", "DRAGONKIN", "정령", "ELEMENTAL",
+            "인간형", "HUMANOID", "거인", "GIANT", "기계", "MECHANICAL",
+        },
+        twice = {"2배"},
+        thrice = {"3배"},
+        more = {"추가로"},
+        per5 = {"5초마다"},
+        stats = {
+            {{"피해", "치유량"}, "SPELLDMG", "HEAL"}, {{"공격력", "치유량"}, "SPELLDMG", "HEAL"},
+            {"피해", "SPELLDMG"}, {"공격력", "SPELLDMG"}, {"치유량", "HEAL"}, {"전투력", "AP", "RAP"},
+            {"관통", "SPELLPEN"}, {"저항력", unpack(RESISTS)}, {"마나", "MP5"}, {"생명력", "HP5"}, {"정신력", "SPI"},
+            {"힘이", "STR"}, {"치명타", "CRITPCT"}, {"막을", "BLOCKPCT"},
+        },
+    },
+    zhCN = {
+        areas = {
+            "森林", "FOREST", "草地", "GRASSLAND", "雪地", "SNOWY", "山地", "MOUNTAINOUS", "山区", "MOUNTAINOUS",
+            "沙漠", "DESERT", "废土", "WASTELAND", "闹鬼", "HAUNTED", "魂萦", "HAUNTED", "火山", "VOLCANIC", "沼泽",
+            "SWAMP", "泥沼", "MARSH", "洞穴", "CAVERNOUS", "地下", "UNDERGROUND",
+        },
+        creatures = {
+            "亡灵", "UNDEAD", "恶魔", "DEMON", "野兽", "BEAST", "龙类", "DRAGONKIN", "元素生物", "ELEMENTAL",
+            "人形生物", "HUMANOID", "巨人", "GIANT", "机械", "MECHANICAL",
+        },
+        twice = {"翻倍"},
+        thrice = {"三倍"},
+        more = {"额外"},
+        per5 = {"每5秒"},
+        stats = {
+            {{"伤害", "治疗"}, "SPELLDMG", "HEAL"}, {"伤害", "SPELLDMG"}, {"治疗", "HEAL"}, {"攻击强度", "AP", "RAP"},
+            {"穿透", "SPELLPEN"}, {"抗性", unpack(RESISTS)}, {"法力", "MP5"}, {"生命", "HP5"}, {"精神", "SPI"},
+            {"力量", "STR"}, {"爆击", "CRITPCT"}, {"格挡", "BLOCKPCT"},
+        },
+    },
+    zhTW = {
+        areas = {
+            "森林", "FOREST", "草地", "GRASSLAND", "雪地", "SNOWY", "山區", "MOUNTAINOUS", "山巒", "MOUNTAINOUS",
+            "沙漠", "DESERT", "廢土", "WASTELAND", "鬧鬼", "HAUNTED", "火山", "VOLCANIC", "沼澤", "SWAMP", "沼地",
+            "MARSH", "洞穴", "CAVERNOUS", "地底", "UNDERGROUND",
+        },
+        creatures = {
+            "不死", "UNDEAD", "惡魔", "DEMON", "野獸", "BEAST", "龍類", "DRAGONKIN", "元素生物", "ELEMENTAL",
+            "人形生物", "HUMANOID", "巨人", "GIANT", "機械", "MECHANICAL",
+        },
+        twice = {"加倍"},
+        thrice = {"三倍"},
+        more = {"額外"},
+        per5 = {"每5秒"},
+        stats = {
+            {{"傷害", "治療"}, "SPELLDMG", "HEAL"}, {"傷害", "SPELLDMG"}, {"治療", "HEAL"}, {"攻擊強度", "AP", "RAP"},
+            {"穿透", "SPELLPEN"}, {"抗性", unpack(RESISTS)}, {"法力", "MP5"}, {"生命", "HP5"}, {"精神", "SPI"},
+            {"力量", "STR"}, {"致命一擊", "CRITPCT"}, {"格擋", "BLOCKPCT"},
+        },
+    },
+}
+Restrictions.BONUS_WORDS.esMX = Restrictions.BONUS_WORDS.esES
 
 -- FDJ's tip lines are English on every client
 Restrictions.ENGLISH = {
@@ -34,6 +240,7 @@ Restrictions.ENGLISH = {
     ITEM_REQ_SKILL = "Requires %s",
     ITEM_REQ_REPUTATION = "Requires %s - %s",
     ITEM_COSMETIC = "Cosmetic",
+    ITEM_SPELL_TRIGGER_ONEQUIP = "Equip:",
 }
 
 local stripCodes = ns.Util.StripCodes
@@ -87,8 +294,19 @@ local function prefix(text)
     return stripCodes(text)
 end
 
-function Restrictions.BuildPatterns(G, lineTypes)
+-- bonusWords: Restrictions.BONUS_WORDS for the client's language, or nil
+function Restrictions.BuildPatterns(G, lineTypes, bonusWords)
     local p = {}
+    p.equip, p.bonusWords = prefix(G.ITEM_SPELL_TRIGGER_ONEQUIP), bonusWords
+    p.versus = {}
+    for _, creature in ipairs(Restrictions.CREATURES) do
+        for _, stat in ipairs({"AP", "SD"}) do
+            -- not anchored at the end: Seal of the Dawn's line goes on about Scourgestones
+            local key = "TOOLTIP_ITEM_STAT_" .. stat .. "_VS_" .. creature .. "_INCREASE"
+            local pattern = Restrictions.FormatToPattern(G[key], false)
+            if pattern then p.versus[#p.versus + 1] = {pattern = "^" .. pattern, creature = creature, stat = stat} end
+        end
+    end
     p.classes = Restrictions.FormatToPattern(G.ITEM_CLASSES_ALLOWED)
     p.races = Restrictions.FormatToPattern(G.ITEM_RACES_ALLOWED)
     p.minLevel = Restrictions.FormatToPattern(G.ITEM_MIN_LEVEL)
@@ -139,6 +357,93 @@ end
 local function number(text)
     if not text then return nil end
     return tonumber((text:gsub(",", ".")))
+end
+
+-- stems: a word, then its type. every type found, sorted
+local function found(text, stems)
+    local keys, seen = {}, {}
+    for i = 1, #stems - 1, 2 do
+        local key = stems[i + 1]
+        if not seen[key] and text:find(stems[i], 1, true) then
+            seen[key] = true
+            keys[#keys + 1] = key
+        end
+    end
+    table.sort(keys)
+    return #keys > 0 and keys or nil
+end
+
+local function anyOf(text, list)
+    for _, word in ipairs(list) do
+        local at = text:find(word, 1, true)
+        if at then return at end
+    end
+    return nil
+end
+
+local function statsIn(text, words)
+    for _, entry in ipairs(words.stats) do
+        local all = true
+        for _, word in ipairs(type(entry[1]) == "table" and entry[1] or {entry[1]}) do
+            if not text:find(word, 1, true) then all = false end
+        end
+        if all then return {unpack(entry, 2)} end
+    end
+    return nil
+end
+
+-- "per 5 sec" and Korean's "2배" aren't amounts
+local function numbers(text, words)
+    for _, list in ipairs({words.per5, words.twice, words.thrice}) do
+        for _, word in ipairs(list) do text = text:gsub(word:gsub("%p", "%%%0"), " ") end
+    end
+    local list = {}
+    for value in text:gmatch("%d+[%.,]?%d*") do list[#list + 1] = number(value) end
+    return list
+end
+
+-- the sentence a word is in starts after the last ". " or "。" before it
+local function sentenceStart(text, at)
+    local before = text:sub(1, at - 1)
+    return math.max(before:match(".*%.%s()") or 1, before:match(".*\227\128\130()") or 1)
+end
+
+-- what an equip line adds against a creature type or in some areas: {kind = "area" or "creature", keys = {"FOREST",
+-- "GRASSLAND"}, stats = {SPELLDMG = 16, HEAL = 16}}, or nil. p: a pattern set from Restrictions.BuildPatterns
+function Restrictions.BonusLine(left, p)
+    for _, entry in ipairs(p.versus or {}) do
+        local amount = number(left:match(entry.pattern))
+        if amount then
+            local stats = entry.stat == "AP" and {AP = amount, RAP = amount} or {SPELLDMG = amount}
+            return {kind = "creature", keys = {entry.creature}, stats = stats}
+        end
+    end
+    local words, equip = p.bonusWords, p.equip
+    if not (words and equip and left:sub(1, #equip) == equip) then return nil end
+    local text = Util.Lower(left:sub(#equip + 1))
+    local kind, keys = "area", found(text, words.areas)
+    if not keys then kind, keys = "creature", found(text, words.creatures) end
+    if not keys then return nil end
+    local stats = {}
+    local more = anyOf(text, words.more)
+    if more then
+        -- the sentence with the extra says what it is: "Grants an additional 18 spell damage against Demons."
+        local statKeys = statsIn(text:sub(sentenceStart(text, more)), words) or statsIn(text, words)
+        local before = numbers(text:sub(1, more - 1), words)
+        local extra = numbers(text:sub(more), words)[1] or before[#before]
+        if not (statKeys and extra) then return nil end
+        for _, key in ipairs(statKeys) do stats[key] = extra end
+        return {kind = kind, keys = keys, stats = stats}
+    end
+    local times = anyOf(text, words.thrice) and 2 or anyOf(text, words.twice) and 1 or nil
+    local statKeys, all = statsIn(text, words), numbers(text, words)
+    if not statKeys or #all == 0 then return nil end
+    if statKeys[1] == "SPELLDMG" and statKeys[2] == "HEAL" and #all == 2 and not times then
+        stats.HEAL, stats.SPELLDMG = all[1], all[2]
+    else
+        for _, key in ipairs(statKeys) do stats[key] = all[1] * (times or 1) end
+    end
+    return {kind = kind, keys = keys, stats = stats}
 end
 
 -- lines: {{left, right, type}}
@@ -205,12 +510,21 @@ function Restrictions.ParseLines(lines, patternSets)
                         low, high = number(low:match("[%d%.,]+")), high and number(high:match("[%d%.,]+"))
                         if out.speed and out.speed > 0 and low then
                             out.dps = (low + (high or low)) / 2 / out.speed
+                            out.minDamage, out.maxDamage = low, high or low
                         end
                         break
                     end
                 end
             end
-            -- Equip lines are skipped, GetItemStats has those
+            -- GetItemStats has the other equip lines
+            local bonus = Restrictions.BonusLine(left, p)
+            if bonus then
+                out.bonuses, out.bonusLines = out.bonuses or {}, out.bonusLines or {}
+                if not out.bonusLines[left] then
+                    out.bonusLines[left] = true
+                    out.bonuses[#out.bonuses + 1] = bonus
+                end
+            end
             if (p.useType and line.type == p.useType) or (p.use and left:sub(1, #p.use) == p.use) then
                 out.hasUse = true
             end
