@@ -568,6 +568,14 @@ function Dump.StatusText()
     add("merged: " .. (#merged > 0 and table.concat(merged, ", ") or "none"))
     add(format("quest lines Questie hides, left out: %d", index.hiddenQuests or 0))
     add(format("AtlasLoot's classic rank rewards beside FDJ's Honor list, left out: %d", index.rankLines or 0))
+    local boxesOff = {}
+    for _, provider in ipairs(sortedKeys(ns.SOURCE_SWITCHES)) do
+        for _, key in ipairs(ns.SOURCE_SWITCHES[provider]) do
+            if not ns.SourceSwitch(provider, key) then boxesOff[#boxesOff + 1] = provider .. " " .. key end
+        end
+    end
+    add(format("Addons tab boxes off: %s; lines left out: %d", #boxesOff > 0 and table.concat(boxesOff, ", ") or "none",
+               index.switchedOff or 0))
     add(format("raids: %s, raid and world boss lines left out: %d", ns.Index.RAIDS_OPEN and "open" or "closed",
                index.raidLines or 0))
     local named, holidays = ns.Holidays.Named()

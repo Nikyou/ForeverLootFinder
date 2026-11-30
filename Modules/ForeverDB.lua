@@ -67,7 +67,13 @@ function ForeverDB.Status() return status end
 function ForeverDB.Stats() return stats end
 function ForeverDB.Entries() return ForeverDB.Enabled() and extra or EMPTY end
 function ForeverDB.RecipeItem(spell) return ForeverDB.Enabled() and spell and recipeOf[spell] or nil end
-function ForeverDB.RecipeSources(item) return ForeverDB.Enabled() and item and recipeItems[item] or nil end
+function ForeverDB.RecipeSources(item)
+    local found = ForeverDB.Enabled() and item and recipeItems[item] or nil
+    if not found or ns.SourceSwitch("foreverdb", "chances") then return found end
+    local drops = {}
+    for i, drop in ipairs(found.drops) do drops[i] = {name = drop.name, zone = drop.zone} end
+    return {vendors = found.vendors, quests = found.quests, drops = drops, world = found.world}
+end
 
 local function list(value)
     if type(value) == "table" then return value end

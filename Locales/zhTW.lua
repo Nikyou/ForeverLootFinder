@@ -338,7 +338,6 @@ if not L then return end
 -- L["Equipped, bags, bank and mail (Syndicator)."] = true -- Translation missing
 -- L["Dungeon drops"] = true -- Translation missing
 -- L["Dungeon quests"] = true -- Translation missing
--- L["Other quests (Questie)"] = true -- Translation missing
 -- L["Hide done quests"] = true -- Translation missing
 -- L["Not if you still have the item."] = true -- Translation missing
 -- L["BoP only from my professions"] = true -- Translation missing
@@ -370,7 +369,6 @@ if not L then return end
 -- L["Quests tied to a raid go with it."] = true -- Translation missing
 -- L["Item"] = true -- Translation missing
 -- L["Off in Settings, Addons tab."] = true -- Translation missing
--- L["Without it, open a profession window to list its items."] = true -- Translation missing
 -- L["Hide drops rarer than this"] = true -- Translation missing
 -- L["Keep drops with unknown chance"] = true -- Translation missing
 -- L["AtlasLoot's chances, per boss. Often unknown for trash and shared loot. Quests and crafts aren't affected."] = true -- Translation missing
@@ -396,6 +394,9 @@ if not L then return end
 -- L["Upgrades only"] = true -- Translation missing
 -- L["my battleground standings"] = true -- Translation missing
 -- L["Always shown in this tab."] = true -- Translation missing
+-- L["Without them, open a profession window to list its items."] = true -- Translation missing
+-- L["World rares"] = true -- Translation missing
+-- L["no world rares"] = true -- Translation missing
 
 -- UI/MainWindow.lua
 -- L["Item level"] = true -- Translation missing
@@ -629,6 +630,7 @@ if not L then return end
 -- L["Vendors you visit"] = true -- Translation missing
 -- L["Gear and recipes from every vendor your characters open, for the vendors the addons miss."] = true -- Translation missing
 -- L["%d vendors, %d gear items, %d recipes."] = true -- Translation missing
+-- L["Drop chances"] = true -- Translation missing
 
 -- UI/Tabs/SourceTabs.lua
 -- L["Needs AtlasLoot or ALL THE THINGS."] = true -- Translation missing

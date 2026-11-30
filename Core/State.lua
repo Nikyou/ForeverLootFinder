@@ -29,6 +29,101 @@ function ns.SourceData(force)
     return sourceData
 end
 
+-- the Addons tab's boxes for each addon, Index.SWITCH_KINDS keys. QuestieDB's are its own (Questie.KindEnabled), and
+-- forever-db's "chances" is whether its drop chances are used
+ns.SOURCE_SWITCHES = {
+    fdj = {"loot", "quests", "pvp"},
+    atlasloot = {"loot", "quests", "vendors", "world", "crafts", "reputation", "pvp", "events"},
+    att = {"loot", "quests", "vendors", "drops", "world", "crafts", "reputation", "pvp", "events"},
+    foreverdb = {"quests", "vendors", "drops", "world", "crafts", "chances"},
+}
+
+-- not written back, so an untouched profile follows a new default
+function ns.SourceSwitch(provider, key)
+    if provider == "questie" then return ns.Questie.KindEnabled(key) end
+    local saved = ns.addon.db.profile.sourceKinds
+    local switches = type(saved) == "table" and saved[provider]
+    return not (type(switches) == "table" and switches[key] == false)
+end
+
+function ns.SetSourceSwitch(provider, key, value)
+    if provider == "questie" then return ns.Questie.SetKindEnabled(key, value) end
+    local profile = ns.addon.db.profile
+    profile.sourceKinds = profile.sourceKinds or {}
+    profile.sourceKinds[provider] = profile.sourceKinds[provider] or {}
+    profile.sourceKinds[provider][key] = value and true or false
+    ns.RebuildIndex()
+end
+
+-- the addons behind each filter and the chance column, with the Addons tab box for it
+local GIVERS = {
+    dungeon = {{"fdj", "loot"}, {"att", "loot"}, {"atlasloot", "loot"}},
+    raid = {{"atlasloot", "loot"}, {"att", "loot"}},
+    shared = {{"fdj", "loot"}},
+    probable = {{"fdj", "loot"}},
+    quest = {{"fdj", "quests"}, {"att", "quests"}, {"atlasloot", "quests"}},
+    craft = {{"atlasloot", "crafts"}, {"foreverdb", "crafts"}, {"att", "crafts"}, {"skillup"}},
+    zoneQuest = {{"questie", "quests"}, {"att", "quests"}, {"foreverdb", "quests"}, {"attune"}},
+    vendor = {{"questie", "vendors"}, {"att", "vendors"}, {"foreverdb", "vendors"}, {"atlasloot", "vendors"}, {"visited"}},
+    npcDrop = {{"questie", "drops"}, {"att", "drops"}, {"foreverdb", "drops"}, {"silverdragon"}},
+    world = {{"atlasloot", "world"}, {"att", "world"}, {"foreverdb", "world"}, {"questie", "drops"}},
+    event = {{"atlasloot", "events"}, {"att", "events"}, {"questie", "quests"}},
+    chance = {{"atlasloot"}, {"foreverdb", "chances"}},
+}
+local GIVER_MODULES = {
+    questie = "Questie",
+    att = "ATT",
+    foreverdb = "ForeverDB",
+    atlasloot = "AtlasLootLists",
+    fdj = "DungeonJournal",
+    skillup = "SkillUp",
+    attune = "Attune",
+    silverdragon = "SilverDragon",
+    visited = "Visited",
+}
+local GIVER_NAMES = {
+    questie = "QuestieDB",
+    att = "ALL THE THINGS",
+    foreverdb = "forever-db",
+    atlasloot = "AtlasLoot Classic",
+    fdj = "DungeonJournal",
+    skillup = "SkillUp Forever",
+    attune = "Attune",
+    silverdragon = "SilverDragon",
+}
+
+-- on while an addon gives it with its box ticked. why: the addons that could, "off in Settings" when one is off
+function ns.Givers(kind)
+    local on, off, needs = false, false, {}
+    for _, giver in ipairs(GIVERS[kind] or {}) do
+        local provider, box = giver[1], giver[2]
+        local reader = ns[GIVER_MODULES[provider]]
+        needs[#needs + 1] = GIVER_NAMES[provider]
+        -- visited vendors count once there are some
+        if reader.Installed() and not (provider == "visited" and reader.Stats().vendors == 0) then
+            if reader.Enabled() and (not box or ns.SourceSwitch(provider, box)) then
+                on = true
+            else
+                off = true
+            end
+        end
+    end
+    return on, {needs = needs, reason = not on and off and ns.L["Off in Settings, Addons tab."] or nil}
+end
+
+local function switchesOff()
+    local use = {off = {}, noChance = {foreverdb = not ns.SourceSwitch("foreverdb", "chances") or nil}}
+    for provider, keys in pairs(ns.SOURCE_SWITCHES) do
+        for _, key in ipairs(keys) do
+            if not ns.SourceSwitch(provider, key) then
+                use.off[provider] = use.off[provider] or {}
+                for _, kind in ipairs(ns.Index.SWITCH_KINDS[key] or {}) do use.off[provider][kind] = true end
+            end
+        end
+    end
+    return use
+end
+
 local function build()
     local data = ns.SourceData()
     local started = Util.Clock()
@@ -40,13 +135,13 @@ local function build()
         {provider = "atlasloot", entries = ns.Crafts.Entries()}, ns.AtlasLootLists.Entries(), ns.ATT.Entries(),
         ns.SkillUp.Entries(), ns.ForeverDB.Entries(), {provider = "attune", entries = ns.Attune.Entries()},
         {provider = "silverdragon", entries = ns.SilverDragon.Entries()}, ns.Visited.Entries(),
-    }, ns.Priority(), {hidden = ns.Questie.HiddenQuest, holiday = ns.Questie.Holiday})
+    }, ns.Priority(), {hidden = ns.Questie.HiddenQuest, holiday = ns.Questie.Holiday}, switchesOff())
     dirty = false
     ns.Sets.Invalidate()
     ns.Items.Track(index)
     local stats = ns.indexStats
     stats.merged, stats.hiddenQuests, stats.raidLines = index.merged, index.hiddenQuests, index.raidLines
-    stats.rankLines = index.rankLines
+    stats.rankLines, stats.switchedOff = index.rankLines, index.switchedOff
     stats.lastMs = Util.Clock() - started
     stats.builds, stats.ms = stats.builds + 1, stats.ms + stats.lastMs
     return index

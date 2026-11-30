@@ -338,7 +338,6 @@ L["upgrades only"] = true
 L["Equipped, bags, bank and mail (Syndicator)."] = true
 L["Dungeon drops"] = true
 L["Dungeon quests"] = true
-L["Other quests (Questie)"] = true
 L["Hide done quests"] = true
 L["Not if you still have the item."] = true
 L["BoP only from my professions"] = true
@@ -370,7 +369,6 @@ L["Places"] = true
 L["Quests tied to a raid go with it."] = true
 L["Item"] = true
 L["Off in Settings, Addons tab."] = true
-L["Without it, open a profession window to list its items."] = true
 L["Hide drops rarer than this"] = true
 L["Keep drops with unknown chance"] = true
 L["AtlasLoot's chances, per boss. Often unknown for trash and shared loot. Quests and crafts aren't affected."] = true
@@ -396,6 +394,9 @@ L["my PvP rank"] = true
 L["Upgrades only"] = true
 L["my battleground standings"] = true
 L["Always shown in this tab."] = true
+L["Without them, open a profession window to list its items."] = true
+L["World rares"] = true
+L["no world rares"] = true
 
 -- UI/MainWindow.lua
 L["Item level"] = true
@@ -631,6 +632,7 @@ L["Gives recipes the skill they need on Forever. For trainer recipes ALL THE THI
 L["Vendors you visit"] = true
 L["Gear and recipes from every vendor your characters open, for the vendors the addons miss."] = true
 L["%d vendors, %d gear items, %d recipes."] = true
+L["Drop chances"] = true
 
 -- UI/Tabs/SourceTabs.lua
 L["Needs AtlasLoot or ALL THE THINGS."] = true

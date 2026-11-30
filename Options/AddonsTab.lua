@@ -68,6 +68,18 @@ local function priorityDropdown(col, parent, group)
     return dropdown
 end
 
+local SWITCH_LABELS = {
+    quests = L["Quest rewards"],
+    vendors = L["Vendors"],
+    drops = L["Creature drops"],
+    world = L["World drops"],
+    crafts = L["Crafted items"],
+    reputation = L["Reputation"],
+    pvp = L["PvP rewards"],
+    events = L["World events"],
+    chances = L["Drop chances"],
+}
+
 local function cardSpecs()
     return {
         {
@@ -75,30 +87,31 @@ local function cardSpecs()
             name = "DungeonJournal",
             help = L["The main source: Forever's dungeons, bosses, dungeon quests and PvP rewards."],
             set = function(value) ns.DungeonJournal.SetEnabled(value) end,
+            switches = ns.SOURCE_SWITCHES.fdj,
         }, {
             key = "questie",
             name = "QuestieDB",
             help = L["Questie's database: quest rewards, vendor goods and creature drops."],
             set = function(value) ns.Questie.SetEnabled(value) end,
-            kinds = {
-                {key = "quests", label = L["Quest rewards"]}, {key = "vendors", label = L["Vendors"]},
-                {key = "drops", label = L["Creature drops"]},
-            },
+            switches = {"quests", "vendors", "drops"},
         }, {
             key = "atlasloot",
             name = "AtlasLoot",
             help = L["Crafts, raid and world boss loot, reputation, PvP and event rewards."],
             set = function(value) ns.AtlasLoot.SetEnabled(value) end,
+            switches = ns.SOURCE_SWITCHES.atlasloot,
         }, {
             key = "att",
             name = "ALL THE THINGS",
             help = L["Dungeon loot, quests, vendors, crafts, reputation, PvP and event rewards. Fills what the others miss, and gives recipes their skill level on Forever."],
             set = function(value) ns.ATT.SetEnabled(value) end,
+            switches = ns.SOURCE_SWITCHES.att,
         }, {
             key = "foreverdb",
             name = "forever-db",
             help = L["Links every recipe to what it makes, Forever's own included. Creature drops get their chance, mostly Classic's."],
             set = function(value) ns.ForeverDB.SetEnabled(value) end,
+            switches = ns.SOURCE_SWITCHES.foreverdb,
         }, {
             key = "skillup",
             name = "SkillUp Forever",
@@ -149,9 +162,11 @@ local function card(parent, spec)
     c.status = W.Label(c, "")
     c.status:SetWidth(CARD - 46)
     c.kinds = {}
-    for _, kind in ipairs(spec.kinds or {}) do
-        local box = W.CheckBox(c, kind.label, function(value) ns.Questie.SetKindEnabled(kind.key, value) end)
-        box.key = kind.key
+    for _, key in ipairs(spec.switches or {}) do
+        local label = SWITCH_LABELS[key]
+        if key == "loot" then label = ns.Index.RAIDS_OPEN and L["Dungeon and raid drops"] or L["Dungeon drops"] end
+        local box = W.CheckBox(c, label, function(value) ns.SetSourceSwitch(spec.key, key, value) end)
+        box.key = key
         c.kinds[#c.kinds + 1] = box
     end
     c.help = W.Help(c, spec.help, CARD - 46)
@@ -160,10 +175,15 @@ local function card(parent, spec)
         c.status:ClearAllPoints()
         c.status:SetPoint("TOPLEFT", 36, -y)
         y = y + math.max(14, c.status:GetStringHeight()) + 6
-        for _, box in ipairs(c.kinds) do
+        -- two a row when every label fits half the card
+        local half = (CARD - 40) / 2
+        local perRow = 2
+        for _, box in ipairs(c.kinds) do if box:GetFullWidth() > half then perRow = 1 end end
+        for i, box in ipairs(c.kinds) do
+            local column = (i - 1) % perRow
             box:ClearAllPoints()
-            box:SetPoint("TOPLEFT", 32, -y)
-            y = y + 24
+            box:SetPoint("TOPLEFT", 32 + column * half, -y)
+            if column == perRow - 1 or i == #c.kinds then y = y + 24 end
         end
         c.help:ClearAllPoints()
         c.help:SetPoint("TOPLEFT", 36, -y)
@@ -265,6 +285,12 @@ local function setStatus(key, installed, on, text)
     else
         c.status:SetText(text)
     end
+    local usable = installed and on
+    for _, box in ipairs(c.kinds) do
+        box:SetChecked(ns.SourceSwitch(key, box.key))
+        box:SetEnabled(usable)
+        box.Text:SetTextColor(unpack(usable and ns.Style.TEXT or ns.Style.MUTED))
+    end
 end
 
 local function refresh()
@@ -280,12 +306,6 @@ local function refresh()
                         and good(format(L["%d quest rewards, %d vendor, %d creature sources."], qs.rewards, qs.vendors, qs.drops))
                         or STATE_TEXT[questState] or ""
     setStatus("questie", ns.Questie.Installed(), p.questie ~= false, questText)
-    local kindsUsable = ns.Questie.Installed() and p.questie ~= false
-    for _, box in ipairs(controls.cards.questie.kinds) do
-        box:SetChecked(ns.Questie.KindEnabled(box.key))
-        box:SetEnabled(kindsUsable)
-        box.Text:SetTextColor(unpack(kindsUsable and ns.Style.TEXT or ns.Style.MUTED))
-    end
     controls.waypoints:SetValue(ns.Waypoints.Setting(), true)
     local method = ns.Waypoints.Method()
     controls.waypointStatus:SetText(method == "tomtom" and good(L["In use: TomTom."]) or method == "pin"

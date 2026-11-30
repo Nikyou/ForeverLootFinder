@@ -357,7 +357,6 @@ L["upgrades only"] = "только апгрейды"
 L["Equipped, bags, bank and mail (Syndicator)."] = "Надетые, в сумках, банке и на почте (Syndicator)."
 L["Dungeon drops"] = "Добыча в подземельях"
 L["Dungeon quests"] = "Задания подземелий"
-L["Other quests (Questie)"] = "Другие задания (Questie)"
 L["Hide done quests"] = "Скрыть выполненные задания"
 L["Not if you still have the item."] = "Кроме тех, чья награда ещё у вас."
 L["BoP only from my professions"] = "БоП только моих профессий"
@@ -390,8 +389,6 @@ L["Places"] = "Места"
 L["Quests tied to a raid go with it."] = "Задания, связанные с рейдом, идут вместе с ним."
 L["Item"] = "Предмет"
 L["Off in Settings, Addons tab."] = "Отключено: настройки, вкладка «Аддоны»."
-L["Without it, open a profession window to list its items."] =
-  "Без него откройте окно профессии, чтобы увидеть её предметы."
 L["Hide drops rarer than this"] = "Скрывать добычу с шансом ниже"
 L["Keep drops with unknown chance"] = "Оставлять с неизвестным шансом"
 L["AtlasLoot's chances, per boss. Often unknown for trash and shared loot. Quests and crafts aren't affected."] =
@@ -420,6 +417,10 @@ L["my PvP rank"] = "мой PvP-ранг"
 L["Upgrades only"] = "Только улучшения"
 L["my battleground standings"] = "моё отношение на полях боя"
 L["Always shown in this tab."] = "На этой вкладке показываются всегда."
+L["Without them, open a profession window to list its items."] =
+  "Без них откройте окно профессии, чтобы увидеть её предметы."
+L["World rares"] = "Редкие мобы в мире"
+L["no world rares"] = "без редких мобов в мире"
 
 -- UI/MainWindow.lua
 L["Item level"] = "Уровень предмета"
@@ -691,6 +692,7 @@ L["Vendors you visit"] = "Посещённые торговцы"
 L["Gear and recipes from every vendor your characters open, for the vendors the addons miss."] =
   "Снаряжение и рецепты всех торговцев, у которых были ваши персонажи, — для торговцев, которых нет в аддонах."
 L["%d vendors, %d gear items, %d recipes."] = "Торговцы: %d, снаряжение: %d, рецепты: %d."
+L["Drop chances"] = "Шансы добычи"
 
 -- UI/Tabs/SourceTabs.lua
 L["Needs AtlasLoot or ALL THE THINGS."] = "Нужен AtlasLoot или ALL THE THINGS."

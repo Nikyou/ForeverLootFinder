@@ -197,6 +197,19 @@ Index.PVP_FACTIONS = {
     [2798] = "DI",
 }
 
+-- the Addons tab's boxes and the kinds each one stands for
+Index.SWITCH_KINDS = {
+    loot = {"boss", "rare", "trash", "shared", "probable", "combine"},
+    quests = {"quest", "zoneQuest"},
+    vendors = {"vendor"},
+    drops = {"npcDrop"},
+    world = {"world"},
+    crafts = {"craft"},
+    reputation = {"reputation"},
+    pvp = {"pvp"},
+    events = {"event"},
+}
+
 local LIST_GROUP = {reputation = true, pvp = true, event = true}
 local function groupOf(kind)
     if Index.DROP_KINDS[kind] then return "drops" end
@@ -489,8 +502,14 @@ function Index.Flat(source)
     return out
 end
 
-local function addSource(index, entry, provider)
+local function addSource(index, entry, provider, noChance)
     if Index.TestItem(entry.name) then return end
+    if noChance and entry.chance then
+        local copy = {}
+        for key, value in pairs(entry) do copy[key] = value end
+        copy.chance = nil
+        entry = copy
+    end
     local record = newRecord(index, entry)
     local source = setmetatable({entry}, SOURCE)
     if not entry.provider then source.provider = provider end
@@ -676,9 +695,15 @@ local function sourceOrder(a, b)
 end
 
 -- extras: entry lists or {entries, dungeons, provider}, their dungeons go after FDJ's. quests: Questie's word on a
--- quest, hidden(questID) leaves it out (FDJ's are checked on Forever and stay), holiday(questID) is its holiday's key
-function Index.Build(data, extras, priority, quests)
+-- quest, hidden(questID) leaves it out (FDJ's are checked on Forever and stay), holiday(questID) is its holiday's key.
+-- use: the Addons tab's boxes, off[provider][kind] leaves those lines out, noChance[provider] drops its chances
+function Index.Build(data, extras, priority, quests, use)
     local hiddenQuest, holiday = quests and quests.hidden, quests and quests.holiday
+    local off, noChance = use and use.off or {}, use and use.noChance or {}
+    local function switchedOff(entry, provider)
+        local kinds = off[entry.provider or provider]
+        return kinds ~= nil and kinds[entry.kind] == true
+    end
     local index = {
         records = {},
         byKey = {},
@@ -694,6 +719,7 @@ function Index.Build(data, extras, priority, quests)
         hiddenQuests = 0,
         raidLines = 0,
         rankLines = 0, -- AtlasLoot's classic rank rewards, left out beside FDJ's Honor list
+        switchedOff = 0,
     }
     for _, dungeon in ipairs(data.dungeons or {}) do
         index.dungeons[#index.dungeons + 1] = dungeon
@@ -730,17 +756,24 @@ function Index.Build(data, extras, priority, quests)
     end
     local fdjHonor = false
     for _, entry in ipairs(data.entries or {}) do
-        addSource(index, entry, "fdj")
+        -- AtlasLoot's classic ranks stay out with FDJ's PvP box off too, they aren't Forever's
         if entry.pvpKey == "honor" then fdjHonor = true end
+        if switchedOff(entry, "fdj") then
+            index.switchedOff = index.switchedOff + 1
+        else
+            addSource(index, entry, "fdj", noChance.fdj)
+        end
     end
     for _, extra in ipairs(extras or {}) do
         for _, entry in ipairs(extra.entries or extra) do
-            if hiddenQuest and entry.questID and Index.IsQuest(entry) and hiddenQuest(entry.questID) then
+            if switchedOff(entry, extra.provider) then
+                index.switchedOff = index.switchedOff + 1
+            elseif hiddenQuest and entry.questID and Index.IsQuest(entry) and hiddenQuest(entry.questID) then
                 index.hiddenQuests = index.hiddenQuests + 1
             elseif entry.rankList and fdjHonor then
                 index.rankLines = index.rankLines + 1
             elseif entry.id and entry.id > 0 then
-                addSource(index, entry, extra.provider)
+                addSource(index, entry, extra.provider, noChance[entry.provider or extra.provider])
             end
         end
     end

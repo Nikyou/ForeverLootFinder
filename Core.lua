@@ -54,6 +54,32 @@ local defaults = {
         att = true,
         skillup = true,
         foreverdb = true,
+        -- the Addons tab's boxes per addon, see ns.SOURCE_SWITCHES
+        sourceKinds = {
+            fdj = {loot = true, quests = true, pvp = true},
+            atlasloot = {
+                loot = true,
+                quests = true,
+                vendors = true,
+                world = true,
+                crafts = true,
+                reputation = true,
+                pvp = true,
+                events = true,
+            },
+            att = {
+                loot = true,
+                quests = true,
+                vendors = true,
+                drops = true,
+                world = true,
+                crafts = true,
+                reputation = true,
+                pvp = true,
+                events = true,
+            },
+            foreverdb = {quests = true, vendors = true, drops = true, world = true, crafts = true, chances = true},
+        },
         visited = true,
         auctionator = true,
         -- a column with no data hides whatever the choice
