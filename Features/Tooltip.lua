@@ -116,7 +116,9 @@ Tooltip.SELF_LABELLED = {vendor = true, npcDrop = true}
 function Tooltip.SourceText(source, dungeonByKey, withDungeon)
     if Tooltip.SELF_LABELLED[source.kind] then return npcText(source, withDungeon) end
     if source.kind == "craft" then
-        local name = source.professionName or tostring(source.profession)
+        local name, spec = source.professionName or tostring(source.profession), source.specName
+        if spec and source.skill then return format(L["%s (skill %d, %s)"], name, source.skill, spec) end
+        if spec then return format("%s (%s)", name, spec) end
         return source.skill and format(L["%s (skill %d)"], name, source.skill) or name
     end
     if source.kind == "reputation" then
@@ -222,6 +224,32 @@ function Tooltip.RecipeText(found)
     end
     if found.world then return L["Recipe: world drop"] end
     return nil
+end
+
+-- every place a craft's recipe comes from, for the row menu's recipe entry
+local MAX_RECIPE_LINES = 5
+function Tooltip.RecipeLines(found, craft)
+    local lines = {}
+    local function add(list, text)
+        for i, row in ipairs(list) do if i <= MAX_RECIPE_LINES then lines[#lines + 1] = text(row) end end
+    end
+    if type(found) == "table" then
+        add(usable(found.vendors, "name"), function(vendor) return withZone(format(L["Sold by %s"], vendor.name), vendor) end)
+        add(usable(found.quests, "title"), function(quest) return format(L["Quest: %s"], quest.title) end)
+        local drops = usable(found.drops, "name")
+        table.sort(drops, function(a, b) return (tonumber(a.chance) or 0) > (tonumber(b.chance) or 0) end)
+        add(drops, function(drop)
+            local text = format(L["Drops from: %s"], drop.name)
+            local chance = tonumber(drop.chance)
+            if chance then text = text .. " " .. MUTED .. "(" .. Tooltip.ChanceText(chance) .. ")|r" end
+            return withZone(text, drop)
+        end)
+        if found.world then lines[#lines + 1] = L["World drop"] end
+    end
+    if #lines == 0 then
+        lines[1] = craft and craft.trainer and L["Taught by a trainer."] or L["No addon lists where the recipe comes from."]
+    end
+    return lines
 end
 
 -- each faction's or race's copy of a quest makes one line

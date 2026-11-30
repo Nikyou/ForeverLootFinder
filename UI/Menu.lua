@@ -77,6 +77,40 @@ local function auctionEntries(root, record, info)
     end
 end
 
+-- a craft's recipe: hovered, its tooltip and where it comes from; clicked, the same kept open
+local function recipeEntries(root, row, record, charKey)
+    local craft = firstSource(row, record, function(source) return source.kind == "craft" end)
+    if not craft then return end
+    local item = craft.recipe or ns.ForeverDB.RecipeItem(craft.spell)
+    local name, link
+    if item then
+        name, link = ns.Util.SafeCall(C_Item.GetItemInfo, item)
+        if C_Item.RequestLoadItemDataByID and not name then ns.Util.SafeCall(C_Item.RequestLoadItemDataByID, item) end
+    end
+    if ns.Util.IsSecret(name) or ns.Util.IsSecret(link) then name, link = nil, nil end
+    name = name or ns.Crafts.SpellName(craft.spell)
+    local function fill(tooltip)
+        if item then
+            tooltip:SetItemByID(item)
+        else
+            tooltip:SetText(name or L["Recipe"])
+        end
+        tooltip:AddLine(ns.Tooltip.SourceText(craft), 1, 1, 1)
+        for _, line in ipairs(ns.Tooltip.RecipeLines(ns.RecipeSources(craft, charKey), craft)) do
+            tooltip:AddLine(line, 1, 1, 1, true)
+        end
+    end
+    local button = root:CreateButton(name and format(L["Recipe: %s"], name) or L["Recipe"], function()
+        ItemRefTooltip:SetOwner(UIParent, "ANCHOR_PRESERVE")
+        fill(ItemRefTooltip)
+        ItemRefTooltip:Show()
+    end)
+    if button and button.SetTooltip then button:SetTooltip(function(tooltip) fill(tooltip) end) end
+    if type(link) == "string" and link:find("|H", 1, true) then
+        root:CreateButton(L["Link recipe to chat"], function() insertLink(link) end)
+    end
+end
+
 -- charKey: an alt picked on the Favourites tab
 function Menu.Row(owner, record, row, charKey)
     local info = ns.Items.Info(record)
@@ -96,6 +130,7 @@ function Menu.Row(owner, record, row, charKey)
             root:CreateDivider()
         end
         showEntries(root, row, record, id)
+        recipeEntries(root, row, record, charKey)
         waypointEntries(root, row, record)
         auctionEntries(root, record, info)
         if info.setID or info.setName then root:CreateButton(L["Show whole set"], function() ns.SetPanel.Show(record) end) end

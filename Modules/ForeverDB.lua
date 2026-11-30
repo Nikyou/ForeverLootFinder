@@ -374,6 +374,8 @@ function ForeverDB.Read(D, opt)
             skill = tonumber(skillRow[3]),
             spell = spell,
             recipe = recipe,
+            -- no recipe item teaches it
+            trainer = not recipe or nil,
         }
         counts.crafts = counts.crafts + 1
     end

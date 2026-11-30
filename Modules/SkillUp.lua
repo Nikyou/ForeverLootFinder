@@ -79,6 +79,7 @@ function SkillUp.Read(source, opt)
                 skill = skill,
                 spell = spell,
                 recipe = need and need.source == "item" and tonumber(need.recipeItem) or nil,
+                trainer = need and need.source == "trainer" or nil,
             }
             counts.items = counts.items + 1
         end
