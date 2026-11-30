@@ -682,7 +682,7 @@ function Dump.ItemsText(index)
         hiddenTotal = hiddenTotal + hidden[key]
         hiddenList[#hiddenList + 1] = format("%s %d", key, hidden[key])
     end
-    add(format("## not on this server (failed or noanswer): %d, %s in the lists; by addon: %s", hiddenTotal,
+    add(format("## not on this server (failed or noanswer, now or last session): %d, %s in the lists; by addon: %s", hiddenTotal,
                ns.addon.db.profile.showMissing and "shown greyed" or "hidden",
                #hiddenList > 0 and table.concat(hiddenList, ", ") or "none"))
     add("")

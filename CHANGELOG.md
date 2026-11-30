@@ -18,6 +18,7 @@
 * Gear and vendors that aren't in Forever showed up as sources.
 * Filters greyed out without Questie or AtlasLoot even when another addon lists the items.
 * A "0" card on the Professions tab.
+* Items that aren't on the server flashed up in the lists for a moment after every reload.
 
 #### 1.5.2
 ##### New

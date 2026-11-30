@@ -107,6 +107,13 @@ end
 
 local function unavailable(id) return ns.Cache ~= nil and ns.Cache.Unavailable(id) ~= nil end
 
+-- one the server didn't give last session stays hidden till it answers, not shown while it's asked again
+local function missingWhy(id)
+    if failed[id] then return "failed" end
+    if gaveUp[id] then return "noanswer" end
+    return ns.Cache and ns.Cache.Unavailable(id) or nil
+end
+
 local patternSets, englishSet
 -- the client's rank and standing names to their numbers: 5 Private/Scout .. 18 Grand Marshal/High Warlord, 1 Hated ..
 -- 8 Exalted, so the filter can weigh them against the character's
@@ -325,6 +332,7 @@ local function build(record, quick)
     -- not loaded yet, or dropped again: the request queue asks, the answer builds it
     if clientHas(id) == false then
         info.name, info.quality = record.name, record.quality
+        info.missing = missingWhy(id)
         return info
     end
     local name, link, quality, ilvl, minLevel, _, _, _, _, texture, _, _, _, bindType, _, setID = C_Item.GetItemInfo(id)
@@ -375,7 +383,7 @@ local function build(record, quick)
     info.name = info.name or record.name
     info.quality = info.quality or record.quality
     -- only the server can tell whether an item exists on Forever
-    if not info.loaded then info.missing = failed[id] and "failed" or gaveUp[id] and "noanswer" or nil end
+    if not info.loaded then info.missing = missingWhy(id) end
     return info
 end
 
