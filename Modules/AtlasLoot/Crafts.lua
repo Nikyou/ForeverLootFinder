@@ -270,8 +270,10 @@ local function scanModern(list, learned)
     local ui = C_TradeSkillUI
     if not (ui and ui.GetAllRecipeIDs and ui.GetBaseProfessionInfo) then return nil end
     local base = Util.SafeCall(ui.GetBaseProfessionInfo)
-    local profession = type(base) == "table" and (base.professionID or professionByName(base.professionName))
-    if not profession then return nil end
+    if type(base) ~= "table" then return nil end
+    -- between windows it answers ID 0 and a blank name: no profession to file the list under
+    local profession = Crafts.BY_ID[base.professionID] and base.professionID or professionByName(base.professionName)
+    if not profession then return true end
     local recipeIDs = Util.SafeCall(ui.GetAllRecipeIDs)
     if type(recipeIDs) ~= "table" then return nil end
     list[profession] = list[profession] or {}
@@ -360,7 +362,7 @@ function Crafts.Entries()
     end
     -- overlaps are settled in Index.Build
     for profession, items in pairs(tradeStore()) do
-        for itemID, spell in pairs(items) do
+        for itemID, spell in pairs(Crafts.BY_ID[profession] and items or {}) do
             list[#list + 1] = {
                 id = itemID,
                 kind = "craft",
