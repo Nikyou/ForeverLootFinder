@@ -6,6 +6,8 @@
 
 ##### Fixed
 * The crafted item, vendor, creature drop, other quest, world drop and world event filters, and the chance column, greyed out without Questie or AtlasLoot even when another addon lists them.
+* Gear that never made it into Forever, like Classic's PvP rank sets and copies of tier sets, showed up as sold or dropped.
+* Vendors that were taken out of the game showed up as places to buy gear.
 
 #### 1.5.2
 ##### New
