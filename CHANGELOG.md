@@ -10,6 +10,8 @@
 
 ##### Changed
 * LootFinder works out Pawn's scales itself: faster, and Forever's hit and crit count for casters too. "Pawn's own numbers" in Settings > Display brings Pawn's back.
+* With GearQuest Forever, random-bonus items pass the stat filters only when a bonus they can roll fits, and their tooltip names those bonuses. "Random bonus must fit" under Stats turns it off.
+* After a LootFinder or game update the lists show right away from what was loaded before, and catch up as you look at them.
 
 ##### Fixed
 * Gear that never made it into Forever, like Classic's PvP rank sets, and vendors taken out of the game showed up as sources.
