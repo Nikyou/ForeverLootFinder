@@ -47,9 +47,10 @@ function MainWindow.PrepareRows(rows, ctx)
     for _, row in ipairs(rows) do
         local record, info = row.record, row.info
         if prices then row.auction = ns.Auctionator.ForRecord(record, info) end
-        row.unlearned = nil
+        row.unlearned, row.learned = nil, nil
         for _, source in ipairs(row.sources or record.sources) do
             if ns.Filter.Unlearned(source, ctx) then row.unlearned = true end
+            if ns.Filter.Learned(source, ctx) then row.learned = true end
         end
         if scale and info.loaded and record.id > 0 then
             row.pawn = ns.Pawn.Value(record.id, scale)

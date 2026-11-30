@@ -789,6 +789,7 @@ L["Favourite star"] = true
 L["Quest mark"] = true
 L["Set piece"] = true
 L["Recipe not learned"] = true
+L["Recipe learned"] = true
 
 -- Options/IconsTab.lua
 L["Icon corners"] = true

@@ -1,23 +1,23 @@
 #### 1.6.0
 ##### New
-* Pick a creature type and an area beside the scale: scores then count gear that gives more against Undead, in Forest areas and the like.
+* Pick a creature type and an area beside the scale: scores then count gear that's stronger against Undead, in Forest areas and the like.
 * Scores on every item's tooltip, like Pawn's (Settings > Display).
-* Choose which of each addon's lists LootFinder uses on the Addons tab (dungeon drops, quests, vendors, crafts and more), and turn off forever-db's drop chances, mostly Classic's.
-* Crafted gear: "Only what I can craft" from the recipes your character has learned, a "BoE crafts" filter and a mark on unlearned recipes. Specialisations like Armorsmith count in the skill filters. Right-click a crafted item to see its recipe and where to get it.
-* A "World rares" filter for rare creatures out in the world.
-* Add GearQuest Forever's guide gear for your spec to your favourites (Settings > Favourites).
-* Gear you wear or own is tinted on every tab (Settings > Display).
+* Crafted gear: "Only what I can craft" from your learned recipes, a "BoE crafts" filter and a mark on learned recipes. Specialisations like Armorsmith count in the skill filters. Right-click a crafted item for its recipe and where to get it.
+* Choose which of each addon's lists LootFinder uses on the Addons tab, forever-db's mostly Classic drop chances too.
+* A "World rares" filter.
+* Add GearQuest Forever's guide gear for your spec to your favourites.
+* Gear you wear or own is tinted on every tab.
 
 ##### Changed
-* LootFinder works out Pawn's scales itself: faster, and Forever's hit and crit count for casters too. "Pawn's own numbers" in Settings > Display brings Pawn's back.
-* With GearQuest Forever, random-bonus items pass the stat filters only when a bonus they can roll fits, and their tooltip names those bonuses. "Random bonus must fit" under Stats turns it off.
-* After a LootFinder or game update the lists show right away from what was loaded before, and catch up as you look at them.
+* LootFinder scores Pawn's scales itself: faster, and Forever's hit and crit count for casters too. Pawn's own numbers are an option in Settings > Display.
+* With GearQuest Forever, random-bonus items pass the stat filters only when a bonus they can roll fits.
+* Lists show right away after an update and catch up as you look.
 
 ##### Fixed
-* Random-bonus gear you wear or carry showed without its bonus: it now has its own name, tooltip and score.
-* Gear that never made it into Forever, like Classic's PvP rank sets, and vendors taken out of the game showed up as sources.
-* Filters and the chance column greyed out without Questie or AtlasLoot even when another addon lists the items.
-* A "0" card on the Professions tab after opening a profession window.
+* Random-bonus gear you wear or carry showed without its bonus.
+* Gear and vendors that aren't in Forever showed up as sources.
+* Filters greyed out without Questie or AtlasLoot even when another addon lists the items.
+* A "0" card on the Professions tab.
 
 #### 1.5.2
 ##### New

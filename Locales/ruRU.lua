@@ -870,6 +870,7 @@ L["Favourite star"] = "Звезда избранного"
 L["Quest mark"] = "Знак задания"
 L["Set piece"] = "Часть комплекта"
 L["Recipe not learned"] = "Рецепт не изучен"
+L["Recipe learned"] = "Рецепт изучен"
 
 -- Options/IconsTab.lua
 L["Icon corners"] = "Углы значков"

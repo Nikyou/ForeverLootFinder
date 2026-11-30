@@ -6,7 +6,7 @@ local Marks = {}
 ns.Marks = Marks
 
 Marks.CORNERS = {"TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT"}
-Marks.DEFAULTS = {TOPLEFT = "upgrade", TOPRIGHT = "star", BOTTOMLEFT = "quest,unlearned", BOTTOMRIGHT = "chance"}
+Marks.DEFAULTS = {TOPLEFT = "upgrade", TOPRIGHT = "star", BOTTOMLEFT = "quest,learned", BOTTOMRIGHT = "chance"}
 
 -- where a drop chance goes, for a set piece no addon gives a source for
 local UNKNOWN_SOURCE = "|cffff8040?|r"
@@ -50,6 +50,14 @@ local function scroll(button)
     region:SetTexture("Interface\\Icons\\INV_Scroll_03")
     region:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     region:SetSize(13, 13)
+    return region
+end
+
+-- not learned: the scroll in the orange of the list's "Unlearned" badge
+local function unlearnedScroll(button)
+    local region = scroll(button)
+    region:SetDesaturated(true)
+    region:SetVertexColor(1, 0.5, 0.25)
     return region
 end
 
@@ -130,9 +138,14 @@ Marks.LIST = {
             return (info.setID or info.setName) ~= nil
         end,
     }, {
+        key = "learned",
+        label = L["Recipe learned"],
+        create = scroll,
+        show = function(_, item, env) return env.learned and item.row.learned == true end,
+    }, {
         key = "unlearned",
         label = L["Recipe not learned"],
-        create = scroll,
+        create = unlearnedScroll,
         show = function(_, item) return item.row.unlearned == true end,
     },
 }
@@ -236,13 +249,17 @@ end
 -- tab: the card tab's key. upgradesApply: false where the tab shows items the "Upgrades only" filter would leave out
 function Marks.Env(ctx, tab, upgradesApply)
     local profile = ns.addon.db.profile
+    local filters = ns.MainWindow.Filters(tab)
     -- with "Upgrades only" on, every item shown is one
-    local upgradesOnly = upgradesApply and ns.MainWindow.Filters(tab).pawnUpgradesOnly
+    local upgradesOnly = upgradesApply and filters.pawnUpgradesOnly
+    -- "Only what I can craft" without its unlearned boxes: every craft shown is learned
+    local allLearned = filters.craftKnown and ctx.recipes ~= nil and not (filters.craftUnlearnedBoP or filters.craftUnlearnedBoE)
     return {
         corners = Marks.Corners(profile),
         stars = profile.stars,
         quests = tab ~= "quests",
         owned = ctx.owned,
         upgrade = not upgradesOnly and ctx.pawnUpgrade or nil,
+        learned = not allLearned,
     }
 end

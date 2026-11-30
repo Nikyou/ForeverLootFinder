@@ -787,6 +787,7 @@ if not L then return end
 -- L["Quest mark"] = true -- Translation missing
 -- L["Set piece"] = true -- Translation missing
 -- L["Recipe not learned"] = true -- Translation missing
+-- L["Recipe learned"] = true -- Translation missing
 
 -- Options/IconsTab.lua
 -- L["Icon corners"] = true -- Translation missing

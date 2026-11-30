@@ -268,6 +268,11 @@ function Filter.Unlearned(source, ctx)
              and ctx.professions[source.profession] ~= nil and not ctx.recipes[source.spell]
 end
 
+-- a craft line whose recipe the character has learned
+function Filter.Learned(source, ctx)
+    return source.kind == "craft" and ctx.recipes ~= nil and source.spell ~= nil and ctx.recipes[source.spell] ~= nil
+end
+
 -- whether the craft switches hide a craft line when its item is BoP, and when it's BoE or unbound. "Only what I
 -- can craft" needs the character's learned recipes and replaces the other switches
 function Filter.CraftHidden(source, state, ctx)

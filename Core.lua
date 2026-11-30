@@ -42,7 +42,7 @@ local defaults = {
         scores = {fromPawn = false},
         dungeonTab = {hideEmpty = false, byBoss = false},
         -- the card tabs' icons, a corner's marks as "quest,chance": see UI/Marks.lua
-        iconCorners = {TOPLEFT = "upgrade", TOPRIGHT = "star", BOTTOMLEFT = "quest,unlearned", BOTTOMRIGHT = "chance"},
+        iconCorners = {TOPLEFT = "upgrade", TOPRIGHT = "star", BOTTOMLEFT = "quest,learned", BOTTOMRIGHT = "chance"},
         -- textSize 0: the game's size, grown with the icon
         icons = {fadeLoading = true, fadeFiltered = true, levelRed = true, qualityBorder = true, size = 32, textSize = 0},
         -- what the logged-in character wears or carries, on every tab
@@ -127,7 +127,7 @@ local defaults = {
 ns.DEFAULTS = defaults
 
 -- MIGRATIONS[scope][n] upgrades from version n - 1
-local SCHEMA = {profile = 4, char = 1, global = 1}
+local SCHEMA = {profile = 5, char = 1, global = 1}
 local MIGRATIONS = {
     profile = {
         [1] = function() end,
@@ -150,10 +150,16 @@ local MIGRATIONS = {
         [4] = function(profile)
             local corners = ns.Marks.Corners(profile)
             for _, corner in ipairs(ns.Marks.CORNERS) do
-                for _, key in ipairs(corners[corner]) do if key == "unlearned" then return end end
+                for _, key in ipairs(corners[corner]) do if key == "learned" then return end end
             end
-            table.insert(corners.BOTTOMLEFT, "unlearned")
+            table.insert(corners.BOTTOMLEFT, "learned")
             ns.Marks.Save(profile, corners)
+        end,
+        -- the learned mark replaced the unlearned one as the default
+        [5] = function(profile)
+            if type(profile.iconCorners) == "table" and profile.iconCorners.BOTTOMLEFT == "quest,unlearned" then
+                profile.iconCorners.BOTTOMLEFT = "quest,learned"
+            end
         end,
     },
     char = {[1] = function() end},
