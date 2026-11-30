@@ -4,6 +4,9 @@
 * forever-db's drop chances, mostly Classic's, can be turned off.
 * A "World rares" filter under creature drops hides rare creatures out in the world. "Rare spawns" still covers dungeons.
 * Add GearQuest Forever's Wowhead guide gear for your spec to your favourites, choosing a tier for each item (Settings > Favourites).
+* Specialisations count: "Only up to my skill" and "Hide items above my skill" also hide gear that needs Armorsmith, Gnomish Engineering or another specialisation your character doesn't have.
+* "BoE crafts" under crafted items: hide crafted BoE gear, or show only what your own professions can make.
+* Right-click a crafted item to see its recipe and where to get it.
 
 ##### Fixed
 * The crafted item, vendor, creature drop, other quest, world drop and world event filters, and the chance column, greyed out without Questie or AtlasLoot even when another addon lists them.

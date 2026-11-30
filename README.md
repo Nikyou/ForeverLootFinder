@@ -20,7 +20,7 @@ Recommended:
 * **forever-db**: every recipe with the item it makes, Forever's own included, and quest rewards, vendors and creature drops the others miss, with drop chances (mostly Classic's). The CurseForge app installs it with Forever LootFinder.
 
 Also used if you already have them:
-* **ALL THE THINGS**: Forever's dungeons, quest rewards, vendors, crafted gear, reputation, PvP and event rewards, the skill each recipe is learned at on Forever, and which items never made it into the game.
+* **ALL THE THINGS**: Forever's dungeons, quest rewards, vendors, crafted gear, reputation, PvP and event rewards, the skill and specialisation each recipe needs on Forever, and which items never made it into the game.
 * **SkillUp Forever**: the skill each recipe needs on Forever, and more crafted gear.
 * **GearQuest Forever**: stat weights for every spec, Forever's new ones too, as scales next to Pawn's. Without Pawn, they score items and upgrades. Its Wowhead Forever guide gear for each spec can be added to your favourites, slot by slot.
 * **Attune**: quest rewards the others miss.
