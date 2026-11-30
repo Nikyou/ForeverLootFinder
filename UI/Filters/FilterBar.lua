@@ -14,12 +14,7 @@ local function filters() return ns.Filters() end
 local function changed() ns.FireChange("filters") end
 local changedSoon = W.Debounce(SLIDER_DELAY, changed)
 
-local NEEDS = {
-    questie = {"Questie", "QuestieDB"},
-    atlasloot = {"AtlasLoot Classic"},
-    pawn = {"Pawn", "GearQuest Forever"},
-    auctionator = {"Auctionator"},
-}
+local NEEDS = {pawn = {"Pawn", "GearQuest Forever"}, auctionator = {"Auctionator"}}
 
 local function parentReason(...)
     local names = {...}
@@ -32,7 +27,8 @@ local LABELS = {
     dungeon = L["Dungeon drops"],
     raid = L["Raids and world bosses"],
     quest = L["Dungeon quests"],
-    zoneQuest = L["Other quests (Questie)"],
+    zoneQuest = L["Other quests"],
+    npcDrop = L["Creature drops (outside dungeons)"],
     craft = L["Crafted items"],
     craftOwnBoP = L["BoP only from my professions"],
     ownSkill = L["Hide items for other professions"],
@@ -51,20 +47,14 @@ local function dropPart(field, label, summary)
         default = false,
         label = label,
         indent = 20,
-        usable = function(_, env) return env.drops, parentReason(LABELS.dungeon, LABELS.raid) end,
+        usable = function(_, env)
+            if not (env.given.dungeon or env.given.raid) then return false, env.why.dungeon end
+            -- shared and unconfirmed loot are DungeonJournal's
+            if env.given[field] == false then return false, env.why[field] end
+            return env.drops, parentReason(LABELS.dungeon, LABELS.raid)
+        end,
         summary = summary,
         summaryIf = dropsOn,
-    }
-end
-
-local function atlasSource(field, label, summary)
-    return {
-        field = field,
-        group = "sources",
-        default = true,
-        label = label,
-        usable = function(_, env) return env.atlas, env.atlasWhy end,
-        summary = {[false] = summary},
     }
 end
 
@@ -75,6 +65,7 @@ local CHECKS = {
         group = "sources",
         default = true,
         label = LABELS.dungeon,
+        usable = function(_, env) return env.given.dungeon, env.why.dungeon end,
         summary = {[false] = L["no dungeon drops"]},
     },
     raid = {
@@ -82,7 +73,7 @@ local CHECKS = {
         group = "sources",
         default = true,
         label = LABELS.raid,
-        usable = function(_, env) return env.atlas and env.hasRaids, env.atlasWhy end,
+        usable = function(_, env) return env.given.raid and env.hasRaids, env.why.raid end,
         summary = {[false] = L["no raids"]},
         shown = function() return ns.Index.RAIDS_OPEN end,
     },
@@ -95,6 +86,7 @@ local CHECKS = {
         group = "sources",
         default = true,
         label = LABELS.quest,
+        usable = function(_, env) return env.given.quest, env.why.quest end,
         summary = {[false] = L["no dungeon quests"]},
     },
     zoneQuest = {
@@ -102,7 +94,7 @@ local CHECKS = {
         group = "sources",
         default = true,
         label = LABELS.zoneQuest,
-        usable = function(_, env) return env.zoneQuests, env.zoneQuestWhy end,
+        usable = function(_, env) return env.given.zoneQuest, env.why.zoneQuest end,
         summary = {[false] = L["no other quests"]},
     },
     vendor = {
@@ -110,16 +102,28 @@ local CHECKS = {
         group = "sources",
         default = true,
         label = L["Sold by vendors"],
-        usable = function(_, env) return env.vendors, env.vendorWhy end,
+        usable = function(_, env) return env.given.vendor, env.why.vendor end,
         summary = {[false] = L["no vendors"]},
     },
     npcDrop = {
         field = "npcDrop",
         group = "sources",
         default = true,
-        label = L["Creature drops (outside dungeons)"],
-        usable = function(_, env) return env.creatures, env.creatureWhy end,
+        label = LABELS.npcDrop,
+        usable = function(_, env) return env.given.npcDrop, env.why.npcDrop end,
         summary = {[false] = L["no creature drops"]},
+    },
+    worldRare = {
+        field = "worldRare",
+        group = "sources",
+        default = true,
+        label = L["World rares"],
+        indent = 20,
+        usable = function(f, env)
+            if not env.given.npcDrop then return false, env.why.npcDrop end
+            return f.sources.npcDrop ~= false, parentReason(LABELS.npcDrop)
+        end,
+        summary = {[false] = L["no world rares"]},
     },
     hideCompleted = {
         field = "hideCompleted",
@@ -127,7 +131,7 @@ local CHECKS = {
         label = L["Hide done quests"],
         indent = 20,
         usable = function(f, env)
-            return f.sources.quest ~= false or (env.zoneQuests and f.sources.zoneQuest ~= false),
+            return (env.given.quest and f.sources.quest ~= false) or (env.given.zoneQuest and f.sources.zoneQuest ~= false),
                    parentReason(LABELS.quest, LABELS.zoneQuest)
         end,
         summary = {[false] = L["with done quests"]},
@@ -138,9 +142,12 @@ local CHECKS = {
         default = true,
         label = LABELS.craft,
         usable = function(_, env)
-            local why = env.atlasWhy
-            return env.crafts,
-                   {needs = why.needs, reason = why.reason, hint = L["Without it, open a profession window to list its items."]}
+            local why = env.why.craft
+            return env.crafts, {
+                needs = why.needs,
+                reason = why.reason,
+                hint = L["Without them, open a profession window to list its items."],
+            }
         end,
         summary = {[false] = L["no crafted"]},
     },
@@ -150,7 +157,7 @@ local CHECKS = {
         label = LABELS.craftOwnBoP,
         indent = 20,
         usable = function(f, env)
-            if not env.crafts then return false, env.atlasWhy end
+            if not env.crafts then return false, env.why.craft end
             return f.sources.craft ~= false, parentReason(LABELS.craft)
         end,
     },
@@ -160,7 +167,7 @@ local CHECKS = {
         label = L["Only up to my skill"],
         indent = 40,
         usable = function(f, env)
-            if not env.crafts then return false, env.atlasWhy end
+            if not env.crafts then return false, env.why.craft end
             if f.sources.craft == false then return false, parentReason(LABELS.craft) end
             return f.craftOwnBoP ~= false, parentReason(LABELS.craftOwnBoP)
         end,
@@ -198,17 +205,22 @@ local CHECKS = {
         usable = function(f) return f.sources.pvp ~= false, parentReason(LABELS.pvp) end,
         summary = {[true] = L["my battleground standings"]},
     },
-    event = atlasSource("event", L["World events"], L["no world events"]),
+    -- holiday quests are event lines too
+    event = {
+        field = "event",
+        group = "sources",
+        default = true,
+        label = L["World events"],
+        usable = function(_, env) return env.given.event, env.why.event end,
+        summary = {[false] = L["no world events"]},
+    },
     world = {
         field = "world",
         group = "sources",
         default = true,
         label = L["World drops"],
-        -- AtlasLoot's world epics, or QuestieDB's creature drops spread over many zones
-        usable = function(_, env)
-            if env.atlas or env.creatures then return true end
-            return false, {needs = {"AtlasLoot Classic", "Questie"}, reason = env.atlasWhy.reason or env.creatureWhy.reason}
-        end,
+        -- world epics, or creature drops spread over many zones
+        usable = function(_, env) return env.given.world, env.why.world end,
         summary = {[false] = L["no world drops"]},
     },
     faction = {field = "faction", default = false, label = L["Hide the other faction"], summary = {[false] = L["both factions"]}},
@@ -217,7 +229,7 @@ local CHECKS = {
         group = "chance",
         default = false,
         label = LABELS.chanceOn,
-        usable = function(_, env) return env.hasChance, env.atlasWhy end,
+        usable = function(_, env) return env.hasChance, env.chanceWhy end,
     },
     chanceUnknown = {
         field = "keepUnknown",
@@ -226,7 +238,7 @@ local CHECKS = {
         label = L["Keep drops with unknown chance"],
         indent = 20,
         usable = function(f, env)
-            if not env.hasChance then return false, env.atlasWhy end
+            if not env.hasChance then return false, env.chanceWhy end
             return f.chance ~= nil and f.chance.on == true, parentReason(LABELS.chanceOn)
         end,
     },
@@ -284,9 +296,9 @@ local CHECKS = {
 }
 FilterBar.CHECK_ORDER = {
     "special", "dungeon", "raid", "rare", "trash", "shared", "probable", "quest", "zoneQuest", "hideCompleted", "vendor",
-    "npcDrop", "craft", "craftOwnBoP", "craftOwnSkill", "reputation", "repOwnStanding", "pvp", "pvpOwnRank", "pvpOwnStanding",
-    "event", "world", "faction", "chanceOn", "chanceUnknown", "priceOnly", "priceMaxOn", "dungeonLevelOn", "levelOn", "speedOn",
-    "setsOnly", "ownSkill", "ownSkillRank", "hideCosmetic", "upgradesOnly", "hideOwned",
+    "npcDrop", "worldRare", "craft", "craftOwnBoP", "craftOwnSkill", "reputation", "repOwnStanding", "pvp", "pvpOwnRank",
+    "pvpOwnStanding", "event", "world", "faction", "chanceOn", "chanceUnknown", "priceOnly", "priceMaxOn", "dungeonLevelOn",
+    "levelOn", "speedOn", "setsOnly", "ownSkill", "ownSkillRank", "hideCosmetic", "upgradesOnly", "hideOwned",
 }
 FilterBar.CHECKS = CHECKS
 
@@ -565,6 +577,7 @@ function FilterBar.Create(parent, width)
     col.help(L["Not if you still have the item."], 48)
     check("vendor")
     check("npcDrop")
+    check("worldRare")
     check("craft")
     check("craftOwnBoP")
     check("craftOwnSkill")
@@ -697,32 +710,24 @@ function FilterBar.Create(parent, width)
 end
 
 local function environment(f)
-    local atlasInstalled, atlasOn = ns.AtlasLootLists.Installed(), ns.AtlasLootLists.Enabled()
-    local questInstalled, questOn = ns.Questie.Installed(), ns.Questie.Enabled()
     local craftWindows = next(ns.addon.db.global.tradeSkills or {}) ~= nil
     local turnedOff = L["Off in Settings, Addons tab."]
     local index = ns.GetIndex()
     local env = {
-        atlas = atlasInstalled and atlasOn,
-        atlasWhy = {needs = NEEDS.atlasloot, reason = atlasInstalled and not atlasOn and turnedOff or nil},
-        quests = questInstalled and questOn,
-        questWhy = {needs = NEEDS.questie, reason = questInstalled and not questOn and turnedOff or nil},
-        crafts = (ns.Crafts.Installed() and ns.Crafts.Enabled()) or craftWindows,
         hasRaids = #ns.PlacesDropdown.Places("raids") > 0,
         hasChance = index and index.hasChance or false,
         pawn = ns.ActiveScale() ~= nil,
         auction = ns.Auctionator.Active(),
         auctionWhy = {needs = NEEDS.auctionator, reason = ns.Auctionator.Installed() and turnedOff or nil},
     }
-    local function questKind(switch)
-        local on = env.quests and ns.Questie.KindEnabled(switch)
-        local off = questInstalled and not on and turnedOff or nil
-        return on, {needs = NEEDS.questie, reason = off}
-    end
-    env.zoneQuests, env.zoneQuestWhy = questKind("quests")
-    env.vendors, env.vendorWhy = questKind("vendors")
-    env.creatures, env.creatureWhy = questKind("drops")
-    env.drops = f.sources.dungeon ~= false or (env.atlas and ns.Index.RAIDS_OPEN and f.sources.raid ~= false)
+    env.given, env.why = {}, {}
+    for _, kind in ipairs({
+        "dungeon", "raid", "shared", "probable", "quest", "zoneQuest", "vendor", "npcDrop", "world", "event", "craft",
+    }) do env.given[kind], env.why[kind] = ns.Givers(kind) end
+    env.crafts = env.given.craft or craftWindows
+    env.chanceWhy = select(2, ns.Row.ColumnStatus("chance"))
+    env.drops = (env.given.dungeon and f.sources.dungeon ~= false)
+                  or (env.given.raid and ns.Index.RAIDS_OPEN and f.sources.raid ~= false)
     return env
 end
 
@@ -773,7 +778,7 @@ function FilterBar.Refresh(ctx)
     controls.dungeons:ShowSummary()
     if controls.raids then
         controls.raids:ShowSummary()
-        setUsable(controls.raids, env.hasRaids, env.atlasWhy)
+        setUsable(controls.raids, env.hasRaids, env.why.raid)
         controls.raidsLabel:SetTextColor(unpack(env.hasRaids and Style.TEXT or Style.MUTED))
     end
 

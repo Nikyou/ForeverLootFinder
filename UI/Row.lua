@@ -59,11 +59,9 @@ function Row.ColumnStatus(key, opts)
     elseif key == "chance" then
         local index = ns.GetIndex()
         if index and index.hasChance then return true end
-        local reason
-        if ns.AtlasLootLists.Installed() then
-            reason = ns.AtlasLootLists.Enabled() and L["No drop chances known yet."] or turnedOff
-        end
-        return false, {needs = {"AtlasLoot Classic"}, reason = reason}
+        local on, why = ns.Givers("chance")
+        if on then why.reason = L["No drop chances known yet."] end
+        return false, why
     elseif key == "price" then
         if ns.Auctionator.Active() then return true end
         return false, {needs = {"Auctionator"}, reason = ns.Auctionator.Installed() and turnedOff or nil}

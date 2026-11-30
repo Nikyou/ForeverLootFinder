@@ -16,7 +16,7 @@ function Filter.Defaults()
         weapons = nil,
         stats = {}, -- [STAT] = 1 want, -1 exclude
         statMode = "ANY",
-        -- rare, trash, shared and probable are parts of dungeon
+        -- rare, trash, shared and probable are parts of dungeon, worldRare (rares out in the world) of npcDrop
         sources = {
             dungeon = true,
             rare = true,
@@ -33,6 +33,7 @@ function Filter.Defaults()
             world = true,
             vendor = true,
             npcDrop = true,
+            worldRare = true,
         },
         hideCompleted = true, -- unless the item is owned
         craftOwnBoP = true, -- BoP crafts only from this character's professions
@@ -276,7 +277,9 @@ function Filter.Sources(record, state, ctx, info)
     for i, source in ipairs(all) do
         local placeKey = source.dungeon or source.tiedTo
         local place = placeKey and ctx.dungeonByKey[placeKey]
-        local ok = kindOn(Filter.KindOf(source, info), kinds, place and place.raid)
+        local kind = Filter.KindOf(source, info)
+        local ok = kindOn(kind, kinds, place and place.raid)
+        if ok and kind == "npcDrop" and source.rare and kinds.worldRare == false then ok = false end
         local block = ok and Filter.SourceBlock(source, ctx)
         if block and (block ~= "faction" or state.faction) then ok = false end
         if ok and placeKey then
