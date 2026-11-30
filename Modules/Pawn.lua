@@ -1,11 +1,13 @@
 -- the only file that calls Pawn. everything in pcall, Pawn prints chat errors on misuse. GearQuest Forever's
--- weights come in as more scales ("gq:<spec>", Modules/GearQuest.lua), after Pawn's
+-- weights come in as more scales ("gq:<spec>", Modules/GearQuest.lua), after Pawn's. Pawn's scales are scored by
+-- Core/Score.lua with their weights unless the player asks for Pawn's own numbers; an item with a stat FLF can't
+-- weigh yet still goes to Pawn
 local _, ns = ...
 
 local Pawn = {}
 ns.Pawn = Pawn
 
-local Util = ns.Util
+local Util, Score = ns.Util, ns.Score
 
 local STEP_MS = 3 -- each value is a hidden tooltip scan inside Pawn
 
@@ -25,7 +27,9 @@ local waiting = {}
 local paused = false
 local listeners = {}
 local changePending = false
-Pawn.timing = {count = 0, ms = 0, lastPassMs = nil, longestFrame = 0, fromCache = 0}
+-- [scale] = {weights, normalization, total}: a copy, Pawn hands out its own table
+local ownWeights = {}
+Pawn.timing = {count = 0, ms = 0, lastPassMs = nil, longestFrame = 0, fromCache = 0, own = 0, ownMs = 0, toPawn = 0}
 
 local isSecret = Util.IsSecret
 
@@ -106,6 +110,94 @@ function Pawn.Label(scale)
     return ok and type(label) == "string" and label or scale
 end
 
+-- Pawn's own numbers only when asked for: FLF's are faster and count Forever's hit and crit for spells too
+function Pawn.UsesPawn(scale)
+    if isGearQuest(scale) then return false end
+    local scores = ns.addon and ns.addon.db.profile.scores
+    return scores ~= nil and scores.fromPawn == true
+end
+
+-- the creature type and area picked beside the scale, nil for none
+function Pawn.Target()
+    local target = ns.addon and ns.addon.db.char.target
+    if type(target) ~= "table" then return nil, nil end
+    return target.creature, target.area
+end
+
+-- read only, Pawn has no getter for the normalization
+local function normalizationOf(scale)
+    local common = rawget(_G, "PawnCommon")
+    local options = type(common) == "table" and type(common.Scales) == "table" and common.Scales[scale]
+    if type(options) == "table" and type(options.NormalizationFactor) == "number" then return options.NormalizationFactor end
+    return nil
+end
+
+local function weightsOf(scale)
+    local cached = ownWeights[scale]
+    if cached then return cached end
+    local ok, values = call("PawnGetAllStatValues", scale)
+    if not ok or type(values) ~= "table" then return nil end
+    local weights = {}
+    for key, value in pairs(values) do
+        if type(key) == "string" and type(value) == "number" and not isSecret(value) then weights[key] = value end
+    end
+    cached = {weights = weights, normalization = normalizationOf(scale), total = Score.WeightTotal(weights)}
+    ownWeights[scale] = cached
+    return cached
+end
+
+local probe = {}
+local function infoOf(id, now)
+    probe.key, probe.id = id, id
+    return ns.Items.Info(probe, now)
+end
+
+local function scoreItem(id, info)
+    local _, _, _, equipLoc, _, classID, subclassID = Util.SafeCall(C_Item.GetItemInfoInstant, id)
+    return {
+        stats = info.stats,
+        equipLoc = equipLoc,
+        classID = classID,
+        subclassID = subclassID,
+        speed = info.speed,
+        dps = info.dps,
+        minDamage = info.minDamage,
+        maxDamage = info.maxDamage,
+    }
+end
+
+-- FLF's score of a Pawn scale. nil and why: "wait" till the item is built, "pawn" for Pawn's own (a rating with no
+-- known percent yet)
+local function ownValue(id, scale, now)
+    local info = infoOf(id, now)
+    if not (info and info.loaded and info.tooltipLoaded) or info.partial then return nil, "wait" end
+    if info.tooltipMissing then return nil, "pawn" end
+    local clock = Util.Clock()
+    local stats = Score.PawnStats(scoreItem(id, info))
+    local scaleWeights = stats and weightsOf(scale)
+    if not scaleWeights then
+        Pawn.timing.toPawn = Pawn.timing.toPawn + 1
+        return nil, "pawn"
+    end
+    local value = Score.Value(stats, scaleWeights.weights, scaleWeights.normalization, scaleWeights.total)
+    Pawn.timing.own, Pawn.timing.ownMs = Pawn.timing.own + 1, Pawn.timing.ownMs + (Util.Clock() - clock)
+    return value > 0 and value or false
+end
+
+-- what the creature type and area picked add to the item's score, 0 for nothing
+function Pawn.Bonus(id, scale)
+    local creature, area = Pawn.Target()
+    if not (creature or area) or not id or id <= 0 or not scale then return 0 end
+    local info = infoOf(id)
+    local stats = info and Score.Bonus(info.bonuses, creature, area)
+    if not stats then return 0 end
+    if isGearQuest(scale) then return ns.GearQuest.Score(Score.AsRatings(stats), nil, scale) or 0 end
+    local scaleWeights = weightsOf(scale)
+    local pawnStats = scaleWeights and Score.PawnStats({stats = stats})
+    if not pawnStats then return 0 end
+    return Score.Value(pawnStats, scaleWeights.weights, scaleWeights.normalization, scaleWeights.total)
+end
+
 -- base value, drops have no enchants
 local function valueOf(item, scale)
     local ok, value, unenchanted = call("PawnGetSingleValueFromItem", item, scale)
@@ -125,6 +217,12 @@ end
 -- nil: not scored yet (the client lacks it, or Pawn got nothing). false: no stats to score
 function Pawn.Compute(id, scale)
     if not Pawn.Exists(scale) then return nil end
+    -- FLF's own needs only what FLF keeps, the client may have dropped the item
+    if not isGearQuest(scale) and not Pawn.UsesPawn(scale) then
+        local value, why = ownValue(id, scale)
+        if value ~= nil then return value end
+        if why == "wait" then return nil, "uncached" end
+    end
     if not clientHas(id) then return nil, "uncached" end
     if isGearQuest(scale) then return ns.GearQuest.Value(id, scale) end
     local ok, item = call("PawnGetItemData", "item:" .. id)
@@ -160,14 +258,23 @@ function Pawn.Signature(scale)
     table.sort(keys)
     local parts = {}
     for i, key in ipairs(keys) do parts[i] = key .. "=" .. weights[key] end
-    -- read only, Pawn has no getter for the normalization
-    local common = rawget(_G, "PawnCommon")
-    local options = type(common) == "table" and type(common.Scales) == "table" and common.Scales[scale]
-    if type(options) == "table" and type(options.NormalizationFactor) == "number" then
-        parts[#parts + 1] = "norm=" .. options.NormalizationFactor
-    end
+    local normalization = normalizationOf(scale)
+    if normalization then parts[#parts + 1] = "norm=" .. normalization end
     parts[#parts + 1] = "pawn=" .. tostring(rawget(_G, "PawnVersion"))
+    -- FLF's scores and Pawn's are kept apart, and FLF's start over when its rules change
+    if not Pawn.UsesPawn(scale) then
+        local known = {}
+        for key, per in pairs(Score.PER_PERCENT) do known[#known + 1] = key .. per end
+        table.sort(known)
+        parts[#parts + 1] = "flf=" .. Score.VERSION .. "/" .. table.concat(known, ",")
+    end
     return hash(table.concat(parts, ";"))
+end
+
+-- two decimals are plenty and keep the saved file small
+local function round(value)
+    if type(value) ~= "number" then return value end
+    return math.floor(value * 100 + 0.5) / 100
 end
 
 local function scaleValues(scale)
@@ -220,10 +327,20 @@ local function pop()
     return nil
 end
 
--- nil: not known yet, now queued
+-- nil: not known yet, now queued. FLF's own score is worked out right away, it costs next to nothing
 function Pawn.Lookup(id, scale)
     if not id or id <= 0 or not scale then return nil end
-    local value = scaleValues(scale)[id]
+    local byScale = scaleValues(scale)
+    local value = byScale[id]
+    if value == nil and not isGearQuest(scale) and not Pawn.UsesPawn(scale) then
+        local own, why = ownValue(id, scale)
+        if own ~= nil then
+            byScale[id] = round(own)
+            return byScale[id]
+        end
+        -- the item builder redraws once it's done
+        if why == "wait" then return nil end
+    end
     -- one Pawn couldn't read waits for its data (ItemReady) or the next view, it isn't queued on every redraw
     if value == nil and not waiting[scale .. ":" .. id] then want(id, scale) end
     return value
@@ -232,7 +349,67 @@ end
 -- a slot or tab opened: what waited is tried again
 function Pawn.ResetWaiting() wipe(waiting) end
 
-function Pawn.Value(id, scale) return Pawn.Lookup(id, scale) or nil end
+-- for a tooltip: worked out now, the item may be in no list
+function Pawn.ScoreNow(id, scale)
+    if not Pawn.Exists(scale) then return nil end
+    local byScale = scaleValues(scale)
+    if byScale[id] ~= nil then return byScale[id] end
+    local value
+    if not isGearQuest(scale) and not Pawn.UsesPawn(scale) then value = ownValue(id, scale, true) end
+    if value == nil then value = Pawn.Compute(id, scale) end
+    if value ~= nil then byScale[id] = round(value) end
+    return byScale[id]
+end
+
+-- for /flf dump pawn: FLF's score and why not, Pawn's own and the stats it read off the tooltip
+function Pawn.OwnScore(id, scale) return ownValue(id, scale) end
+
+function Pawn.PawnReading(id, scale)
+    if not pawnReady() then return nil end
+    local ok, item = call("PawnGetItemData", "item:" .. id)
+    if not ok or type(item) ~= "table" then return nil end
+    local stats = type(item.UnenchantedStats) == "table" and item.UnenchantedStats or item.Stats
+    return valueOf(item, scale), type(stats) == "table" and stats or nil
+end
+
+-- the scales Pawn shows on this item's tooltip and its numbers: {{scale, value}}, nil without Pawn
+function Pawn.ShownScales(id)
+    if not pawnReady() then return nil end
+    local ok, item = call("PawnGetItemData", "item:" .. id)
+    if not ok or type(item) ~= "table" or type(item.Values) ~= "table" then return {} end
+    local list = {}
+    for _, entry in ipairs(item.Values) do
+        local value = type(entry) == "table" and (entry[3] or entry[2])
+        if type(entry[1]) == "string" and type(value) == "number" and not isSecret(value) then
+            list[#list + 1] = {scale = entry[1], value = value}
+        end
+    end
+    return list
+end
+
+-- Pawn's own tooltip settings, read only: its upgrade line and the numbers on the right
+function Pawn.TooltipSettings()
+    local common = rawget(_G, "PawnCommon")
+    if not pawnReady() or type(common) ~= "table" then return nil end
+    local localized = rawget(_G, "PawnLocal")
+    return {
+        upgrades = common.ShowUpgradesOnTooltips ~= false,
+        alignRight = common.AlignNumbersRight == true,
+        upgradeFormat = type(localized) == "table" and type(localized.TooltipUpgradeAnnotation) == "string"
+          and localized.TooltipUpgradeAnnotation or nil,
+    }
+end
+
+-- with what the creature type and area picked add
+function Pawn.Total(id, scale)
+    local value = Pawn.Lookup(id, scale)
+    if value == nil then return nil end
+    local bonus = Pawn.Bonus(id, scale)
+    if bonus == 0 then return value end
+    return (value or 0) + bonus
+end
+
+function Pawn.Value(id, scale) return Pawn.Total(id, scale) or nil end
 
 -- like Lookup, but an unknown value waits behind everything Lookup asked for
 function Pawn.Peek(id, scale)
@@ -285,6 +462,14 @@ function Pawn.SlotValue(invSlot, scale)
         if value ~= nil then slotValues[scale][invSlot] = value end
         return value
     end
+    local id = Util.ItemIDFromLink(link)
+    if id and not Pawn.UsesPawn(scale) then
+        local value = ownValue(id, scale, true)
+        if value ~= nil then
+            slotValues[scale][invSlot] = value or 0
+            return value or 0
+        end
+    end
     local ok, item = call("PawnGetItemDataForInventorySlot", invSlot, true)
     if not ok then return nil end
     -- nothing Pawn can score (a trinket with only a "Use:") is worth 0, not "not scored yet": every trinket
@@ -298,18 +483,20 @@ function Pawn.SlotValue(invSlot, scale)
     return value
 end
 
+function Pawn.SlotTotal(invSlot, scale)
+    local value = Pawn.SlotValue(invSlot, scale)
+    if type(value) ~= "number" then return value end
+    local link = GetInventoryItemLink("player", invSlot)
+    local id = not isSecret(link) and Util.ItemIDFromLink(link) or nil
+    return value + (id and Pawn.Bonus(id, scale) or 0)
+end
+
 local function notify()
     changePending = false
     for _, fn in ipairs(listeners) do ns.Guard(fn) end
 end
 
 function Pawn.OnChange(fn) listeners[#listeners + 1] = fn end
-
--- two decimals are plenty and keep the saved file small
-local function round(value)
-    if type(value) ~= "number" then return value end
-    return math.floor(value * 100 + 0.5) / 100
-end
 
 -- the item loader just got it: score it for the scales in use while the client surely has it
 local READY_TRIES, READY_RETRY = 4, 0.5
@@ -418,6 +605,7 @@ end
 function Pawn.ClearValues()
     wipe(values)
     wipe(signatures)
+    wipe(ownWeights)
     if ns.Cache then ns.Cache.ClearPawn() end
     wipe(queue)
     wipe(position)
@@ -445,6 +633,7 @@ function Pawn.CheckScales()
         end
     end
     if changed then
+        wipe(ownWeights)
         wipe(laterTries)
         wipe(noValue)
         wipe(waiting)

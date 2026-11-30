@@ -328,15 +328,17 @@ local function noValue() return nil end
 
 function Owned.Env(scale, class, level)
     local dualWield = DUAL_WIELD[class] ~= nil and (level or 1) >= DUAL_WIELD[class]
-    local key = tostring(scale) .. "\001" .. tostring(dualWield)
-    if envCache[key] then return envCache[key] end
     local Pawn = ns.Pawn
+    local creature, area
+    if scale then creature, area = Pawn.Target() end
+    local key = table.concat({tostring(scale), tostring(dualWield), tostring(creature), tostring(area)}, "\001")
+    if envCache[key] then return envCache[key] end
     local usePawn = scale and Pawn.IsReady() and Pawn.Exists(scale)
     local env = {
         equipped = equippedItem,
         owned = Owned.Where,
-        pawnValue = usePawn and function(id) return Pawn.Lookup(id, scale) end or nil,
-        slotValue = usePawn and function(slot) return Pawn.SlotValue(slot, scale) end or noValue,
+        pawnValue = usePawn and function(id) return Pawn.Total(id, scale) end or nil,
+        slotValue = usePawn and function(slot) return Pawn.SlotTotal(slot, scale) end or noValue,
         dualWield = dualWield,
     }
     -- don't keep an env made before Pawn was ready

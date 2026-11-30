@@ -37,7 +37,9 @@ local defaults = {
         },
         stars = true,
         -- allItems: every tooltip, not only FLF's windows. auction off by default, Auctionator has its own line
-        tooltip = {allItems = false, favourite = true, otherChars = false, auction = false},
+        tooltip = {allItems = false, favourite = true, otherChars = false, auction = false, scores = false, scoresWithPawn = true},
+        -- fromPawn: Pawn's own numbers for its scales instead of FLF's
+        scores = {fromPawn = false},
         dungeonTab = {hideEmpty = false, byBoss = false},
         -- the card tabs' icons, a corner's marks as "quest,chance": see UI/Marks.lua
         iconCorners = {TOPLEFT = "upgrade", TOPRIGHT = "star", BOTTOMLEFT = "quest,unlearned", BOTTOMRIGHT = "chance"},
@@ -103,6 +105,7 @@ local defaults = {
         filters = ns.Filter.Defaults(),
         sort = {stat = "SPELLDMG"},
         pawnScale = nil,
+        target = {}, -- creature, area: picked beside the scale
         hidden = {}, -- [item key] = true
         bank = {items = {}, seen = false},
         reminder = {}, -- the instance it last showed for

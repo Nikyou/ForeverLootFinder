@@ -23,6 +23,7 @@ Core\Index.lua
 Core\Restrictions.lua
 Core\Filter.lua
 Core\Sort.lua
+Core\Score.lua
 
 Core.lua
 Core\Cache.lua

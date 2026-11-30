@@ -1,0 +1,222 @@
+-- FLF's own scores for Pawn's scales: Pawn's weights on the stats FLF already keeps, no hidden tooltip per item, the
+-- same rules as Pawn's value (unusable stats, speed baseline, normalization). pure Lua
+local _, ns = ...
+
+local Score = {}
+ns.Score = Score
+
+-- bump when a score would come out different: the saved values of every scale start over
+Score.VERSION = 1
+
+-- rating per 1%. Forever's "%" equip spells divide by these in their own text (hit /10, crit /14, block /5, expertise
+-- /10); parry and dodge from GetItemStats on items with a 1% line. Pawn's Forever scales weigh the percent. defense and
+-- haste aren't known yet: an item with them keeps Pawn's own score
+Score.PER_PERCENT = {HIT = 10, CRIT = 14, BLOCK = 5, EXPERTISE = 10, PARRY = 15, DODGE = 12}
+
+Score.CREATURES = {"BEAST", "DEMON", "DRAGONKIN", "ELEMENTAL", "GIANT", "HUMANOID", "MECHANICAL", "UNDEAD"}
+Score.AREAS = {
+    "FOREST", "GRASSLAND", "SNOWY", "MOUNTAINOUS", "DESERT", "WASTELAND", "HAUNTED", "VOLCANIC", "SWAMP", "MARSH", "CAVERNOUS",
+    "UNDERGROUND",
+}
+
+local PLAIN = {
+    STR = "Strength",
+    AGI = "Agility",
+    STA = "Stamina",
+    INT = "Intellect",
+    SPI = "Spirit",
+    SPELLDMG = "SpellDamage",
+    HEAL = "Healing",
+    ARCANEDMG = "ArcaneSpellDamage",
+    FIREDMG = "FireSpellDamage",
+    FROSTDMG = "FrostSpellDamage",
+    HOLYDMG = "HolySpellDamage",
+    NATUREDMG = "NatureSpellDamage",
+    SHADOWDMG = "ShadowSpellDamage",
+    SPELLPEN = "SpellPenetration",
+    MP5 = "Mp5",
+    HP5 = "Hp5",
+    AP = "Ap",
+    RAP = "Rap",
+    FERALAP = "FeralAp",
+    BLOCKVALUE = "BlockValue",
+    ARMOR = "Armor",
+    BONUSARMOR = "Armor",
+    HEALTH = "Health",
+    MANA = "Mana",
+    ARCANERES = "ArcaneResist",
+    FIRERES = "FireResist",
+    FROSTRES = "FrostResist",
+    NATURERES = "NatureResist",
+    SHADOWRES = "ShadowResist",
+}
+-- Forever's hit and crit count for spells too: their auras cover both, and so does the character sheet
+local RATED = {
+    HIT = {"HitRating", "SpellHitRating"},
+    CRIT = {"CritRating", "SpellCritRating"},
+    BLOCK = {"BlockRating"},
+    EXPERTISE = {"ExpertiseRating"},
+    PARRY = {"ParryRating"},
+    DODGE = {"DodgeRating"},
+    DEFENSE = {"DefenseRating"},
+    HASTE = {"HasteRating"},
+    ARMORPEN = {"ArmorPenetration"},
+}
+-- percents a bonus line gives ("doubled in Snowy areas" on a crit line)
+local PERCENT = {
+    CRITPCT = {"CritRating", "SpellCritRating"},
+    MCRITPCT = {"CritRating"},
+    SCRITPCT = {"SpellCritRating"},
+    MHITPCT = {"HitRating"},
+    SHITPCT = {"SpellHitRating"},
+    DODGEPCT = {"DodgeRating"},
+    PARRYPCT = {"ParryRating"},
+    BLOCKPCT = {"BlockRating"},
+}
+local PERCENT_OF = {
+    CRITPCT = "CRIT",
+    MCRITPCT = "CRIT",
+    SCRITPCT = "CRIT",
+    MHITPCT = "HIT",
+    SHITPCT = "HIT",
+    DODGEPCT = "DODGE",
+    PARRYPCT = "PARRY",
+    BLOCKPCT = "BLOCK",
+}
+
+-- weapon subclasses as Pawn reads them off the tooltip. a two-hander's axe, mace and sword are Is2H..
+local WEAPON = {
+    [0] = "IsAxe",
+    [1] = "Is2HAxe",
+    [2] = "IsBow",
+    [3] = "IsGun",
+    [4] = "IsMace",
+    [5] = "Is2HMace",
+    [6] = "IsPolearm",
+    [7] = "IsSword",
+    [8] = "Is2HSword",
+    [10] = "IsStaff",
+    [13] = "IsFist",
+    [15] = "IsDagger",
+    [16] = "IsThrown",
+    [18] = "IsCrossbow",
+    [19] = "IsWand",
+}
+local ARMOR = {[1] = "IsCloth", [2] = "IsLeather", [3] = "IsMail", [4] = "IsPlate", [6] = "IsShield"}
+local WEAPON_CLASS, ARMOR_CLASS = 2, 4
+-- the slot's prefix for damage, speed and DPS. Pawn only counts thrown weapons by type
+local HANDS = {
+    INVTYPE_WEAPONMAINHAND = "MainHand",
+    INVTYPE_WEAPON = "OneHand",
+    INVTYPE_WEAPONOFFHAND = "OffHand",
+    INVTYPE_2HWEAPON = "TwoHand",
+    INVTYPE_RANGED = "Ranged",
+    INVTYPE_RANGEDRIGHT = "Ranged",
+}
+local FLAGS = {INVTYPE_WEAPONOFFHAND = "IsOffHand", INVTYPE_HOLDABLE = "IsFrill", INVTYPE_RELIC = "IsRelic"}
+local SPEEDS = {
+    Speed = true,
+    MeleeSpeed = true,
+    MainHandSpeed = true,
+    OffHandSpeed = true,
+    OneHandSpeed = true,
+    TwoHandSpeed = true,
+    RangedSpeed = true,
+}
+-- Pawn's PawnIgnoreStatValue: a stat this low makes the item worth nothing
+local UNUSABLE = -1000000
+
+local function add(stats, key, amount) if amount and amount ~= 0 then stats[key] = (stats[key] or 0) + amount end end
+
+local function weapon(stats, prefix, item)
+    add(stats, prefix .. "Dps", item.dps)
+    add(stats, prefix .. "Speed", item.speed)
+    add(stats, prefix .. "MinDamage", item.minDamage)
+    add(stats, prefix .. "MaxDamage", item.maxDamage)
+end
+
+-- item: {stats, equipLoc, classID, subclassID, speed, dps, minDamage, maxDamage}. nil and the stat when one of its
+-- ratings has no known percent
+function Score.PawnStats(item)
+    local out = {}
+    for key, amount in pairs(item.stats or {}) do
+        if PLAIN[key] then
+            add(out, PLAIN[key], amount)
+        elseif RATED[key] then
+            local per = Score.PER_PERCENT[key]
+            if not per then return nil, key end
+            for _, name in ipairs(RATED[key]) do add(out, name, amount / per) end
+        elseif PERCENT[key] then
+            for _, name in ipairs(PERCENT[key]) do add(out, name, amount) end
+        end
+    end
+    local equipLoc = item.equipLoc
+    if FLAGS[equipLoc] then out[FLAGS[equipLoc]] = 1 end
+    if item.classID == WEAPON_CLASS and WEAPON[item.subclassID] then out[WEAPON[item.subclassID]] = 1 end
+    if item.classID == ARMOR_CLASS and ARMOR[item.subclassID] then out[ARMOR[item.subclassID]] = 1 end
+    local hand = HANDS[equipLoc]
+    -- an off-hand without damage is a frill to Pawn
+    if hand and (hand ~= "OffHand" or item.dps) then
+        weapon(out, "", item)
+        weapon(out, hand, item)
+        if hand ~= "Ranged" then weapon(out, "Melee", item) end
+    end
+    return out
+end
+
+function Score.WeightTotal(weights)
+    local total = 0
+    for _, weight in pairs(weights) do if type(weight) == "number" and weight > 0 then total = total + weight end end
+    return total
+end
+
+-- normalization: the scale's factor, 0 or nil for none. total: Score.WeightTotal, passed in to work it out once
+function Score.Value(stats, weights, normalization, total)
+    local sum = 0
+    local baseline = weights.SpeedBaseline
+    for stat, amount in pairs(stats) do
+        local weight = weights[stat]
+        if type(weight) == "number" then
+            if weight <= UNUSABLE then return 0 end
+            if baseline and SPEEDS[stat] then amount = amount - baseline end
+            sum = sum + amount * weight
+        end
+    end
+    total = total or Score.WeightTotal(weights)
+    if normalization and normalization > 0 and total > 0 then sum = normalization * sum / total end
+    return sum
+end
+
+local function has(list, key)
+    for _, value in ipairs(list) do if value == key then return true end end
+    return false
+end
+
+-- what an item adds against the creature type and in the area picked, in GetItemStats' units (a percent from the
+-- tooltip stays as ...PCT). bonuses: info.bonuses, read off its equip lines. nil when nothing
+function Score.Bonus(bonuses, creature, area)
+    local stats
+    for _, bonus in ipairs(bonuses or {}) do
+        local picked = bonus.kind == "area" and area or bonus.kind == "creature" and creature or nil
+        if picked and has(bonus.keys, picked) then
+            stats = stats or {}
+            for key, amount in pairs(bonus.stats) do add(stats, key, amount) end
+        end
+    end
+    return stats
+end
+
+-- a bonus for GearQuest's weights, which take ratings: a percent becomes the rating, when it's known
+function Score.AsRatings(stats)
+    local out = {}
+    for key, amount in pairs(stats or {}) do
+        local rating = PERCENT_OF[key]
+        if rating then
+            local per = Score.PER_PERCENT[rating]
+            if per then add(out, rating, amount * per) end
+        else
+            add(out, key, amount)
+        end
+    end
+    return out
+end
