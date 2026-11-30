@@ -193,6 +193,106 @@ function GearQuest.SignatureText(scale)
     return table.concat(parts, ";")
 end
 
+-- the random bonuses an item can roll ("of the Bear"), in its load-on-demand part: GearQuest loads it itself the
+-- first time a custom spec scores
+local ROLLS_ADDON = "GearQuestForever_ItemStats"
+local ROLL_STATS = {
+    str = {"STR"},
+    agi = {"AGI"},
+    sta = {"STA"},
+    int = {"INT"},
+    spi = {"SPI"},
+    ap = {"AP"},
+    heal = {"HEAL"},
+    sp = {"SPELLDMG", "HEAL"},
+    damageDone = {"SPELLDMG"},
+    spArcane = {"ARCANEDMG"},
+    spFire = {"FIREDMG"},
+    spFrost = {"FROSTDMG"},
+    spHoly = {"HOLYDMG"},
+    spNature = {"NATUREDMG"},
+    spShadow = {"SHADOWDMG"},
+    mp5 = {"MP5"},
+    defense = {"DEFENSE"},
+    dodge = {"DODGE"},
+    blockPct = {"BLOCK"},
+    resArcane = {"ARCANERES"},
+    resFire = {"FIRERES"},
+    resFrost = {"FROSTRES"},
+    resNature = {"NATURERES"},
+    resShadow = {"SHADOWRES"},
+}
+-- pure, for tests: {name, label, stats} with Data/StatMap.lua's keys, nil for a roll with nothing FLF knows
+function GearQuest.RollFrom(raw, translate)
+    if type(raw) ~= "table" or type(raw.n) ~= "string" then return nil end
+    local stats = {}
+    for key, keys in pairs(ROLL_STATS) do
+        local amount = tonumber(raw[key])
+        if amount and amount > 0 then for _, stat in ipairs(keys) do stats[stat] = (stats[stat] or 0) + amount end end
+    end
+    if next(stats) == nil then return nil end
+    local label = translate and Util.SafeCall(translate, raw.n)
+    return {name = raw.n, label = type(label) == "string" and not isSecret(label) and label or raw.n, stats = stats}
+end
+
+-- false: no lists, nil: not tried yet (or in combat)
+local rollData, rollsByItem, rollCatalogue
+local function rolls()
+    if rollData ~= nil then return rollData end
+    local gq = addon()
+    if not gq then return nil end
+    if not (type(gq.Data) == "table" and type(gq.Data.itemRolls) == "table") then
+        if ns.inCombat then return nil end
+        Util.SafeCall(C_AddOns.LoadAddOn, ROLLS_ADDON)
+    end
+    local data = type(gq.Data) == "table" and gq.Data.itemRolls
+    rollData = type(data) == "table" and data or false
+    rollsByItem, rollCatalogue = {}, nil
+    return rollData
+end
+
+local function translator()
+    local gq = addon()
+    return gq and type(gq.TL) == "function" and gq.TL or nil
+end
+
+-- an item's possible random bonuses, nil when GearQuest doesn't list it
+function GearQuest.Rolls(id)
+    local data = rolls()
+    if not data or type(data[id]) ~= "table" then return nil end
+    if rollsByItem[id] then return rollsByItem[id] end
+    local list, translate = {}, translator()
+    for _, raw in ipairs(data[id]) do list[#list + 1] = GearQuest.RollFrom(raw, translate) end
+    rollsByItem[id] = list
+    return list
+end
+
+-- every random bonus GearQuest knows, once each: what an item it doesn't list may roll
+function GearQuest.RollCatalogue()
+    local data = rolls()
+    if not data then return nil end
+    if rollCatalogue then return rollCatalogue end
+    local list, seen, translate = {}, {}, translator()
+    for _, itemRolls in pairs(data) do
+        for _, raw in ipairs(type(itemRolls) == "table" and itemRolls or {}) do
+            local roll = GearQuest.RollFrom(raw, translate)
+            if roll then
+                local keys = {}
+                for stat in pairs(roll.stats) do keys[#keys + 1] = stat end
+                table.sort(keys)
+                local key = roll.name .. ":" .. table.concat(keys, ",")
+                if not seen[key] then
+                    seen[key] = true
+                    list[#list + 1] = roll
+                end
+            end
+        end
+    end
+    table.sort(list, function(a, b) return a.label < b.label end)
+    rollCatalogue = list
+    return list
+end
+
 -- its slot names to this addon's. a ring or trinket pick is one of two
 local GUIDE_SLOTS = {
     Head = "HEAD",

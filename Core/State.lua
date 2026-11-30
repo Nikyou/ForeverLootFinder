@@ -369,6 +369,8 @@ function ns.FilterContext(charKey)
         showUnknown = profile.showUnknown,
         showMissing = profile.showMissing,
         randomPass = profile.randomPass,
+        rollsOf = ns.GearQuest.Rolls,
+        rollCatalogue = ns.GearQuest.RollCatalogue,
         owned = ns.Owned.Set(),
         hidden = ns.addon.db.char.hidden,
         dungeonByKey = idx and idx.dungeonByKey or {},

@@ -16,6 +16,7 @@ function Filter.Defaults()
         weapons = nil,
         stats = {}, -- [STAT] = 1 want, -1 exclude
         statMode = "ANY",
+        randomRolls = true, -- a random-bonus item passes the stats only with a bonus that fits
         -- rare, trash, shared and probable are parts of dungeon, worldRare (rares out in the world) of npcDrop
         sources = {
             dungeon = true,
@@ -178,6 +179,8 @@ function Filter.Context(state, character, opts)
         pawnUpgrade = opts.pawnUpgrade,
         pawnUpgradePeek = opts.pawnUpgradePeek,
         auctionPrice = opts.auctionPrice,
+        rollsOf = opts.rollsOf,
+        rollCatalogue = opts.rollCatalogue,
         completed = opts.completed,
         professions = character.professions,
         specs = character.specs,
@@ -190,7 +193,7 @@ function Filter.Context(state, character, opts)
     ctx.weapons = state.weapons or Classes.WeaponPreselect(ctx.class)
     ctx.maxLevel = Filter.MaxLevel(state, ctx.level)
     ctx.search = state.search and ns.Util.Lower(state.search):gsub("^%s+", ""):gsub("%s+$", "") or ""
-    ctx.stats = state.stats
+    ctx.stats, ctx.statMode, ctx.randomRolls = state.stats, state.statMode, state.randomRolls ~= false
     ctx.wanted, ctx.excluded = statLists(state.stats)
     return ctx
 end
@@ -400,18 +403,61 @@ function Filter.Sources(record, state, ctx, info)
     return out or all, unknown
 end
 
+local function fits(stats, wanted, excluded, mode)
+    for _, key in ipairs(excluded) do if (StatMap.Value(stats, key) or 0) > 0 then return false end end
+    if #wanted == 0 then return true end
+    local hits = 0
+    for _, key in ipairs(wanted) do if (StatMap.Value(stats, key) or 0) > 0 then hits = hits + 1 end end
+    if mode == "ALL" then return hits == #wanted end
+    return hits > 0
+end
+
+local function withRoll(base, roll)
+    local stats = {}
+    for key, value in pairs(base) do stats[key] = value end
+    for key, value in pairs(roll.stats) do stats[key] = (stats[key] or 0) + value end
+    return stats
+end
+
+-- a random-bonus item's possible bonuses: its own when they're known, else every bonus known, which rules out the
+-- stats no bonus gives together. nil without the lists or with the box off. second result: its own
+local function rollsFor(record, ctx)
+    if not (ctx.randomRolls and ctx.rollCatalogue) then return nil end
+    local own = ctx.rollsOf and record.id and ctx.rollsOf(record.id)
+    if own then return own, true end
+    return ctx.rollCatalogue(), false
+end
+
+-- the bonuses with which it passes the stat filters, all of them with none set. nil when its bonuses aren't known
+function Filter.FittingRolls(record, info, state, ctx)
+    local rolls, own = rollsFor(record, ctx)
+    if not rolls then return nil end
+    local wanted, excluded = statLists(state.stats)
+    if #wanted == 0 and #excluded == 0 then return own and rolls or nil, own end
+    local list = {}
+    for _, roll in ipairs(rolls) do
+        if fits(withRoll(info.stats or {}, roll), wanted, excluded, state.statMode) then list[#list + 1] = roll end
+    end
+    return list, own
+end
+
 local function statsPass(record, info, state, ctx)
     local wanted, excluded = ctx.wanted, ctx.excluded
     if not wanted or ctx.stats ~= state.stats then wanted, excluded = statLists(state.stats) end
     if #wanted == 0 and #excluded == 0 then return "pass" end
-    if record.randomBonus and ctx.randomPass then return "pass" end
+    if record.randomBonus then
+        local rolls = rollsFor(record, ctx)
+        if rolls then
+            if not info.stats then return "unknown" end
+            for _, roll in ipairs(rolls) do
+                if fits(withRoll(info.stats, roll), wanted, excluded, state.statMode) then return "pass" end
+            end
+            return "fail"
+        end
+        if ctx.randomPass then return "pass" end
+    end
     if not info.stats then return "unknown" end
-    for _, key in ipairs(excluded) do if (StatMap.Value(info.stats, key) or 0) > 0 then return "fail" end end
-    if #wanted == 0 then return "pass" end
-    local hits = 0
-    for _, key in ipairs(wanted) do if (StatMap.Value(info.stats, key) or 0) > 0 then hits = hits + 1 end end
-    if state.statMode == "ALL" then return hits == #wanted and "pass" or "fail" end
-    return hits > 0 and "pass" or "fail"
+    return fits(info.stats, wanted, excluded, state.statMode) and "pass" or "fail"
 end
 
 -- "pass", "unknown" (greyed), "missing" (would pass, the server doesn't know it) or "fail"
