@@ -22,7 +22,7 @@ Recommended:
 Also used if you already have them:
 * **ALL THE THINGS**: Forever's dungeons, quest rewards, vendors, crafted gear, reputation, PvP and event rewards, the skill each recipe is learned at on Forever, and which items never made it into the game.
 * **SkillUp Forever**: the skill each recipe needs on Forever, and more crafted gear.
-* **GearQuest Forever**: stat weights for every spec, Forever's new ones too, as scales next to Pawn's. Without Pawn, they score items and upgrades.
+* **GearQuest Forever**: stat weights for every spec, Forever's new ones too, as scales next to Pawn's. Without Pawn, they score items and upgrades. Its Wowhead Forever guide gear for each spec can be added to your favourites, slot by slot.
 * **Attune**: quest rewards the others miss.
 * **SilverDragon**: rare creatures and what they drop.
 * **Syndicator** (comes with Baganator): what you own in your bags, bank and mail.

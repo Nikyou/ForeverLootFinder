@@ -3,6 +3,7 @@
 * Choose what each addon is used for on the Addons tab: its dungeon drops, quests, vendors, creature drops, crafts, reputation, PvP or event rewards, each on its own.
 * forever-db's drop chances, mostly Classic's, can be turned off.
 * A "World rares" filter under creature drops hides rare creatures out in the world. "Rare spawns" still covers dungeons.
+* Add GearQuest Forever's Wowhead guide gear for your spec to your favourites, choosing a tier for each item (Settings > Favourites).
 
 ##### Fixed
 * The crafted item, vendor, creature drop, other quest, world drop and world event filters, and the chance column, greyed out without Questie or AtlasLoot even when another addon lists them.
