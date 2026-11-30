@@ -207,6 +207,7 @@ L["Weapon skill"] = "Владение оружием"
 L["Weapon DPS"] = "Урон оружия в секунду"
 L["Vendor"] = "Торговец"
 L["Creature"] = "Существо"
+L["Unlearned"] = "Не изучен"
 
 -- UI/Row.lua
 L["Upgrade"] = "Апгрейд"
@@ -262,6 +263,7 @@ L["Scores don't count set bonuses."] = "Оценка не учитывает б�
 L["Not scored yet."] = "Ещё не оценён."
 L["Source unknown: no addon lists where it comes from."] =
   "Источник неизвестен: ни один аддон не знает, откуда этот предмет."
+L["You haven't learned its recipe."] = "Рецепт не изучен."
 
 -- UI/Menu.lua
 L["Remove from favourites"] = "Убрать из избранного"
@@ -431,6 +433,14 @@ L["no world rares"] = "без редких мобов в мире"
 L["BoE crafts"] = "Создаваемые БоЕ"
 L["Only from my professions"] = "Только моих профессий"
 L["no BoE crafts"] = "без создаваемых БоЕ"
+L["Only what I can craft"] = "Только то, что я могу создать"
+L["\"%s\" covers this."] = "Это входит в «%s»."
+L["Log in on this character once to read its recipes."] =
+  "Зайдите этим персонажем, чтобы прочитать его рецепты."
+L["only what I can craft"] = "только то, что я могу создать"
+L["Unlearned BoP recipes I can learn"] = "Неизученные БоП рецепты, доступные мне"
+L["Unlearned BoE recipes I can learn"] = "Неизученные БоЕ рецепты, доступные мне"
+L["Hide other professions' BoE"] = "Скрыть БоЕ других профессий"
 
 -- UI/MainWindow.lua
 L["Item level"] = "Уровень предмета"
@@ -800,6 +810,7 @@ L["Upgrade arrow"] = "Стрелка улучшения"
 L["Favourite star"] = "Звезда избранного"
 L["Quest mark"] = "Знак задания"
 L["Set piece"] = "Часть комплекта"
+L["Recipe not learned"] = "Рецепт не изучен"
 
 -- Options/IconsTab.lua
 L["Icon corners"] = "Углы значков"

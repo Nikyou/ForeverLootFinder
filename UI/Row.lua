@@ -229,6 +229,7 @@ function Row.Badges(row)
     if info.bind == "BOE" then has.boe = true end
     if info.unique then has.unique = true end
     if info.setID or info.setName then has.set = true end
+    if row.unlearned then has.unlearned = true end
     local parts = {}
     for _, badge in ipairs(Labels.BADGES) do
         if has[badge.key] and shown[badge.key] then parts[#parts + 1] = "|c" .. badge.color .. badge.label .. "|r" end
@@ -509,6 +510,7 @@ function Row.ShowTooltip(button)
         own.noItem = true
         ns.Tooltip.Add(GameTooltip, record, own)
     end
+    if row.unlearned then GameTooltip:AddLine(L["You haven't learned its recipe."], 1, 0.5, 0.25) end
     compareLines(GameTooltip, row, optionsOf(button, row))
     GameTooltip:Show()
     if record.id and record.id > 0 and IsShiftKeyDown() and GameTooltip_ShowCompareItem then

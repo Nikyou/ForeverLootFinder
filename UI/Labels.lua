@@ -19,6 +19,7 @@ Labels.BADGES = {
     {key = "owned", label = L["Owned"], color = "ff80ff80"}, {key = "boe", label = L["BoE"], color = "ff00ccff"},
     {key = "unique", label = L["Unique"], color = "ffffffff"}, {key = "set", label = L["Set"], color = "ffffd100"},
     {key = "vendor", label = L["Vendor"], color = "ffc0e080"}, {key = "creature", label = L["Creature"], color = "ffd08060"},
+    {key = "unlearned", label = L["Unlearned"], color = "ffff8040"},
 }
 
 -- the ruRU, koKR and zh fonts have no middle dot. "||" is an escaped "|"

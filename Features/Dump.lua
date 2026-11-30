@@ -349,16 +349,22 @@ function Dump.CraftsText()
     local specNames = {}
     for spell in pairs(specs or {}) do specNames[#specNames + 1] = (Crafts.SpellName(spell) or "?") .. " " .. spell end
     add("specialisations: " .. (specs and (#specNames > 0 and table.concat(specNames, ", ") or "none") or "unknown"))
-    local perProfession = {}
+    local perProfession, noSpell = {}, 0
     local index = ns.GetIndex()
     for _, record in ipairs(index and index.records or {}) do
         for _, source in ipairs(record.sources) do
             if source.kind == "craft" then
                 local key = source.professionName or tostring(source.profession)
                 perProfession[key] = (perProfession[key] or 0) + 1
+                if not source.spell then noSpell = noSpell + 1 end
             end
         end
     end
+    local character = ns.addon.db.global.characters[ns.charKey or ""]
+    local recipes = character and character.recipes
+    local known = 0
+    for _ in pairs(recipes or {}) do known = known + 1 end
+    add(format("learned gear recipes: %s; craft lines with no recipe spell: %d", recipes and known or "not read", noSpell))
     add("")
     add("## crafted items per profession")
     for name, count in pairs(perProfession) do add(format("%s: %d", name, count)) end

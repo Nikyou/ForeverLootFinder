@@ -6,7 +6,7 @@ local Marks = {}
 ns.Marks = Marks
 
 Marks.CORNERS = {"TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT"}
-Marks.DEFAULTS = {TOPLEFT = "upgrade", TOPRIGHT = "star", BOTTOMLEFT = "quest", BOTTOMRIGHT = "chance"}
+Marks.DEFAULTS = {TOPLEFT = "upgrade", TOPRIGHT = "star", BOTTOMLEFT = "quest,unlearned", BOTTOMRIGHT = "chance"}
 
 -- where a drop chance goes, for a set piece no addon gives a source for
 local UNKNOWN_SOURCE = "|cffff8040?|r"
@@ -41,6 +41,15 @@ local function arrow(button)
         region:SetVertexColor(0.2, 1, 0.2)
         region:SetSize(12, 12)
     end
+    return region
+end
+
+-- the recipe scroll, its border trimmed
+local function scroll(button)
+    local region = button:CreateTexture(nil, "OVERLAY", nil, 2)
+    region:SetTexture("Interface\\Icons\\INV_Scroll_03")
+    region:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    region:SetSize(13, 13)
     return region
 end
 
@@ -120,6 +129,11 @@ Marks.LIST = {
             local info = item.row.info
             return (info.setID or info.setName) ~= nil
         end,
+    }, {
+        key = "unlearned",
+        label = L["Recipe not learned"],
+        create = scroll,
+        show = function(_, item) return item.row.unlearned == true end,
     },
 }
 Marks.BY_KEY = {}

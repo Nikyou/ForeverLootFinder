@@ -33,13 +33,14 @@ local defaults = {
             set = true,
             vendor = true,
             creature = true,
+            unlearned = true,
         },
         stars = true,
         -- allItems: every tooltip, not only FLF's windows. auction off by default, Auctionator has its own line
         tooltip = {allItems = false, favourite = true, otherChars = false, auction = false},
         dungeonTab = {hideEmpty = false, byBoss = false},
         -- the card tabs' icons, a corner's marks as "quest,chance": see UI/Marks.lua
-        iconCorners = {TOPLEFT = "upgrade", TOPRIGHT = "star", BOTTOMLEFT = "quest", BOTTOMRIGHT = "chance"},
+        iconCorners = {TOPLEFT = "upgrade", TOPRIGHT = "star", BOTTOMLEFT = "quest,unlearned", BOTTOMRIGHT = "chance"},
         -- textSize 0: the game's size, grown with the icon
         icons = {fadeLoading = true, fadeFiltered = true, levelRed = true, qualityBorder = true, size = 32, textSize = 0},
         favourites = {defaultTier = "MUST"},
@@ -101,8 +102,8 @@ local defaults = {
         fdjHint = false,
     },
     global = {
-        -- ["Name-Realm"] = {name, realm, class, classID, race, raceID, level, faction, professions, specs, pvpRank,
-        -- standings}
+        -- ["Name-Realm"] = {name, realm, class, classID, race, raceID, level, faction, professions, specs, recipes,
+        -- pvpRank, standings}. recipes: [spell] = profession, the learned gear recipes
         characters = {},
         favourites = {}, -- ["Name-Realm"] = {[itemID] = "BIS" or "BIS,c3"}: its tiers, in tier order
         -- ["Name-Realm"] = {{key = "c3", label = name, color = {r, g, b}}}, a character's own tiers
@@ -116,7 +117,7 @@ local defaults = {
 ns.DEFAULTS = defaults
 
 -- MIGRATIONS[scope][n] upgrades from version n - 1
-local SCHEMA = {profile = 3, char = 1, global = 1}
+local SCHEMA = {profile = 4, char = 1, global = 1}
 local MIGRATIONS = {
     profile = {
         [1] = function() end,
@@ -134,6 +135,15 @@ local MIGRATIONS = {
                 ns.Marks.Save(profile, corners)
             end
             profile.cardChance = nil
+        end,
+        -- a new mark: corners set up before it get it after the quest mark
+        [4] = function(profile)
+            local corners = ns.Marks.Corners(profile)
+            for _, corner in ipairs(ns.Marks.CORNERS) do
+                for _, key in ipairs(corners[corner]) do if key == "unlearned" then return end end
+            end
+            table.insert(corners.BOTTOMLEFT, "unlearned")
+            ns.Marks.Save(profile, corners)
         end,
     },
     char = {[1] = function() end},
@@ -436,7 +446,10 @@ local HANDLERS = {
     end,
     AUCTION_HOUSE_CLOSED = function() ns.Auctionator.Invalidate() end,
     -- fires on every weapon skill-up too
-    SKILL_LINES_CHANGED = function() if updateCharacter() then ns.FireChange("professions") end end,
+    SKILL_LINES_CHANGED = function()
+        if updateCharacter() then ns.FireChange("professions") end
+        ns.RefreshRecipes()
+    end,
     UPDATE_FACTION = function() if select(2, updateCharacter()) then ns.FireChange("standing") end end,
     PLAYER_PVP_RANK_CHANGED = function() if select(2, updateCharacter()) then ns.FireChange("standing") end end,
     -- an index still missing an addon's items would prune them
@@ -449,6 +462,7 @@ local function onTradeSkill() ns.Crafts.OnTradeSkill() end
 for _, event in ipairs({"TRADE_SKILL_SHOW", "TRADE_SKILL_LIST_UPDATE", "TRADE_SKILL_UPDATE"}) do HANDLERS[event] = onTradeSkill end
 -- a specialisation is a spell. the second is the newer client's name
 for _, event in ipairs({"LEARNED_SPELL_IN_TAB", "LEARNED_SPELL_IN_SKILL_LINE"}) do HANDLERS[event] = HANDLERS.SKILL_LINES_CHANGED end
+HANDLERS.NEW_RECIPE_LEARNED = function() ns.RefreshRecipes() end
 
 local function onEvent(_, event, ...)
     local handler = HANDLERS[event]

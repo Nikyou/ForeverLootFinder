@@ -195,6 +195,7 @@ if not L then return end
 -- L["Weapon DPS"] = true -- Translation missing
 -- L["Vendor"] = true -- Translation missing
 -- L["Creature"] = true -- Translation missing
+-- L["Unlearned"] = true -- Translation missing
 
 -- UI/Row.lua
 -- L["Upgrade"] = true -- Translation missing
@@ -246,6 +247,7 @@ if not L then return end
 -- L["Scores don't count set bonuses."] = true -- Translation missing
 -- L["Not scored yet."] = true -- Translation missing
 -- L["Source unknown: no addon lists where it comes from."] = true -- Translation missing
+-- L["You haven't learned its recipe."] = true -- Translation missing
 
 -- UI/Menu.lua
 -- L["Remove from favourites"] = true -- Translation missing
@@ -407,6 +409,13 @@ if not L then return end
 -- L["BoE crafts"] = true -- Translation missing
 -- L["Only from my professions"] = true -- Translation missing
 -- L["no BoE crafts"] = true -- Translation missing
+-- L["Only what I can craft"] = true -- Translation missing
+-- L["\"%s\" covers this."] = true -- Translation missing
+-- L["Log in on this character once to read its recipes."] = true -- Translation missing
+-- L["only what I can craft"] = true -- Translation missing
+-- L["Unlearned BoP recipes I can learn"] = true -- Translation missing
+-- L["Unlearned BoE recipes I can learn"] = true -- Translation missing
+-- L["Hide other professions' BoE"] = true -- Translation missing
 
 -- UI/MainWindow.lua
 -- L["Item level"] = true -- Translation missing
@@ -727,6 +736,7 @@ if not L then return end
 -- L["Favourite star"] = true -- Translation missing
 -- L["Quest mark"] = true -- Translation missing
 -- L["Set piece"] = true -- Translation missing
+-- L["Recipe not learned"] = true -- Translation missing
 
 -- Options/IconsTab.lua
 -- L["Icon corners"] = true -- Translation missing

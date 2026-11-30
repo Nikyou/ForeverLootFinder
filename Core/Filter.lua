@@ -41,6 +41,10 @@ function Filter.Defaults()
         craftBoE = true, -- BoE (and unbound) crafts, any profession's
         craftOwnBoE = false, -- those only from this character's professions
         craftOwnBoESkill = true, -- and up to its skill and specialisation
+        craftKnown = false, -- only recipes the character has learned, and other professions' BoE
+        craftUnlearnedBoP = false, -- and its professions' BoP recipes it can learn now
+        craftUnlearnedBoE = false, -- and BoE ones
+        craftKnownOtherBoE = false, -- not other professions' BoE
         ownSkill = true, -- "Requires Engineering" only when the character has it
         ownSkillRank = true, -- and "Requires Engineering (225)" only at 225
         pvpOwnRank = false, -- PvP rewards only up to the character's rank
@@ -177,6 +181,8 @@ function Filter.Context(state, character, opts)
         completed = opts.completed,
         professions = character.professions,
         specs = character.specs,
+        recipes = character.recipes,
+        recipeLevel = opts.recipeLevel,
         pvpRank = character.pvpRank,
         standings = character.standings,
     }) do ctx[key] = value end
@@ -244,6 +250,38 @@ function Filter.CanCraft(ctx, source, withSkill)
     if not withSkill then return true end
     if not Filter.SkillEnough(rank, source.skill) then return false end
     return not (source.spec and ctx.specs and not ctx.specs[source.spec])
+end
+
+-- a recipe of its profession it hasn't learned: its skill, specialisation and the recipe item's level
+function Filter.CanLearn(ctx, source)
+    if not Filter.CanCraft(ctx, source, true) then return false end
+    local level = source.recipe and ctx.recipeLevel and ctx.recipeLevel(source.recipe)
+    return not (level and ctx.level and level > ctx.level)
+end
+
+-- a craft line of one of the character's professions whose recipe it hasn't learned
+function Filter.Unlearned(source, ctx)
+    return source.kind == "craft" and ctx.recipes ~= nil and ctx.professions ~= nil and source.spell ~= nil
+             and ctx.professions[source.profession] ~= nil and not ctx.recipes[source.spell]
+end
+
+-- whether the craft switches hide a craft line when its item is BoP, and when it's BoE or unbound. "Only what I
+-- can craft" needs the character's learned recipes and replaces the other switches
+function Filter.CraftHidden(source, state, ctx)
+    local professions = ctx.professions
+    if state.craftKnown and ctx.recipes and professions then
+        if not professions[source.profession] then return true, state.craftKnownOtherBoE == true end
+        if source.spell and ctx.recipes[source.spell] then return false, false end
+        if not (state.craftUnlearnedBoP or state.craftUnlearnedBoE) then return true, true end
+        local learnable = source.spell ~= nil and Filter.CanLearn(ctx, source)
+        return not (learnable and state.craftUnlearnedBoP), not (learnable and state.craftUnlearnedBoE)
+    end
+    local bop = professions ~= nil and state.craftOwnBoP ~= false
+                  and not Filter.CanCraft(ctx, source, state.craftOwnSkill ~= false)
+    local boe = state.craftBoE == false
+                  or (professions ~= nil and state.craftOwnBoE == true
+                    and not Filter.CanCraft(ctx, source, state.craftOwnBoESkill ~= false))
+    return bop, boe
 end
 
 -- standings: the character's, see readStandings. a faction it has never met is below any standing
@@ -340,17 +378,15 @@ function Filter.Sources(record, state, ctx, info)
             ok = false
         end
         if ok and source.kind == "craft" and info then
-            local bopHidden = state.craftOwnBoP ~= false and ctx.professions
-                                and not Filter.CanCraft(ctx, source, state.craftOwnSkill ~= false)
-            local boeHidden = state.craftBoE == false
-                                or (state.craftOwnBoE and ctx.professions
-                                  and not Filter.CanCraft(ctx, source, state.craftOwnBoESkill ~= false))
-            if not info.loaded then
-                if bopHidden or boeHidden then unknown = true end
-            elseif info.bind == "BOP" then
+            local bopHidden, boeHidden = Filter.CraftHidden(source, state, ctx)
+            if bopHidden == boeHidden then
                 if bopHidden then ok = false end
-            elseif boeHidden then
-                ok = false
+            elseif not info.loaded then
+                unknown = true
+            elseif info.bind == "BOP" then
+                ok = not bopHidden
+            else
+                ok = not boeHidden
             end
         end
         if ok then

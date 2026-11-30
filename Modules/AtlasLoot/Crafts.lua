@@ -147,6 +147,33 @@ function Crafts.LearnedSpecs()
     return learned
 end
 
+-- the logged-in character's learned gear recipes: [spell] = profession. the client's no never drops one, only an open
+-- profession window gives the exact list (see the scans)
+function Crafts.ReadKnown(index, known, professions)
+    local book = rawget(_G, "C_SpellBook")
+    if not (book and book.IsSpellKnown and professions) then return known, false end
+    known = known or {}
+    local changed = false
+    for spell, profession in pairs(known) do if not professions[profession] then known[spell], changed = nil, true end end
+    for _, record in ipairs(index.records) do
+        for _, source in ipairs(record.sources) do
+            local spell = source.kind == "craft" and source.spell
+            if spell and not known[spell] and professions[source.profession] then
+                local ok, has = pcall(book.IsSpellKnown, spell)
+                if ok and not isSecret(has) and has then known[spell], changed = source.profession, true end
+            end
+        end
+    end
+    return known, changed
+end
+
+local function knownStore()
+    local data = ns.charKey and ns.addon.db.global.characters[ns.charKey]
+    if not data then return nil end
+    data.recipes = data.recipes or {}
+    return data.recipes
+end
+
 -- header rows have a string. Mining and Fishing list items, not spells
 local function collect(data, storage, found, checkpoint)
     local Profession, Recipe = data.Profession, data.Recipe
@@ -238,7 +265,8 @@ end
 
 Crafts.ProfessionByName = professionByName
 
-local function scanModern(list)
+-- learned: [recipe] = profession, or false for one the window says isn't learned
+local function scanModern(list, learned)
     local ui = C_TradeSkillUI
     if not (ui and ui.GetAllRecipeIDs and ui.GetBaseProfessionInfo) then return nil end
     local base = Util.SafeCall(ui.GetBaseProfessionInfo)
@@ -256,14 +284,22 @@ local function scanModern(list)
         if not itemID and ui.GetRecipeItemLink then
             itemID = Util.ItemIDFromLink(Util.SafeCall(ui.GetRecipeItemLink, recipeID))
         end
-        if type(itemID) == "number" and equippable(itemID) then list[profession][itemID] = recipeID end
+        if type(itemID) == "number" and equippable(itemID) then
+            list[profession][itemID] = recipeID
+            local info = ui.GetRecipeInfo and Util.SafeCall(ui.GetRecipeInfo, recipeID)
+            if type(info) == "table" and type(info.learned) == "boolean" then
+                learned[recipeID] = info.learned and profession or false
+            end
+        end
     end
     return true
 end
 
-local function scanClassic(list)
+-- the old window lists learned recipes only, and only under open headers
+local function scanClassic(list, learned)
     local getLine, getCount = rawget(_G, "GetTradeSkillLine"), rawget(_G, "GetNumTradeSkills")
     local getInfo, getLink = rawget(_G, "GetTradeSkillInfo"), rawget(_G, "GetTradeSkillItemLink")
+    local getRecipe = rawget(_G, "GetTradeSkillRecipeLink")
     if type(getLine) ~= "function" or type(getCount) ~= "function" or type(getLink) ~= "function" then return nil end
     local profession = professionByName(Util.SafeCall(getLine))
     if not profession then return nil end
@@ -274,7 +310,12 @@ local function scanClassic(list)
         local _, kind = Util.SafeCall(getInfo, i)
         if kind ~= "header" then
             local itemID = Util.ItemIDFromLink(Util.SafeCall(getLink, i))
-            if itemID and equippable(itemID) then list[profession][itemID] = true end
+            if itemID and equippable(itemID) then
+                list[profession][itemID] = true
+                local link = Util.SafeCall(getRecipe, i)
+                local spell = type(link) == "string" and not isSecret(link) and tonumber(link:match("enchant:(%d+)"))
+                if spell then learned[spell] = profession end
+            end
         end
     end
     return true
@@ -293,10 +334,18 @@ function Crafts.OnTradeSkill()
     C_Timer.After(1, function()
         tradePending = false
         ns.Guard(function()
-            local store = tradeStore()
+            local store, learned = tradeStore(), {}
             local before = countStored(store)
-            if not scanModern(store) then scanClassic(store) end
+            if not scanModern(store, learned) then scanClassic(store, learned) end
             if countStored(store) ~= before then ns.RebuildIndex() end
+            local known, changed = knownStore(), false
+            for spell, profession in pairs(known and learned or {}) do
+                if (known[spell] or false) ~= profession then known[spell], changed = profession or nil, true end
+            end
+            if changed then
+                ns.InvalidateCharacters()
+                ns.FireChange("professions")
+            end
         end)
     end)
 end

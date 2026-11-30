@@ -136,6 +136,21 @@ local function switchesOff()
     return use
 end
 
+-- the logged-in character's learned recipes, read against the crafts the index has
+local function readRecipes(built)
+    local data = ns.charKey and ns.addon.db.global.characters[ns.charKey]
+    if not (built and data) then return end
+    local known, changed = ns.Crafts.ReadKnown(built, data.recipes, data.professions)
+    if known and (changed or data.recipes == nil) then
+        data.recipes = known
+        ns.InvalidateCharacters()
+        ns.FireChange("professions")
+    end
+end
+
+-- a recipe just learned may not count as known straight away
+function ns.RefreshRecipes() C_Timer.After(1, function() if index then ns.Guard(readRecipes, index) end end) end
+
 local function build()
     local data = ns.SourceData()
     local started = Util.Clock()
@@ -156,6 +171,7 @@ local function build()
     stats.rankLines, stats.switchedOff, stats.neverImplemented = index.rankLines, index.switchedOff, index.neverImplemented
     stats.lastMs = Util.Clock() - started
     stats.builds, stats.ms = stats.builds + 1, stats.ms + stats.lastMs
+    readRecipes(index)
     return index
 end
 
@@ -245,7 +261,7 @@ function ns.Character(charKey)
     local character = {key = charKey, class = data.class, race = data.race, level = data.level or 1, faction = data.faction}
     character.raceBit = ns.Questie.RaceBit(data.raceID)
     character.factionRaces = data.faction and ns.Questie.FactionRaces(data.faction)
-    character.professions, character.specs = data.professions, data.specs
+    character.professions, character.specs, character.recipes = data.professions, data.specs, data.recipes
     character.pvpRank, character.standings = data.pvpRank, data.standings
     -- alts saved before classID was kept
     local classID = data.classID
@@ -335,6 +351,13 @@ function ns.ActiveScale()
     return scale
 end
 
+-- a recipe item's required level, once the client has it
+local function recipeLevel(item)
+    local level = select(5, Util.SafeCall(C_Item.GetItemInfo, item))
+    if level == nil and C_Item.RequestLoadItemDataByID then Util.SafeCall(C_Item.RequestLoadItemDataByID, item) end
+    return type(level) == "number" and not Util.IsSecret(level) and level or nil
+end
+
 -- a new one per list pass
 function ns.FilterContext(charKey)
     local profile = ns.addon.db.profile
@@ -351,6 +374,7 @@ function ns.FilterContext(charKey)
         dungeonByKey = idx and idx.dungeonByKey or {},
         -- only the logged-in character's quest log is known
         completed = character.key == ns.charKey and ns.Questie.IsCompleted or nil,
+        recipeLevel = recipeLevel,
         pawnUpgrade = compare and function(record, info)
             if not info.loaded then return nil end
             -- asking queues it, the row stays greyed till then

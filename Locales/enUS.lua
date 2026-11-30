@@ -195,6 +195,7 @@ L["Weapon skill"] = true
 L["Weapon DPS"] = true
 L["Vendor"] = true
 L["Creature"] = true
+L["Unlearned"] = true
 
 -- UI/Row.lua
 L["Upgrade"] = true
@@ -246,6 +247,7 @@ L["Scores count base stats only; the bonus is random."] = true
 L["Scores don't count set bonuses."] = true
 L["Not scored yet."] = true
 L["Source unknown: no addon lists where it comes from."] = true
+L["You haven't learned its recipe."] = true
 
 -- UI/Menu.lua
 L["Remove from favourites"] = true
@@ -407,6 +409,13 @@ L["no world rares"] = true
 L["BoE crafts"] = true
 L["Only from my professions"] = true
 L["no BoE crafts"] = true
+L["Only what I can craft"] = true
+L["\"%s\" covers this."] = true
+L["Log in on this character once to read its recipes."] = true
+L["only what I can craft"] = true
+L["Unlearned BoP recipes I can learn"] = true
+L["Unlearned BoE recipes I can learn"] = true
+L["Hide other professions' BoE"] = true
 
 -- UI/MainWindow.lua
 L["Item level"] = true
@@ -730,6 +739,7 @@ L["Upgrade arrow"] = true
 L["Favourite star"] = true
 L["Quest mark"] = true
 L["Set piece"] = true
+L["Recipe not learned"] = true
 
 -- Options/IconsTab.lua
 L["Icon corners"] = true

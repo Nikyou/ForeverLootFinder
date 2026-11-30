@@ -30,6 +30,7 @@ local LABELS = {
     zoneQuest = L["Other quests"],
     npcDrop = L["Creature drops (outside dungeons)"],
     craft = L["Crafted items"],
+    craftKnown = L["Only what I can craft"],
     craftOwnBoP = L["BoP only from my professions"],
     craftBoE = L["BoE crafts"],
     craftOwnBoE = L["Only from my professions"],
@@ -40,6 +41,11 @@ local LABELS = {
     priceMaxOn = L["Max auction price (gold)"],
 }
 
+-- while "Only what I can craft" is on it decides, the older craft switches wait
+local function craftCovered(f, env)
+    if f.craftKnown and env.recipes then return {reason = format(L["\"%s\" covers this."], LABELS.craftKnown)} end
+end
+
 local function dropsOn(f) return f.sources.dungeon ~= false or (ns.Index.RAIDS_OPEN and f.sources.raid ~= false) end
 
 local function dropPart(field, label, summary)
@@ -49,6 +55,7 @@ local function dropPart(field, label, summary)
         default = false,
         label = label,
         indent = 20,
+        parents = {"dungeon", "raid"},
         usable = function(_, env)
             if not (env.given.dungeon or env.given.raid) then return false, env.why.dungeon end
             -- shared and unconfirmed loot are DungeonJournal's
@@ -121,6 +128,7 @@ local CHECKS = {
         default = true,
         label = L["World rares"],
         indent = 20,
+        parents = {"npcDrop"},
         usable = function(f, env)
             if not env.given.npcDrop then return false, env.why.npcDrop end
             return f.sources.npcDrop ~= false, parentReason(LABELS.npcDrop)
@@ -132,6 +140,7 @@ local CHECKS = {
         default = true,
         label = L["Hide done quests"],
         indent = 20,
+        parents = {"quest", "zoneQuest"},
         usable = function(f, env)
             return (env.given.quest and f.sources.quest ~= false) or (env.given.zoneQuest and f.sources.zoneQuest ~= false),
                    parentReason(LABELS.quest, LABELS.zoneQuest)
@@ -153,14 +162,52 @@ local CHECKS = {
         end,
         summary = {[false] = L["no crafted"]},
     },
+    -- the character's learned recipes, read at login: an alt has none until it logs in once
+    craftKnown = {
+        field = "craftKnown",
+        default = false,
+        label = LABELS.craftKnown,
+        indent = 20,
+        parents = {"craft"},
+        usable = function(f, env)
+            if not env.crafts then return false, env.why.craft end
+            if f.sources.craft == false then return false, parentReason(LABELS.craft) end
+            return env.recipes, {reason = L["Log in on this character once to read its recipes."]}
+        end,
+        summary = {[true] = L["only what I can craft"]},
+    },
+    craftUnlearnedBoP = {
+        field = "craftUnlearnedBoP",
+        default = false,
+        label = L["Unlearned BoP recipes I can learn"],
+        indent = 40,
+        parents = {"craftKnown"},
+    },
+    craftUnlearnedBoE = {
+        field = "craftUnlearnedBoE",
+        default = false,
+        label = L["Unlearned BoE recipes I can learn"],
+        indent = 40,
+        parents = {"craftKnown"},
+    },
+    craftKnownOtherBoE = {
+        field = "craftKnownOtherBoE",
+        default = false,
+        label = L["Hide other professions' BoE"],
+        indent = 40,
+        parents = {"craftKnown"},
+    },
     craftOwnBoP = {
         field = "craftOwnBoP",
         default = true,
         label = LABELS.craftOwnBoP,
         indent = 20,
+        parents = {"craft"},
         usable = function(f, env)
             if not env.crafts then return false, env.why.craft end
-            return f.sources.craft ~= false, parentReason(LABELS.craft)
+            if f.sources.craft == false then return false, parentReason(LABELS.craft) end
+            local covered = craftCovered(f, env)
+            return not covered, covered
         end,
     },
     craftOwnSkill = {
@@ -168,9 +215,12 @@ local CHECKS = {
         default = true,
         label = L["Only up to my skill"],
         indent = 40,
+        parents = {"craftOwnBoP"},
         usable = function(f, env)
             if not env.crafts then return false, env.why.craft end
             if f.sources.craft == false then return false, parentReason(LABELS.craft) end
+            local covered = craftCovered(f, env)
+            if covered then return false, covered end
             return f.craftOwnBoP ~= false, parentReason(LABELS.craftOwnBoP)
         end,
     },
@@ -180,9 +230,12 @@ local CHECKS = {
         default = true,
         label = LABELS.craftBoE,
         indent = 20,
+        parents = {"craft"},
         usable = function(f, env)
             if not env.crafts then return false, env.why.craft end
-            return f.sources.craft ~= false, parentReason(LABELS.craft)
+            if f.sources.craft == false then return false, parentReason(LABELS.craft) end
+            local covered = craftCovered(f, env)
+            return not covered, covered
         end,
         summary = {[false] = L["no BoE crafts"]},
     },
@@ -191,9 +244,12 @@ local CHECKS = {
         default = false,
         label = LABELS.craftOwnBoE,
         indent = 40,
+        parents = {"craftBoE"},
         usable = function(f, env)
             if not env.crafts then return false, env.why.craft end
             if f.sources.craft == false then return false, parentReason(LABELS.craft) end
+            local covered = craftCovered(f, env)
+            if covered then return false, covered end
             return f.craftBoE ~= false, parentReason(LABELS.craftBoE)
         end,
     },
@@ -202,9 +258,12 @@ local CHECKS = {
         default = true,
         label = L["Only up to my skill"],
         indent = 60,
+        parents = {"craftOwnBoE"},
         usable = function(f, env)
             if not env.crafts then return false, env.why.craft end
             if f.sources.craft == false then return false, parentReason(LABELS.craft) end
+            local covered = craftCovered(f, env)
+            if covered then return false, covered end
             if f.craftBoE == false then return false, parentReason(LABELS.craftBoE) end
             return f.craftOwnBoE == true, parentReason(LABELS.craftOwnBoE)
         end,
@@ -222,6 +281,7 @@ local CHECKS = {
         default = false,
         label = L["Only standings I have"],
         indent = 20,
+        parents = {"reputation"},
         usable = function(f) return f.sources.reputation ~= false, parentReason(LABELS.reputation) end,
         summary = {[true] = L["my standings"]},
     },
@@ -231,6 +291,7 @@ local CHECKS = {
         default = false,
         label = L["Only ranks I have"],
         indent = 20,
+        parents = {"pvp"},
         usable = function(f) return f.sources.pvp ~= false, parentReason(LABELS.pvp) end,
         summary = {[true] = L["my PvP rank"]},
     },
@@ -239,6 +300,7 @@ local CHECKS = {
         default = false,
         label = L["Only standings I have"],
         indent = 20,
+        parents = {"pvp"},
         usable = function(f) return f.sources.pvp ~= false, parentReason(LABELS.pvp) end,
         summary = {[true] = L["my battleground standings"]},
     },
@@ -274,6 +336,7 @@ local CHECKS = {
         default = true,
         label = L["Keep drops with unknown chance"],
         indent = 20,
+        parents = {"chanceOn"},
         usable = function(f, env)
             if not env.hasChance then return false, env.chanceWhy end
             return f.chance ~= nil and f.chance.on == true, parentReason(LABELS.chanceOn)
@@ -310,6 +373,7 @@ local CHECKS = {
         default = true,
         label = L["Hide items above my skill"],
         indent = 20,
+        parents = {"ownSkill"},
         usable = function(f) return f.ownSkill ~= false, parentReason(LABELS.ownSkill) end,
     },
     hideCosmetic = {
@@ -333,10 +397,10 @@ local CHECKS = {
 }
 FilterBar.CHECK_ORDER = {
     "special", "dungeon", "raid", "rare", "trash", "shared", "probable", "quest", "zoneQuest", "hideCompleted", "vendor",
-    "npcDrop", "worldRare", "craft", "craftOwnBoP", "craftOwnSkill", "craftBoE", "craftOwnBoE", "craftOwnBoESkill", "reputation",
-    "repOwnStanding", "pvp", "pvpOwnRank", "pvpOwnStanding", "event", "world", "faction", "chanceOn", "chanceUnknown",
-    "priceOnly", "priceMaxOn", "dungeonLevelOn", "levelOn", "speedOn", "setsOnly", "ownSkill", "ownSkillRank", "hideCosmetic",
-    "upgradesOnly", "hideOwned",
+    "npcDrop", "worldRare", "craft", "craftKnown", "craftUnlearnedBoP", "craftUnlearnedBoE", "craftKnownOtherBoE", "craftOwnBoP",
+    "craftOwnSkill", "craftBoE", "craftOwnBoE", "craftOwnBoESkill", "reputation", "repOwnStanding", "pvp", "pvpOwnRank",
+    "pvpOwnStanding", "event", "world", "faction", "chanceOn", "chanceUnknown", "priceOnly", "priceMaxOn", "dungeonLevelOn",
+    "levelOn", "speedOn", "setsOnly", "ownSkill", "ownSkillRank", "hideCosmetic", "upgradesOnly", "hideOwned",
 }
 FilterBar.CHECKS = CHECKS
 
@@ -612,11 +676,15 @@ function FilterBar.Create(parent, width)
     for _, key in ipairs({"dungeon", "raid", "rare", "trash", "shared", "probable", "quest", "zoneQuest", "hideCompleted"}) do
         check(key)
     end
-    col.help(L["Not if you still have the item."], 48)
+    controls.doneHelp = col.help(L["Not if you still have the item."], 48)
     check("vendor")
     check("npcDrop")
     check("worldRare")
     check("craft")
+    check("craftKnown")
+    check("craftUnlearnedBoP")
+    check("craftUnlearnedBoE")
+    check("craftKnownOtherBoE")
     check("craftOwnBoP")
     check("craftOwnSkill")
     check("craftBoE")
@@ -778,19 +846,47 @@ function FilterBar.Refresh(ctx)
     -- the tab's own sources count as on: their sub-switches still work there
     local shown = ns.MainWindow.Filters()
     local env = environment(shown)
+    env.recipes = ctx.recipes ~= nil
     local own = {}
     for _, kind in ipairs(ns.Cards.OWN[ns.MainWindow.ActiveTab()] or {}) do own[kind] = true end
-    for key, box in pairs(controls.checks) do
-        local spec = CHECKS[key]
-        box:SetChecked(FilterBar.CheckValue(f, spec))
-        if spec.group == "sources" and own[spec.field] then
-            setUsable(box, false, {reason = L["Always shown in this tab."]})
-        elseif spec.usable then
-            setUsable(box, spec.usable(shown, env))
-        else
-            setUsable(box, true)
+    -- a sub-box goes while its parents are unticked. a greyed parent keeps it, greyed too, to say why
+    local on, works, whyOf, moved = {}, {}, {}, false
+    for _, key in ipairs(FilterBar.CHECK_ORDER) do
+        local box, spec = controls.checks[key], CHECKS[key]
+        if box then
+            local usable, why = true, nil
+            if spec.group == "sources" and own[spec.field] then
+                usable, why = false, {reason = L["Always shown in this tab."]}
+                works[key] = true
+            elseif spec.usable then
+                usable, why = spec.usable(shown, env)
+            end
+            -- a parent that can't be used takes its sub-boxes with it
+            local parentWhy
+            for _, parent in ipairs(spec.parents or {}) do
+                if works[parent] then
+                    parentWhy = nil
+                    break
+                elseif works[parent] == false then
+                    parentWhy = parentWhy or whyOf[parent]
+                end
+            end
+            if usable and parentWhy then usable, why = false, parentWhy end
+            if works[key] == nil then works[key] = usable and true or false end
+            whyOf[key] = why
+            box:SetChecked(FilterBar.CheckValue(f, spec))
+            setUsable(box, usable, why)
+            local hide = spec.parents ~= nil
+            for _, parent in ipairs(spec.parents or {}) do if on[parent] then hide = false end end
+            on[key] = not hide and (not usable or FilterBar.CheckValue(shown, spec))
+            if box:IsShown() == hide then
+                box:SetShown(not hide)
+                moved = true
+            end
         end
     end
+    local doneShown = controls.checks.hideCompleted:IsShown()
+    if controls.doneHelp:IsShown() ~= doneShown then controls.doneHelp:SetShown(doneShown) end
     for key, box in pairs(controls.armor) do box:SetChecked(ctx.armor[key] == true) end
     for key, box in pairs(controls.weapons) do box:SetChecked(ctx.weapons[key] == true) end
     controls.statMode:SetValue(f.statMode)
@@ -827,7 +923,7 @@ function FilterBar.Refresh(ctx)
     local levelText = FilterBar.LevelText(f, ctx)
     local ownedText = ns.Owned.HasSyndicator() and L["Equipped, bags, bank and mail (Syndicator)."]
                         or L["Equipped, bags, and bank once opened."]
-    if controls.levelText:GetText() ~= levelText or controls.ownedHelp:GetText() ~= ownedText then
+    if moved or controls.levelText:GetText() ~= levelText or controls.ownedHelp:GetText() ~= ownedText then
         controls.levelText:SetText(levelText)
         controls.ownedHelp:SetText(ownedText)
         controls.panel.Relayout()

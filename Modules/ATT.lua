@@ -190,6 +190,8 @@ function ATT.Read(root, opt)
         elseif ctx.category == "craft" then
             if not ctx.profession then return end
             entry.kind, entry.profession, entry.spec = "craft", ctx.profession, ctx.spec
+            -- s()'s first number is an appearance, only this field is the recipe
+            entry.spell = tonumber(raw(node, "spellID"))
         elseif ctx.category == "pvp" then
             entry.kind, entry.section = "pvp", ctx.header
         elseif ctx.category == "event" then
