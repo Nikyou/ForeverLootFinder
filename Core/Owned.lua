@@ -172,6 +172,16 @@ function Owned.Where(id)
     return fromSyndicator[id] or scanned(id)
 end
 
+-- the colour of an item the logged-in character wears, else carries, nil when its switch is off
+function Owned.Tint(id)
+    local where = id and id > 0 and Owned.Where(id)
+    if not where then return nil end
+    local tint = ns.addon.db.profile.ownedTint
+    local color = (where == "equipped" and tint.equipped and tint.equippedColor) or (tint.owned and tint.ownedColor)
+    if not color then return nil end
+    return color.r, color.g, color.b
+end
+
 -- shared until the next scan, don't change it
 function Owned.Set()
     if ownedSet then return ownedSet end

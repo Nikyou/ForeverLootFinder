@@ -804,6 +804,11 @@ L["Honor & Ranks"] = "Честь и звания"
 
 -- Options/DisplayTab.lua
 L["Display"] = "Отображение"
+L["Items you have"] = "Ваши предметы"
+L["Tint what I'm wearing"] = "Подсвечивать надетое"
+L["Tint what I own"] = "Подсвечивать имеющееся"
+L["On every tab. Owned: bags, bank and, with Syndicator, mail."] =
+  "На всех вкладках. Имеющееся: сумки, банк и, с Syndicator, почта."
 
 -- UI/Marks.lua
 L["Upgrade arrow"] = "Стрелка улучшения"

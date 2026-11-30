@@ -164,6 +164,9 @@ local function setup(button)
     button:SetHeight(Row.HEIGHT)
     button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     W.StyleRow(button)
+    button.tint = button:CreateTexture(nil, "BACKGROUND", nil, 1)
+    button.tint:SetAllPoints()
+    button.tint:Hide()
     button.star = button:CreateTexture(nil, "ARTWORK")
     button.star:SetSize(16, 16)
     button.star:SetPoint("LEFT", 4, 0)
@@ -296,6 +299,11 @@ function Row.Bind(button, data, opts)
     button.data = data
     button.opts = opts
     local isHeader = data.header ~= nil
+    -- only the logged-in character's things are known, not an alt's on the Favourites tab
+    local r, g, b
+    if not isHeader and (opts.charKey == nil or opts.charKey == ns.charKey) then r, g, b = ns.Owned.Tint(data.record.id) end
+    if r then button.tint:SetColorTexture(r, g, b, 0.2) end
+    button.tint:SetShown(r ~= nil)
     button.headerText:SetShown(isHeader)
     button.star:SetShown(not isHeader)
     button.icon:SetShown(not isHeader)

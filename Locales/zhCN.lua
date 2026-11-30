@@ -730,6 +730,10 @@ if not L then return end
 
 -- Options/DisplayTab.lua
 -- L["Display"] = true -- Translation missing
+-- L["Items you have"] = true -- Translation missing
+-- L["Tint what I'm wearing"] = true -- Translation missing
+-- L["Tint what I own"] = true -- Translation missing
+-- L["On every tab. Owned: bags, bank and, with Syndicator, mail."] = true -- Translation missing
 
 -- UI/Marks.lua
 -- L["Upgrade arrow"] = true -- Translation missing

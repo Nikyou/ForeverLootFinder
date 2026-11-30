@@ -15,6 +15,50 @@ local function setUsable(box, usable, why)
     box.Text:SetTextColor(unpack(usable and ns.Style.TEXT or ns.Style.MUTED))
 end
 
+local function hasPicker()
+    local picker = rawget(_G, "ColorPickerFrame")
+    return picker ~= nil and picker.SetupColorPickerAndShow ~= nil
+end
+
+local function pickColour(field)
+    local picker = rawget(_G, "ColorPickerFrame")
+    local color = profile().ownedTint[field]
+    local old = {color.r, color.g, color.b}
+    local function set(r, g, b)
+        color.r, color.g, color.b = r, g, b
+        controls.swatches[field].color:SetColorTexture(r, g, b)
+        changed()
+    end
+    -- a drag changes it many times a second, the windows redraw once it rests
+    local apply = W.Debounce(0.1, set)
+    picker:SetupColorPickerAndShow({
+        r = old[1],
+        g = old[2],
+        b = old[3],
+        swatchFunc = function() apply(picker:GetColorRGB()) end,
+        cancelFunc = function() set(old[1], old[2], old[3]) end,
+    })
+end
+
+-- a box, and the colour it tints with at the right
+local function tintRow(col, key, label)
+    local box = col.check(label, function(value)
+        profile().ownedTint[key] = value
+        changed()
+    end)
+    box.Text:SetWidth(Options.COLUMN - 70)
+    local swatch = CreateFrame("Button", nil, box)
+    swatch:SetSize(24, 14)
+    swatch:SetPoint("LEFT", box, "LEFT", Options.COLUMN - 30, 0)
+    swatch.color = swatch:CreateTexture(nil, "ARTWORK")
+    swatch.color:SetAllPoints()
+    swatch:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    swatch:SetScript("OnClick", function() pickColour(key .. "Color") end)
+    W.AddTooltip(swatch, function(tooltip) tooltip:AddLine(L["Colour"]) end)
+    controls.tints[key] = box
+    controls.swatches[key .. "Color"] = swatch
+end
+
 local function create(parent)
     local left = W.Column(parent, 0, Options.COLUMN)
     left.title(L["List"])
@@ -40,6 +84,12 @@ local function create(parent)
         profile().craftTab.learnedFirst = value
         changed()
     end)
+
+    left.title(L["Items you have"])
+    controls.tints, controls.swatches = {}, {}
+    tintRow(left, "equipped", L["Tint what I'm wearing"])
+    tintRow(left, "owned", L["Tint what I own"])
+    left.help(L["On every tab. Owned: bags, bank and, with Syndicator, mail."])
 
     -- same as right-clicking the list header
     left.title(L["Columns"])
@@ -108,6 +158,13 @@ local function refresh()
     controls.random:SetChecked(p.randomPass)
     controls.hideEmpty:SetChecked(p.dungeonTab.hideEmpty)
     controls.learnedFirst:SetChecked(p.craftTab.learnedFirst ~= false)
+    for key, box in pairs(controls.tints) do
+        box:SetChecked(p.ownedTint[key])
+        local color, swatch = p.ownedTint[key .. "Color"], controls.swatches[key .. "Color"]
+        swatch.color:SetColorTexture(color.r, color.g, color.b)
+        swatch:SetShown(hasPicker())
+        swatch:SetAlpha(p.ownedTint[key] and 1 or 0.4)
+    end
     for key, box in pairs(controls.columns) do
         box:SetChecked(ns.Row.ColumnChosen(p.columns, key))
         setUsable(box, ns.Row.ColumnStatus(key))

@@ -733,6 +733,10 @@ L["Honor & Ranks"] = true
 
 -- Options/DisplayTab.lua
 L["Display"] = true
+L["Items you have"] = true
+L["Tint what I'm wearing"] = true
+L["Tint what I own"] = true
+L["On every tab. Owned: bags, bank and, with Syndicator, mail."] = true
 
 -- UI/Marks.lua
 L["Upgrade arrow"] = true

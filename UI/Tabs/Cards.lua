@@ -79,6 +79,9 @@ function Cards.Create(parent, top)
         b.border = b:CreateTexture(nil, "OVERLAY")
         b.border:SetTexture("Interface\\Common\\WhiteIconFrame")
         b.border:SetAllPoints()
+        b.tint = b:CreateTexture(nil, "OVERLAY", nil, 1)
+        b.tint:SetAllPoints()
+        b.tint:Hide()
         ns.Marks.Attach(b)
         b.star, b.chance = b.marks.star, b.marks.chance
         b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
@@ -178,6 +181,9 @@ function Cards.Create(parent, top)
                     local faded = (look.fadeLoading ~= false and (row.status == "unknown" or row.status == "missing"))
                                     or (look.fadeFiltered ~= false and row.filteredOut and row.filteredOut ~= "level")
                     b:SetAlpha(faded and 0.5 or 1)
+                    local r, g, blue = ns.Owned.Tint(row.record.id)
+                    if r then b.tint:SetColorTexture(r, g, blue, 0.35) end
+                    b.tint:SetShown(r ~= nil)
                     -- too high a level for now: red, not faded
                     if row.filteredOut == "level" and look.levelRed ~= false then
                         b.icon:SetVertexColor(1, 0.3, 0.3)

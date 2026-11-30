@@ -43,6 +43,13 @@ local defaults = {
         iconCorners = {TOPLEFT = "upgrade", TOPRIGHT = "star", BOTTOMLEFT = "quest,unlearned", BOTTOMRIGHT = "chance"},
         -- textSize 0: the game's size, grown with the icon
         icons = {fadeLoading = true, fadeFiltered = true, levelRed = true, qualityBorder = true, size = 32, textSize = 0},
+        -- what the logged-in character wears or carries, on every tab
+        ownedTint = {
+            equipped = true,
+            owned = true,
+            equippedColor = {r = 0.25, g = 0.9, b = 0.35},
+            ownedColor = {r = 0.3, g = 0.6, b = 1},
+        },
         favourites = {defaultTier = "MUST"},
         reminder = {mode = "window"}, -- off, chat or window
         dropAlert = {toast = true, chat = true, sound = true},
