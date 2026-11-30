@@ -402,7 +402,7 @@ function Tooltip.ScoreLines(id, info, link)
     local settings = ns.addon.db.profile.tooltip
     local Pawn = ns.Pawn
     if not (settings.scores and info and info.slot and Pawn.IsReady()) then return {} end
-    local copy = ns.Util.RandomSuffix(link) and ns.Util.WithoutEnchant(link) or nil
+    local copy = ns.Util.RandomBonus(link) and ns.Util.WithoutEnchant(link) or nil
     local shown = Pawn.ShownScales(id, copy)
     local pawnValues, scales = {}, {}
     for _, entry in ipairs(shown or {}) do pawnValues[entry.scale] = entry.value end

@@ -55,11 +55,13 @@ function Util.ItemIDFromLink(link)
     return tonumber(link:match("item:(%d+)"))
 end
 
--- item:id:enchant:gem1:gem2:gem3:gem4:suffix: a copy with a random bonus has a suffix
-function Util.RandomSuffix(link)
-    if type(link) ~= "string" or Util.IsSecret(link) then return nil end
-    local suffix = tonumber(link:match("item:%d+:[^:]*:[^:]*:[^:]*:[^:]*:[^:]*:(%-?%d+)"))
-    return suffix and suffix ~= 0 and suffix or nil
+-- item:id:enchant:gem1:gem2:gem3:gem4:suffix:unique:level:spec:modifiers:context:bonusCount:bonus...: Classic keeps a
+-- copy's random bonus in the suffix, Forever in a bonus ID ("of the Bear")
+function Util.RandomBonus(link)
+    if type(link) ~= "string" or Util.IsSecret(link) then return false end
+    local fields = {}
+    for field in ((link:match("item:([%-%d:]*)") or "") .. ":"):gmatch("([^:]*):") do fields[#fields + 1] = field end
+    return (tonumber(fields[7]) or 0) ~= 0 or (tonumber(fields[13]) or 0) > 0
 end
 
 -- scores leave enchants out, as Pawn's do

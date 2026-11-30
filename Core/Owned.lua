@@ -52,7 +52,7 @@ function Owned.ScanEquipped()
         if id then
             equipped[id] = equipped[id] or {}
             table.insert(equipped[id], slot)
-            if Util.RandomSuffix(link) and not equippedLinks[id] then equippedLinks[id] = link end
+            if Util.RandomBonus(link) and not equippedLinks[id] then equippedLinks[id] = link end
         end
     end
 end
@@ -65,7 +65,7 @@ local function scanContainers(list, into, links)
                 local infoOk, item = pcall(C_Container.GetContainerItemInfo, bag, slot)
                 if infoOk and type(item) == "table" and not isSecret(item.itemID) and type(item.itemID) == "number" then
                     into[item.itemID] = true
-                    if Util.RandomSuffix(item.hyperlink) and not links[item.itemID] then
+                    if Util.RandomBonus(item.hyperlink) and not links[item.itemID] then
                         links[item.itemID] = item.hyperlink
                     end
                 end
@@ -128,7 +128,7 @@ local function addItems(list, where)
     for _, item in ipairs(type(list) == "table" and list or {}) do
         if type(item) == "table" and type(item.itemID) == "number" and not fromSyndicator[item.itemID] then
             fromSyndicator[item.itemID] = where
-            if Util.RandomSuffix(item.itemLink) then syndicatorLinks[item.itemID] = item.itemLink end
+            if Util.RandomBonus(item.itemLink) then syndicatorLinks[item.itemID] = item.itemLink end
         end
     end
 end

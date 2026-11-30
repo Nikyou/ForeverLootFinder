@@ -516,7 +516,7 @@ function Pawn.SlotValue(invSlot, scale)
     local id = Util.ItemIDFromLink(link)
     if id and not Pawn.UsesPawn(scale) then
         local value
-        if Util.RandomSuffix(link) then
+        if Util.RandomBonus(link) then
             value = Pawn.LinkValue(id, Util.WithoutEnchant(link), scale)
         else
             value = ownValue(id, scale, true)
