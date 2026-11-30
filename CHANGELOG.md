@@ -1,4 +1,4 @@
-#### 1.5.3
+#### 1.6.0
 ##### New
 * Choose what each addon is used for on the Addons tab: its dungeon drops, quests, vendors, creature drops, crafts, reputation, PvP or event rewards, each on its own.
 * forever-db's drop chances, mostly Classic's, can be turned off.
@@ -8,11 +8,13 @@
 * "BoE crafts" under crafted items: hide crafted BoE gear, or show only what your own professions can make.
 * Right-click a crafted item to see its recipe and where to get it.
 * "Only what I can craft" under crafted items: only recipes your character has learned, plus other professions' BoE gear. Its sub-boxes add unlearned BoP or BoE recipes you can learn now, or hide other professions' BoE. Unlearned recipes get a mark on their icon.
+* Gear you're wearing is tinted green and gear you own blue, on every tab. Turn either off or pick the colours in Settings > Display.
 
 ##### Changed
 * A filter's sub-boxes hide while the box above them is off.
 
 ##### Fixed
+* A "0" card on the Professions tab after opening a profession window.
 * The crafted item, vendor, creature drop, other quest, world drop and world event filters, and the chance column, greyed out without Questie or AtlasLoot even when another addon lists them.
 * Gear that never made it into Forever, like Classic's PvP rank sets and copies of tier sets, showed up as sold or dropped.
 * Vendors that were taken out of the game showed up as places to buy gear.
