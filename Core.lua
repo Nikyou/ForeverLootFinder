@@ -107,7 +107,7 @@ local defaults = {
         pawnScale = nil,
         target = {}, -- creature, area: picked beside the scale
         hidden = {}, -- [item key] = true
-        bank = {items = {}, seen = false},
+        bank = {items = {}, links = {}, seen = false}, -- links: copies with a random bonus
         reminder = {}, -- the instance it last showed for
         fdjHint = false,
     },
@@ -528,6 +528,7 @@ local function printHelp()
     line("dump crafts", L["AtlasLoot and profession data"])
     line("dump items", L["items not loaded, and why"])
     line("dump pawn", L["the selected slot's items with no Pawn value, and why"])
+    line("dump scores", L["every item: FLF's score beside Pawn's, and the bonus lines read"])
     line("dump status", L["each addon's state and memory"])
     line("dump all", L["all dumps but stats"])
 end

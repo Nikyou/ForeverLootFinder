@@ -55,6 +55,16 @@ function Util.ItemIDFromLink(link)
     return tonumber(link:match("item:(%d+)"))
 end
 
+-- item:id:enchant:gem1:gem2:gem3:gem4:suffix: a copy with a random bonus has a suffix
+function Util.RandomSuffix(link)
+    if type(link) ~= "string" or Util.IsSecret(link) then return nil end
+    local suffix = tonumber(link:match("item:%d+:[^:]*:[^:]*:[^:]*:[^:]*:[^:]*:(%-?%d+)"))
+    return suffix and suffix ~= 0 and suffix or nil
+end
+
+-- scores leave enchants out, as Pawn's do
+function Util.WithoutEnchant(link) return (link:gsub("(item:%d+):%-?%d*", "%1:", 1)) end
+
 -- strips colours, textures and atlas icons
 function Util.StripCodes(text)
     if type(text) ~= "string" or Util.IsSecret(text) then return "" end

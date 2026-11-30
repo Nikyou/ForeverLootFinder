@@ -396,12 +396,14 @@ local owners = setmetatable({}, {__mode = "k"})
 function Tooltip.SetOwn(owner, own) owners[owner] = own end
 
 -- "FLF Enhancement: 200 (215)": FLF's score and, when it differs, the one with the creature type and area picked.
--- beside Pawn's lines only where the numbers aren't Pawn's. {text, right} each, right for Pawn's numbers on the right
-function Tooltip.ScoreLines(id, info)
+-- beside Pawn's lines only where the numbers aren't Pawn's. {text, right} each, right for Pawn's numbers on the right.
+-- link: the copy shown, scored as it is when it has a random bonus
+function Tooltip.ScoreLines(id, info, link)
     local settings = ns.addon.db.profile.tooltip
     local Pawn = ns.Pawn
     if not (settings.scores and info and info.slot and Pawn.IsReady()) then return {} end
-    local shown = Pawn.ShownScales(id)
+    local copy = ns.Util.RandomSuffix(link) and ns.Util.WithoutEnchant(link) or nil
+    local shown = Pawn.ShownScales(id, copy)
     local pawnValues, scales = {}, {}
     for _, entry in ipairs(shown or {}) do pawnValues[entry.scale] = entry.value end
     if shown and settings.scoresWithPawn then
@@ -413,7 +415,8 @@ function Tooltip.ScoreLines(id, info)
     local character = ns.Character()
     local lines = {}
     for _, scale in ipairs(scales) do
-        local base, bonus = Pawn.ScoreNow(id, scale), Pawn.Bonus(id, scale)
+        local base = copy and Pawn.LinkValue(id, copy, scale) or Pawn.ScoreNow(id, scale)
+        local bonus = Pawn.Bonus(id, scale)
         base = type(base) == "number" and base or 0
         local text = format("%.1f", base)
         local differs = pawnValues[scale] == nil or format("%.1f", pawnValues[scale]) ~= text
@@ -460,7 +463,9 @@ local function addScores(tooltip)
     if not id then return end
     pendingScores[tooltip] = nil
     if not tooltip:IsShown() then return end
-    local lines = Tooltip.ScoreLines(id, ns.Items.Info({key = id, id = id}, true))
+    local _, link = tooltip:GetItem()
+    if isSecret(link) then link = nil end
+    local lines = Tooltip.ScoreLines(id, ns.Items.Info({key = id, id = id}, true), link)
     for _, line in ipairs(lines) do
         if line.right then
             tooltip:AddDoubleLine(line.text, line.right)

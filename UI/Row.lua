@@ -253,11 +253,22 @@ function Row.SubText(data)
     return data.subText
 end
 
+-- the character's own copy with a random bonus, if it has one
+local function ownedLink(record) return record.id and record.id > 0 and ns.Owned.RandomLink(record.id) or nil end
+
+-- that copy has a name of its own: "Atal'ai Breastplate of the Bear"
+function Row.NameOf(record, info)
+    local link = ownedLink(record)
+    local name = link and C_Item.GetItemInfo(link)
+    if type(name) == "string" and not ns.Util.IsSecret(name) then return name end
+    return info.name or record.name or "?"
+end
+
 function Row.NameNeed(rows)
     local need = 0
     for _, data in ipairs(rows) do
         if not data.header and data.record then
-            local name = data.info.name or data.record.name or "?"
+            local name = Row.NameOf(data.record, data.info)
             need = math.max(need, textWidth(name, "GameFontHighlight"), textWidth(Row.SubText(data), "GameFontHighlightSmall"))
             if need >= NAME_CAP then return NAME_CAP end
         end
@@ -324,7 +335,7 @@ function Row.Bind(button, data, opts)
     layout(button, opts)
     local record, info = data.record, data.info
     button.icon:SetTexture(info.icon or 134400)
-    button.name:SetText(Labels.QualityHex(info.quality) .. (info.name or record.name or "?") .. "|r")
+    button.name:SetText(Labels.QualityHex(info.quality) .. Row.NameOf(record, info) .. "|r")
     button.sub:SetText(Row.SubText(data))
     local tier = data.starTier or (record.id and record.id > 0 and ns.Favourites.Get(record.id, opts.charKey))
     if ns.addon.db.profile.stars then
@@ -515,7 +526,12 @@ function Row.ShowTooltip(button)
     ns.Tooltip.SetOwn(button, own)
     GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
     if record.id and record.id > 0 then
-        GameTooltip:SetItemByID(record.id)
+        local link = ownedLink(record)
+        if link then
+            GameTooltip:SetHyperlink(link)
+        else
+            GameTooltip:SetItemByID(record.id)
+        end
         if record.noSource then
             GameTooltip:AddLine(L["Source unknown: no addon lists where it comes from."], 1, 0.5, 0.25, true)
         end

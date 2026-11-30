@@ -29,6 +29,8 @@ local listeners = {}
 local changePending = false
 -- [scale] = {weights, normalization, total}: a copy, Pawn hands out its own table
 local ownWeights = {}
+-- [scale .. link] = value of an owned copy with a random bonus, this session
+local linkValues = {}
 Pawn.timing = {count = 0, ms = 0, lastPassMs = nil, longestFrame = 0, fromCache = 0, own = 0, ownMs = 0, toPawn = 0}
 
 local isSecret = Util.IsSecret
@@ -349,6 +351,34 @@ end
 -- a slot or tab opened: what waited is tried again
 function Pawn.ResetWaiting() wipe(waiting) end
 
+-- a copy with a random bonus ("of the Bear"): its own stats, not the item's. link without its enchant
+function Pawn.LinkValue(id, link, scale)
+    if not Pawn.Exists(scale) then return nil end
+    local key = scale .. "\001" .. link
+    if linkValues[key] ~= nil then return linkValues[key] end
+    local value
+    if isGearQuest(scale) then
+        value = ns.GearQuest.SlotValue(link, scale)
+    elseif not Pawn.UsesPawn(scale) then
+        local info, scaleWeights = infoOf(id), weightsOf(scale)
+        local ok, raw = pcall(C_Item.GetItemStats, link)
+        if info and info.loaded and scaleWeights and ok and type(raw) == "table" then
+            local item = scoreItem(id, info)
+            item.stats = ns.StatMap.Convert(raw)
+            local stats = Score.PawnStats(item)
+            if stats then
+                value = Score.Value(stats, scaleWeights.weights, scaleWeights.normalization, scaleWeights.total)
+            end
+        end
+    end
+    if value == nil then
+        local ok, item = call("PawnGetItemData", link)
+        if ok and type(item) == "table" then value = valueOf(item, scale) end
+    end
+    if value ~= nil then linkValues[key] = round(value) end
+    return linkValues[key]
+end
+
 -- for a tooltip: worked out now, the item may be in no list
 function Pawn.ScoreNow(id, scale)
     if not Pawn.Exists(scale) then return nil end
@@ -372,10 +402,11 @@ function Pawn.PawnReading(id, scale)
     return valueOf(item, scale), type(stats) == "table" and stats or nil
 end
 
--- the scales Pawn shows on this item's tooltip and its numbers: {{scale, value}}, nil without Pawn
-function Pawn.ShownScales(id)
+-- the scales Pawn shows on this item's tooltip and its numbers: {{scale, value}}, nil without Pawn. link: a copy with
+-- a random bonus, which Pawn scores as it is
+function Pawn.ShownScales(id, link)
     if not pawnReady() then return nil end
-    local ok, item = call("PawnGetItemData", "item:" .. id)
+    local ok, item = call("PawnGetItemData", link or ("item:" .. id))
     if not ok or type(item) ~= "table" or type(item.Values) ~= "table" then return {} end
     local list = {}
     for _, entry in ipairs(item.Values) do
@@ -414,9 +445,15 @@ function Pawn.TooltipSettings()
     }
 end
 
--- with what the creature type and area picked add
+-- with what the creature type and area picked add. an owned copy with a random bonus is scored as it is
 function Pawn.Total(id, scale)
-    local value = Pawn.Lookup(id, scale)
+    local owned = ns.Owned and ns.Owned.RandomLink(id)
+    local value
+    if owned then
+        value = Pawn.LinkValue(id, Util.WithoutEnchant(owned), scale)
+    else
+        value = Pawn.Lookup(id, scale)
+    end
     if value == nil then return nil end
     local bonus = Pawn.Bonus(id, scale)
     if bonus == 0 then return value end
@@ -478,7 +515,12 @@ function Pawn.SlotValue(invSlot, scale)
     end
     local id = Util.ItemIDFromLink(link)
     if id and not Pawn.UsesPawn(scale) then
-        local value = ownValue(id, scale, true)
+        local value
+        if Util.RandomSuffix(link) then
+            value = Pawn.LinkValue(id, Util.WithoutEnchant(link), scale)
+        else
+            value = ownValue(id, scale, true)
+        end
         if value ~= nil then
             slotValues[scale][invSlot] = value or 0
             return value or 0
@@ -620,6 +662,7 @@ function Pawn.ClearValues()
     wipe(values)
     wipe(signatures)
     wipe(ownWeights)
+    wipe(linkValues)
     if ns.Cache then ns.Cache.ClearPawn() end
     wipe(queue)
     wipe(position)
@@ -648,6 +691,7 @@ function Pawn.CheckScales()
     end
     if changed then
         wipe(ownWeights)
+        wipe(linkValues)
         wipe(laterTries)
         wipe(noValue)
         wipe(waiting)

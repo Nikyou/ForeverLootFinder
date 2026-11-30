@@ -33,6 +33,8 @@ local DUAL_WIELD = {ROGUE = 10, WARRIOR = 20, HUNTER = 20}
 local equipped = {} -- [id] = {invSlot, ...}
 local inBags = {}
 local fromSyndicator = {} -- [id] = "equipped", "bags", "bank" or "mail"
+-- [id] = link of a copy with a random bonus ("of the Bear"): its stats and name aren't the item's
+local equippedLinks, bagLinks, syndicatorLinks = {}, {}, {}
 local ownedSet
 
 local isSecret = Util.IsSecret
@@ -43,16 +45,19 @@ local function bank() return ns.addon.db.char.bank end
 function Owned.ScanEquipped()
     ownedSet = nil
     wipe(equipped)
+    wipe(equippedLinks)
     for slot = FIRST_SLOT, LAST_SLOT do
-        local id = idFromLink(GetInventoryItemLink("player", slot))
+        local link = GetInventoryItemLink("player", slot)
+        local id = idFromLink(link)
         if id then
             equipped[id] = equipped[id] or {}
             table.insert(equipped[id], slot)
+            if Util.RandomSuffix(link) and not equippedLinks[id] then equippedLinks[id] = link end
         end
     end
 end
 
-local function scanContainers(list, into)
+local function scanContainers(list, into, links)
     for _, bag in ipairs(list) do
         local ok, slots = pcall(C_Container.GetContainerNumSlots, bag)
         if ok and type(slots) == "number" and not isSecret(slots) then
@@ -60,6 +65,9 @@ local function scanContainers(list, into)
                 local infoOk, item = pcall(C_Container.GetContainerItemInfo, bag, slot)
                 if infoOk and type(item) == "table" and not isSecret(item.itemID) and type(item.itemID) == "number" then
                     into[item.itemID] = true
+                    if Util.RandomSuffix(item.hyperlink) and not links[item.itemID] then
+                        links[item.itemID] = item.hyperlink
+                    end
                 end
             end
         end
@@ -69,7 +77,8 @@ end
 function Owned.ScanBags()
     ownedSet = nil
     wipe(inBags)
-    scanContainers(BAGS, inBags)
+    wipe(bagLinks)
+    scanContainers(BAGS, inBags, bagLinks)
 end
 
 -- Forever has the tabbed bank, the bought character tabs are containers
@@ -96,7 +105,8 @@ function Owned.ScanBank()
     ownedSet = nil
     local saved = bank()
     wipe(saved.items)
-    scanContainers(bankContainers(), saved.items)
+    saved.links = {}
+    scanContainers(bankContainers(), saved.items, saved.links)
     saved.seen = true
 end
 
@@ -118,6 +128,7 @@ local function addItems(list, where)
     for _, item in ipairs(type(list) == "table" and list or {}) do
         if type(item) == "table" and type(item.itemID) == "number" and not fromSyndicator[item.itemID] then
             fromSyndicator[item.itemID] = where
+            if Util.RandomSuffix(item.itemLink) then syndicatorLinks[item.itemID] = item.itemLink end
         end
     end
 end
@@ -125,6 +136,7 @@ end
 function Owned.ScanSyndicator()
     ownedSet = nil
     wipe(fromSyndicator)
+    wipe(syndicatorLinks)
     local api = syndicator()
     if not api then return end
     local ok, data = pcall(function() return api.GetByCharacterFullName(api.GetCurrentCharacter()) end)
@@ -170,6 +182,12 @@ end
 function Owned.Where(id)
     if not id then return nil end
     return fromSyndicator[id] or scanned(id)
+end
+
+-- the copy with a random bonus the character has, worn first: nil when it has none
+function Owned.RandomLink(id)
+    if not id then return nil end
+    return equippedLinks[id] or bagLinks[id] or (bank().links or {})[id] or syndicatorLinks[id]
 end
 
 -- the colour of an item the logged-in character wears, else carries, nil when its switch is off
