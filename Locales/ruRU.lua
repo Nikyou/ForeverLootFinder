@@ -828,3 +828,4 @@ L["%d added, %d already there."] = "Добавлено: %d, уже было: %d.
 L["Add to favourites"] = "Добавить в избранное"
 L["%d items from the Wowhead Forever guide. Pick a tier for each, or leave it out."] =
   "Предметов из гайда Wowhead Forever: %d. Выберите приоритет для каждого или не добавляйте его."
+L["Mixed"] = "Разные"

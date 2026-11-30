@@ -752,3 +752,4 @@ L["Don't add"] = true
 L["%d added, %d already there."] = true
 L["Add to favourites"] = true
 L["%d items from the Wowhead Forever guide. Pick a tier for each, or leave it out."] = true
+L["Mixed"] = true

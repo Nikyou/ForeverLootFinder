@@ -6,7 +6,7 @@ local W, Style, Labels = ns.Widgets, ns.Style, ns.Labels
 local GuidePicker = {}
 ns.GuidePicker = GuidePicker
 
-local WIDTH, ROW, HEADING = 620, 52, 24
+local WIDTH, ROW, HEADING = 620, 52, 30
 local SKIP = "skip"
 local frame, current
 local choice = {} -- [id .. slot] = a tier key or SKIP
@@ -74,13 +74,21 @@ local function create()
     frame:Hide()
 end
 
+-- its dropdown sets every item of the slot, and shows their tier while they share one
 local function heading(index)
-    local label = frame.headings[index]
-    if not label then
-        label = W.Label(frame.scroll.content, "", 13, Style.ACCENT)
-        frame.headings[index] = label
-    end
-    return label
+    local head = frame.headings[index]
+    if head then return head end
+    head = CreateFrame("Frame", nil, frame.scroll.content)
+    head:SetHeight(HEADING)
+    head.label = W.Label(head, "", 13, Style.ACCENT)
+    head.label:SetPoint("LEFT", 4, 0)
+    head.tier = W.Dropdown(head, 130, tierItems, function(value)
+        for _, item in ipairs(current.items) do if item.slot == head.slot then choice[keyOf(item)] = value end end
+        GuidePicker.Refresh()
+    end, L["Mixed"])
+    head.tier:SetPoint("RIGHT", -4, 0)
+    frame.headings[index] = head
+    return head
 end
 
 local function itemRow(index)
@@ -92,7 +100,11 @@ local function itemRow(index)
     row.icon = row:CreateTexture(nil, "ARTWORK")
     row.icon:SetSize(30, 30)
     row.icon:SetPoint("LEFT", 2, 0)
-    row.tier = W.Dropdown(row, 130, tierItems, function(value) if row.item then choice[keyOf(row.item)] = value end end)
+    row.tier = W.Dropdown(row, 130, tierItems, function(value)
+        if not row.item then return end
+        choice[keyOf(row.item)] = value
+        GuidePicker.Refresh()
+    end)
     row.tier:SetPoint("RIGHT", -4, 0)
     local lines = {}
     for i, line in ipairs({{12, -3}, {11, -19}, {11, -34}}) do
@@ -123,16 +135,29 @@ function GuidePicker.Refresh()
     frame.summary:SetText(format(L["%d items from the Wowhead Forever guide. Pick a tier for each, or leave it out."],
                                  #current.items))
     for _, row in ipairs(frame.rows) do row:Hide() end
-    for _, label in ipairs(frame.headings) do label:Hide() end
+    for _, head in ipairs(frame.headings) do head:Hide() end
+    local shared = {}
+    for _, item in ipairs(current.items) do
+        local tier = choice[keyOf(item)]
+        if shared[item.slot] == nil then
+            shared[item.slot] = tier
+        elseif shared[item.slot] ~= tier then
+            shared[item.slot] = false
+        end
+    end
     local y, rows, headings, slot = 0, 0, 0, nil
     for _, item in ipairs(current.items) do
         if item.slot ~= slot then
             slot = item.slot
             headings = headings + 1
-            local label = heading(headings)
-            label:SetPoint("TOPLEFT", 4, -(y + 6))
-            label:SetText(Labels.Slot(slot))
-            label:Show()
+            local head = heading(headings)
+            head.slot = slot
+            head:ClearAllPoints()
+            head:SetPoint("TOPLEFT", 0, -y)
+            head:SetPoint("RIGHT")
+            head.label:SetText(Labels.Slot(slot))
+            head.tier:SetValue(shared[slot] or nil, true)
+            head:Show()
             y = y + HEADING
         end
         rows = rows + 1

@@ -747,3 +747,4 @@ if not L then return end
 -- L["%d added, %d already there."] = true -- Translation missing
 -- L["Add to favourites"] = true -- Translation missing
 -- L["%d items from the Wowhead Forever guide. Pick a tier for each, or leave it out."] = true -- Translation missing
+-- L["Mixed"] = true -- Translation missing
