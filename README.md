@@ -29,7 +29,7 @@ Also used if you already have them:
 * **Auctionator**: auction prices and its shopping list.
 * **TomTom**: waypoints. Without it, the game's own map pin is used.
 
-Each one can be switched off under Settings > Addons.
+Under Settings > Addons you can switch each one off, or only some of what it gives, like its vendors or forever-db's drop chances.
 
 ## Usage
 

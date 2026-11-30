@@ -1,3 +1,12 @@
+#### 1.5.3
+##### New
+* Choose what each addon is used for on the Addons tab: its dungeon drops, quests, vendors, creature drops, crafts, reputation, PvP or event rewards, each on its own.
+* forever-db's drop chances, mostly Classic's, can be turned off.
+* A "World rares" filter under creature drops hides rare creatures out in the world. "Rare spawns" still covers dungeons.
+
+##### Fixed
+* The crafted item, vendor, creature drop, other quest, world drop and world event filters, and the chance column, greyed out without Questie or AtlasLoot even when another addon lists them.
+
 #### 1.5.2
 ##### New
 * Marks in the corners of item icons on the Dungeons, Quests and other card tabs: an upgrade arrow, a quest mark for items a quest gives, and owned, BoE and set piece marks. Pick what goes in each corner on the new Icons settings page, along with the icon and text size and which items fade.
