@@ -568,6 +568,8 @@ function Dump.StatusText()
     add("merged: " .. (#merged > 0 and table.concat(merged, ", ") or "none"))
     add(format("quest lines Questie hides, left out: %d", index.hiddenQuests or 0))
     add(format("AtlasLoot's classic rank rewards beside FDJ's Honor list, left out: %d", index.rankLines or 0))
+    add(format("never implemented items, by %s, lines left out: %d",
+               ns.ATT.NeverImplemented(0) ~= nil and "ATT's list" or "what forever-db leaves out", index.neverImplemented or 0))
     local boxesOff = {}
     for _, provider in ipairs(sortedKeys(ns.SOURCE_SWITCHES)) do
         for _, key in ipairs(ns.SOURCE_SWITCHES[provider]) do

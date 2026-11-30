@@ -700,6 +700,7 @@ end
 function Index.Build(data, extras, priority, quests, use)
     local hiddenQuest, holiday = quests and quests.hidden, quests and quests.holiday
     local off, noChance = use and use.off or {}, use and use.noChance or {}
+    local unobtainable = use and use.unobtainable
     local function switchedOff(entry, provider)
         local kinds = off[entry.provider or provider]
         return kinds ~= nil and kinds[entry.kind] == true
@@ -720,6 +721,7 @@ function Index.Build(data, extras, priority, quests, use)
         raidLines = 0,
         rankLines = 0, -- AtlasLoot's classic rank rewards, left out beside FDJ's Honor list
         switchedOff = 0,
+        neverImplemented = 0,
     }
     for _, dungeon in ipairs(data.dungeons or {}) do
         index.dungeons[#index.dungeons + 1] = dungeon
@@ -772,6 +774,8 @@ function Index.Build(data, extras, priority, quests, use)
                 index.hiddenQuests = index.hiddenQuests + 1
             elseif entry.rankList and fdjHonor then
                 index.rankLines = index.rankLines + 1
+            elseif unobtainable and entry.id and unobtainable(entry.id, entry.provider or extra.provider) then
+                index.neverImplemented = index.neverImplemented + 1
             elseif entry.id and entry.id > 0 then
                 addSource(index, entry, extra.provider, noChance[entry.provider or extra.provider])
             end

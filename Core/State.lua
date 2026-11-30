@@ -111,8 +111,20 @@ function ns.Givers(kind)
     return on, {needs = needs, reason = not on and off and ns.L["Off in Settings, Addons tab."] or nil}
 end
 
+-- ATT's Never Implemented list, else the QuestieDB lines forever-db left out for it. a vendor seen selling it stays
+local function neverImplemented(id, provider)
+    if provider == "visited" then return false end
+    local listed = ns.ATT.NeverImplemented(id)
+    if listed ~= nil then return listed end
+    return provider == "questie" and ns.ForeverDB.LeftOut(id) == true
+end
+
 local function switchesOff()
-    local use = {off = {}, noChance = {foreverdb = not ns.SourceSwitch("foreverdb", "chances") or nil}}
+    local use = {
+        off = {},
+        noChance = {foreverdb = not ns.SourceSwitch("foreverdb", "chances") or nil},
+        unobtainable = neverImplemented,
+    }
     for provider, keys in pairs(ns.SOURCE_SWITCHES) do
         for _, key in ipairs(keys) do
             if not ns.SourceSwitch(provider, key) then
@@ -141,7 +153,7 @@ local function build()
     ns.Items.Track(index)
     local stats = ns.indexStats
     stats.merged, stats.hiddenQuests, stats.raidLines = index.merged, index.hiddenQuests, index.raidLines
-    stats.rankLines, stats.switchedOff = index.rankLines, index.switchedOff
+    stats.rankLines, stats.switchedOff, stats.neverImplemented = index.rankLines, index.switchedOff, index.neverImplemented
     stats.lastMs = Util.Clock() - started
     stats.builds, stats.ms = stats.builds + 1, stats.ms + stats.lastMs
     return index

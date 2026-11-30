@@ -47,12 +47,14 @@ local WINGS = {
     [-366] = "Stratholme: Undead",
 }
 
-local status = Util.NewStatus("att", {items = 0, places = 0, matched = 0, recipes = 0, ms = 0})
+local status = Util.NewStatus("att", {items = 0, places = 0, matched = 0, recipes = 0, neverImplemented = 0, ms = 0})
 local stats = status.counts
 local EMPTY = {provider = "att", entries = {}, dungeons = {}, areas = {}}
 local extra = EMPTY
 local learnedAt = {} -- [spell] = skill, from ATT's recipes
 local placeNames = {} -- ["att:316"] = name, for places FDJ doesn't have
+local neverImplemented -- [item] = true, nil until ATT's list is read
+local hiddenList
 local ready = false
 
 local function app()
@@ -64,6 +66,13 @@ end
 -- ATT replaces it once the tree is built, only then is asking early safe
 local firstRootGetter = app() and rawget(app(), "GetDatabaseRoot")
 
+-- its Never Implemented list isn't in the tree, ATT hands it over once at login
+if app() then
+    Util.SafeCall(app().AddEventHandler, "OnHiddenDataCached", function(categories)
+        if type(categories) == "table" then hiddenList = rawget(categories, "NeverImplemented") end
+    end)
+end
+
 function ATT.Installed() return app() ~= nil end
 function ATT.Enabled() return ns.addon.db.profile.att ~= false end
 function ATT.State() return status.state end
@@ -72,6 +81,11 @@ function ATT.Stats() return stats end
 function ATT.Entries() return ATT.Enabled() and extra or EMPTY end
 function ATT.LearnedAt(spell) return ATT.Enabled() and learnedAt[spell] or nil end
 function ATT.Name(key) return placeNames[key] end
+-- nil when ATT's list wasn't read
+function ATT.NeverImplemented(id)
+    if not ATT.Enabled() or not neverImplemented then return nil end
+    return neverImplemented[id] == true
+end
 
 local function raw(node, key) return rawget(node, key) end
 
@@ -339,6 +353,23 @@ function ATT.Read(root, opt)
     return out, counts, kept, areas, recipes, splits
 end
 
+-- pure, for tests: the wearable items in ATT's Never Implemented list that it doesn't list anywhere else
+function ATT.NeverImplementedItems(list, equippable, listed)
+    local found = {}
+    local function walk(nodes)
+        if type(nodes) ~= "table" then return end
+        for _, node in ipairs(nodes) do
+            if type(node) == "table" then
+                local id = raw(node, "itemID")
+                if type(id) == "number" and not listed[id] and equippable(id) then found[id] = true end
+                walk(raw(node, "g"))
+            end
+        end
+    end
+    walk(list)
+    return found
+end
+
 local function mapName(map)
     local info = C_Map and C_Map.GetMapInfo and Util.SafeCall(C_Map.GetMapInfo, map)
     local name = type(info) == "table" and info.name
@@ -410,6 +441,14 @@ local function read()
             placeNames = {}
             for _, dungeon in ipairs(dungeons) do placeNames[dungeon.key] = dungeon.name end
             learnedAt = recipes
+            local listed = {}
+            for _, entry in ipairs(found) do listed[entry.id] = true end
+            neverImplemented = nil
+            if type(hiddenList) == "table" then
+                neverImplemented = ATT.NeverImplementedItems(hiddenList, Util.Equippable, listed)
+            end
+            stats.neverImplemented = 0
+            for _ in pairs(neverImplemented or {}) do stats.neverImplemented = stats.neverImplemented + 1 end
         end
         status.state = found and #found > 0 and "done" or "nodata"
         ns.RebuildIndex()
