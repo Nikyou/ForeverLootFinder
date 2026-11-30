@@ -88,6 +88,7 @@ L["%s (skill %d, %s)"] = true
 L["Sold by %s"] = true
 L["Taught by a trainer."] = true
 L["No addon lists where the recipe comes from."] = true
+L["+%d%% upgrade"] = true
 
 -- Features/Reminder.lua
 L["Favourites in this dungeon"] = true
@@ -438,6 +439,34 @@ L["Upgrade %"] = true
 L["Scale:"] = true
 L["Reread scores (after editing a Pawn scale)"] = true
 L["Scores..."] = true
+L["Creature:"] = true
+L["Creature type"] = true
+L["Scores count what gear adds against this creature type."] = true
+L["Area:"] = true
+L["Area type"] = true
+L["Scores count what gear adds in this kind of area."] = true
+L["Beast"] = true
+L["Demon"] = true
+L["Dragonkin"] = true
+L["Elemental"] = true
+L["Giant"] = true
+L["Humanoid"] = true
+L["Mechanical"] = true
+L["Undead"] = true
+L["Forest"] = true
+L["Grassland"] = true
+L["Snowy"] = true
+L["Mountainous"] = true
+L["Desert"] = true
+L["Wasteland"] = true
+L["Haunted"] = true
+L["Volcanic"] = true
+L["Swamp"] = true
+L["Marsh"] = true
+L["Cavernous"] = true
+L["Underground"] = true
+-- the creature and area dropdowns' first entry: "None", its own key for the translations
+L["None (no creature or area)"] = "None"
 
 -- UI/Tabs/SlotTab.lua
 L["No items match the filters."] = true
@@ -737,6 +766,13 @@ L["Items you have"] = true
 L["Tint what I'm wearing"] = true
 L["Tint what I own"] = true
 L["On every tab. Owned: bags, bank and, with Syndicator, mail."] = true
+L["Scores, like Pawn's"] = true
+L["In brackets: with the creature and area picked."] = true
+L["Only where Pawn shows scores"] = true
+L["Each of Pawn's scales, where the number differs from Pawn's."] = true
+L["Scores"] = true
+L["Pawn's own numbers"] = true
+L["Off: LootFinder works out Pawn's scales itself. Faster, and Forever's hit and crit count for spells too."] = true
 
 -- UI/Marks.lua
 L["Upgrade arrow"] = true

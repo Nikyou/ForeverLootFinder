@@ -178,6 +178,46 @@ local function pawnItems()
     return items
 end
 
+local CREATURE_NAMES = {
+    BEAST = L["Beast"],
+    DEMON = L["Demon"],
+    DRAGONKIN = L["Dragonkin"],
+    ELEMENTAL = L["Elemental"],
+    GIANT = L["Giant"],
+    HUMANOID = L["Humanoid"],
+    MECHANICAL = L["Mechanical"],
+    UNDEAD = L["Undead"],
+}
+local AREA_NAMES = {
+    FOREST = L["Forest"],
+    GRASSLAND = L["Grassland"],
+    SNOWY = L["Snowy"],
+    MOUNTAINOUS = L["Mountainous"],
+    DESERT = L["Desert"],
+    WASTELAND = L["Wasteland"],
+    HAUNTED = L["Haunted"],
+    VOLCANIC = L["Volcanic"],
+    SWAMP = L["Swamp"],
+    MARSH = L["Marsh"],
+    CAVERNOUS = L["Cavernous"],
+    UNDERGROUND = L["Underground"],
+}
+MainWindow.CREATURE_NAMES, MainWindow.AREA_NAMES = CREATURE_NAMES, AREA_NAMES
+
+local function targetItems(keys, names)
+    local items = {}
+    for _, key in ipairs(keys) do items[#items + 1] = {value = key, text = names[key]} end
+    table.sort(items, function(a, b) return a.text < b.text end)
+    table.insert(items, 1, {value = "NONE", text = L["None (no creature or area)"]})
+    return items
+end
+
+local function setTarget(field, value)
+    ns.addon.db.char.target[field] = value ~= "NONE" and value or nil
+    ns.Owned.InvalidateEnv()
+    ns.FireChange("pawn")
+end
+
 -- By slot and Favourites can't be hidden
 MainWindow.OPTIONAL_TABS = {
     dungeon = true,
@@ -248,8 +288,9 @@ end
 
 -- labels go first, then the search box and dropdowns shrink
 local BAR_STEPS = {
-    {search = 170, labels = true, dropdown = 150}, {search = 170, labels = false, dropdown = 150},
-    {search = 120, labels = false, dropdown = 150}, {search = 110, labels = false, dropdown = 120},
+    {search = 170, labels = true, dropdown = 150, target = 110}, {search = 170, labels = false, dropdown = 150, target = 110},
+    {search = 120, labels = false, dropdown = 150, target = 100}, {search = 110, labels = false, dropdown = 120, target = 90},
+    {search = 90, labels = false, dropdown = 110, target = 80},
 }
 local function layoutBar()
     local bar = frame.bar
@@ -259,8 +300,11 @@ local function layoutBar()
         local width = 6 + step.search + 14 + step.dropdown
         if step.labels then width = width + frame.sortLabel:GetStringWidth() + 6 end
         if pawn then
-            width = width + 14 + step.dropdown + 4 + frame.pawnRefresh:GetWidth()
-            if step.labels then width = width + frame.pawnLabel:GetStringWidth() + 6 end
+            width = width + 14 + step.dropdown + 4 + frame.pawnRefresh:GetWidth() + 2 * (10 + step.target)
+            if step.labels then
+                width = width + frame.pawnLabel:GetStringWidth() + frame.creatureLabel:GetStringWidth()
+                          + frame.areaLabel:GetStringWidth() + 18
+            end
         end
         return width + right
     end
@@ -277,12 +321,20 @@ local function layoutBar()
     frame.search:SetWidth(pick.search)
     frame.sortLabel:SetShown(pick.labels)
     frame.pawnLabel:SetShown(pick.labels and pawn)
+    frame.creatureLabel:SetShown(pick.labels and pawn)
+    frame.areaLabel:SetShown(pick.labels and pawn)
     frame.sort:SetWidth(pick.dropdown)
     frame.pawn:SetWidth(pick.dropdown)
+    frame.creature:SetWidth(pick.target)
+    frame.area:SetWidth(pick.target)
     frame.sort:ClearAllPoints()
     frame.sort:SetPoint("LEFT", pick.labels and frame.sortLabel or frame.search, "RIGHT", pick.labels and 6 or 14, 0)
     frame.pawn:ClearAllPoints()
     frame.pawn:SetPoint("LEFT", pick.labels and frame.pawnLabel or frame.sort, "RIGHT", pick.labels and 6 or 14, 0)
+    frame.creature:ClearAllPoints()
+    frame.creature:SetPoint("LEFT", pick.labels and frame.creatureLabel or frame.pawnRefresh, "RIGHT", pick.labels and 6 or 10, 0)
+    frame.area:ClearAllPoints()
+    frame.area:SetPoint("LEFT", pick.labels and frame.areaLabel or frame.creature, "RIGHT", pick.labels and 6 or 10, 0)
 end
 
 local function create()
@@ -388,6 +440,25 @@ local function create()
     end)
     frame.pawnRefresh:SetPoint("LEFT", frame.pawn, "RIGHT", 4, 0)
     W.AddTooltip(frame.pawnRefresh, function(tooltip) tooltip:AddLine(L["Reread scores (after editing a Pawn scale)"]) end)
+
+    frame.creatureLabel = W.Label(bar, L["Creature:"], 11, Style.MUTED)
+    frame.creatureLabel:SetPoint("LEFT", frame.pawnRefresh, "RIGHT", 10, 0)
+    frame.creature = W.Dropdown(bar, 110, function() return targetItems(ns.Score.CREATURES, CREATURE_NAMES) end,
+                                function(value) setTarget("creature", value) end)
+    frame.creature:SetPoint("LEFT", frame.creatureLabel, "RIGHT", 6, 0)
+    W.AddTooltip(frame.creature, function(tooltip)
+        tooltip:AddLine(L["Creature type"], 1, 1, 1)
+        tooltip:AddLine(L["Scores count what gear adds against this creature type."], nil, nil, nil, true)
+    end)
+    frame.areaLabel = W.Label(bar, L["Area:"], 11, Style.MUTED)
+    frame.areaLabel:SetPoint("LEFT", frame.creature, "RIGHT", 10, 0)
+    frame.area = W.Dropdown(bar, 110, function() return targetItems(ns.Score.AREAS, AREA_NAMES) end,
+                            function(value) setTarget("area", value) end)
+    frame.area:SetPoint("LEFT", frame.areaLabel, "RIGHT", 6, 0)
+    W.AddTooltip(frame.area, function(tooltip)
+        tooltip:AddLine(L["Area type"], 1, 1, 1)
+        tooltip:AddLine(L["Scores count what gear adds in this kind of area."], nil, nil, nil, true)
+    end)
 
     frame.filtersToggle = W.Button(bar, L["Filters"], nil, 22, function()
         ns.addon.db.profile.window.filters = not (ns.addon.db.profile.window.filters ~= false)
@@ -551,7 +622,14 @@ function MainWindow.Refresh(kinds)
         local hasPawn = ns.ActiveScale() ~= nil
         frame.pawn:SetShown(hasPawn)
         frame.pawnRefresh:SetShown(hasPawn)
-        if hasPawn then frame.pawn:SetValue(ns.ActiveScale()) end
+        frame.creature:SetShown(hasPawn)
+        frame.area:SetShown(hasPawn)
+        if hasPawn then
+            local creature, area = ns.Pawn.Target()
+            frame.pawn:SetValue(ns.ActiveScale())
+            frame.creature:SetValue(creature or "NONE")
+            frame.area:SetValue(area or "NONE")
+        end
         local sort = MainWindow.SortSettings()
         frame.sort:SetValue(sort.key == "stat" and ("stat:" .. tostring(sort.stat)) or sort.key)
         if not frame.search:HasFocus() then

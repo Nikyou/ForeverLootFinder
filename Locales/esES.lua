@@ -88,6 +88,7 @@ if not L then return end
 -- L["Sold by %s"] = true -- Translation missing
 -- L["Taught by a trainer."] = true -- Translation missing
 -- L["No addon lists where the recipe comes from."] = true -- Translation missing
+-- L["+%d%% upgrade"] = true -- Translation missing
 
 -- Features/Reminder.lua
 -- L["Favourites in this dungeon"] = true -- Translation missing
@@ -438,6 +439,35 @@ if not L then return end
 -- L["Scale:"] = true -- Translation missing
 -- L["Reread scores (after editing a Pawn scale)"] = true -- Translation missing
 -- L["Scores..."] = true -- Translation missing
+-- L["Creature:"] = true -- Translation missing
+-- L["Creature type"] = true -- Translation missing
+-- L["Scores count what gear adds against this creature type."] = true -- Translation missing
+-- L["Area:"] = true -- Translation missing
+-- L["Area type"] = true -- Translation missing
+-- L["Scores count what gear adds in this kind of area."] = true -- Translation missing
+-- L["Beast"] = true -- Translation missing
+-- L["Demon"] = true -- Translation missing
+-- L["Dragonkin"] = true -- Translation missing
+-- L["Elemental"] = true -- Translation missing
+-- L["Giant"] = true -- Translation missing
+-- L["Humanoid"] = true -- Translation missing
+-- L["Mechanical"] = true -- Translation missing
+-- L["Undead"] = true -- Translation missing
+-- L["Forest"] = true -- Translation missing
+-- L["Grassland"] = true -- Translation missing
+-- L["Snowy"] = true -- Translation missing
+-- L["Mountainous"] = true -- Translation missing
+-- L["Desert"] = true -- Translation missing
+-- L["Wasteland"] = true -- Translation missing
+-- L["Haunted"] = true -- Translation missing
+-- L["Volcanic"] = true -- Translation missing
+-- L["Swamp"] = true -- Translation missing
+-- L["Marsh"] = true -- Translation missing
+-- L["Cavernous"] = true -- Translation missing
+-- L["Underground"] = true -- Translation missing
+
+-- the creature and area dropdowns' first entry: "None", its own key for the translations
+-- L["None (no creature or area)"] = true -- Translation missing
 
 -- UI/Tabs/SlotTab.lua
 -- L["No items match the filters."] = true -- Translation missing
@@ -734,6 +764,13 @@ if not L then return end
 -- L["Tint what I'm wearing"] = true -- Translation missing
 -- L["Tint what I own"] = true -- Translation missing
 -- L["On every tab. Owned: bags, bank and, with Syndicator, mail."] = true -- Translation missing
+-- L["Scores, like Pawn's"] = true -- Translation missing
+-- L["In brackets: with the creature and area picked."] = true -- Translation missing
+-- L["Only where Pawn shows scores"] = true -- Translation missing
+-- L["Each of Pawn's scales, where the number differs from Pawn's."] = true -- Translation missing
+-- L["Scores"] = true -- Translation missing
+-- L["Pawn's own numbers"] = true -- Translation missing
+-- L["Off: LootFinder works out Pawn's scales itself. Faster, and Forever's hit and crit count for spells too."] = true -- Translation missing
 
 -- UI/Marks.lua
 -- L["Upgrade arrow"] = true -- Translation missing

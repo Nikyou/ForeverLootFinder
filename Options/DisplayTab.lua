@@ -149,6 +149,29 @@ local function create(parent)
     end)
     W.WhyTooltip(controls.auction, L["Auction price (Auctionator)"])
     right.help(L["For when Auctionator's own price lines are off."])
+    controls.scores = right.check(L["Scores, like Pawn's"], function(value)
+        profile().tooltip.scores = value
+        setUsable(controls.scoresWithPawn, ns.Pawn.IsInstalled() and value)
+        changed()
+    end)
+    W.WhyTooltip(controls.scores, L["Scores, like Pawn's"])
+    right.help(L["In brackets: with the creature and area picked."])
+    controls.scoresWithPawn = right.check(L["Only where Pawn shows scores"], function(value)
+        profile().tooltip.scoresWithPawn = value
+        changed()
+    end, 20)
+    W.WhyTooltip(controls.scoresWithPawn, L["Only where Pawn shows scores"])
+    right.help(L["Each of Pawn's scales, where the number differs from Pawn's."])
+
+    right.title(L["Scores"])
+    controls.fromPawn = right.check(L["Pawn's own numbers"], function(value)
+        profile().scores.fromPawn = value
+        ns.Pawn.ClearValues()
+        ns.Pawn.ClearEquipped()
+        ns.FireChange("pawn")
+    end)
+    W.WhyTooltip(controls.fromPawn, L["Pawn's own numbers"])
+    right.help(L["Off: LootFinder works out Pawn's scales itself. Faster, and Forever's hit and crit count for spells too."])
 end
 
 local function refresh()
@@ -177,6 +200,14 @@ local function refresh()
     setUsable(controls.auction, ns.Auctionator.Active(),
               {needs = {"Auctionator"}, reason = ns.Auctionator.Installed() and L["Off in Settings, Addons tab."] or nil})
     controls.auction:SetChecked(p.tooltip.auction == true)
+    local pawn = ns.Pawn.IsInstalled()
+    local needsPawn = {needs = {"Pawn"}}
+    controls.scores:SetChecked(p.tooltip.scores == true)
+    setUsable(controls.scores, ns.Pawn.IsReady(), {needs = {"Pawn", "GearQuest Forever"}})
+    controls.scoresWithPawn:SetChecked(p.tooltip.scoresWithPawn ~= false)
+    setUsable(controls.scoresWithPawn, pawn and p.tooltip.scores == true, not pawn and needsPawn or nil)
+    controls.fromPawn:SetChecked(p.scores.fromPawn == true)
+    setUsable(controls.fromPawn, pawn, needsPawn)
 end
 
 table.insert(ns.OptionsTabs, {key = "display", label = L["Display"], Create = create, Refresh = refresh})

@@ -392,10 +392,72 @@ function Dump.PawnLine()
     for _, entry in ipairs(Pawn.ScalesInUse()) do
         scales[#scales + 1] = format("%s (%s, %d values)", entry.scale, tostring(entry.signature), entry.values)
     end
+    local creature, area = Pawn.Target()
     return format("Pawn: ready %s, queue %d, values computed %d in %.1f ms (longest frame %.1f ms), last full pass %s ms, "
-                    .. "%d values from the cache; scales in use: %s", tostring(Pawn.IsReady()), Pawn.QueueLength(), timing.count,
-                  timing.ms, timing.longestFrame, timing.lastPassMs and format("%.0f", timing.lastPassMs) or "-",
-                  timing.fromCache, #scales > 0 and table.concat(scales, ", ") or "none")
+                    .. "%d values from the cache; scales in use: %s; scores %s, FLF's %d in %.1f ms, Pawn's for %d it can't "
+                    .. "weigh; creature %s, area %s", tostring(Pawn.IsReady()), Pawn.QueueLength(), timing.count, timing.ms,
+                  timing.longestFrame, timing.lastPassMs and format("%.0f", timing.lastPassMs) or "-", timing.fromCache,
+                  #scales > 0 and table.concat(scales, ", ") or "none",
+                  ns.ActiveScale() and Pawn.UsesPawn(ns.ActiveScale()) and "Pawn's" or "FLF's", timing.own, timing.ownMs,
+                  timing.toPawn, tostring(creature), tostring(area))
+end
+
+-- GetItemStats' ratings to the percents Pawn reads off the same tooltip
+local RATED = {
+    HIT = "HitRating",
+    CRIT = "CritRating",
+    DODGE = "DodgeRating",
+    PARRY = "ParryRating",
+    BLOCK = "BlockRating",
+    DEFENSE = "DefenseRating",
+    EXPERTISE = "ExpertiseRating",
+    HASTE = "HasteRating",
+}
+
+local function bonusText(bonuses)
+    local parts = {}
+    for _, bonus in ipairs(bonuses or {}) do
+        local stats = {}
+        for key, value in pairs(bonus.stats) do stats[#stats + 1] = key .. "=" .. value end
+        table.sort(stats)
+        parts[#parts + 1] = table.concat(bonus.keys, "+") .. ":" .. table.concat(stats, "+")
+    end
+    return table.concat(parts, " ")
+end
+
+-- the slot's shown items: FLF's score beside Pawn's, and the rating per 1% the two readings give
+local function pawnCompare(records, scale, lines)
+    local ratios, rows = {}, {}
+    for _, record in ipairs(records) do
+        local info = ns.Items.Info(record)
+        local own, why = ns.Pawn.OwnScore(record.id, scale)
+        local pawn, pawnStats = ns.Pawn.PawnReading(record.id, scale)
+        for key, pawnKey in pairs(RATED) do
+            local rating, percent = info.stats and info.stats[key], pawnStats and pawnStats[pawnKey]
+            if type(rating) == "number" and type(percent) == "number" and percent > 0 then
+                local ratio = format("%.2f", rating / percent)
+                ratios[key] = ratios[key] or {}
+                ratios[key][ratio] = (ratios[key][ratio] or 0) + 1
+            end
+        end
+        local differs = type(own) == "number" and type(pawn) == "number" and math.abs(own - pawn) > 0.05 * math.max(pawn, 1)
+        if differs or why == "pawn" or info.bonuses then
+            rows[#rows + 1] = format("%d;%s;%s;%s;%s", record.id, tostring(info.name),
+                                     own and format("%.2f", own) or tostring(why), pawn and format("%.2f", pawn) or "-",
+                                     bonusText(info.bonuses))
+        end
+    end
+    local found = {}
+    for key, counts in pairs(ratios) do
+        local parts = {}
+        for ratio, count in pairs(counts) do parts[#parts + 1] = ratio .. " x" .. count end
+        table.sort(parts)
+        found[#found + 1] = key .. " " .. table.concat(parts, ", ")
+    end
+    table.sort(found)
+    lines[#lines + 1] = "rating per 1% (GetItemStats / Pawn's reading): " .. (#found > 0 and table.concat(found, "; ") or "none")
+    lines[#lines + 1] = "## FLF's and Pawn's apart by 5%+, Pawn's own, or with bonus lines: id;name;FLF;Pawn;bonuses"
+    for _, row in ipairs(rows) do lines[#lines + 1] = row end
 end
 
 local function ago(stamp)
@@ -675,13 +737,14 @@ function Dump.PawnText()
     if not scale then return lines end
     local ctx = ns.FilterContext()
     local filters = ns.Filters()
-    local shown, missing, out = 0, 0, {}
+    local shown, missing, out, listed = 0, 0, {}, {}
     for _, record in ipairs(ns.MainWindow.RecordsOfSlot(slot)) do
         if record.id and record.id > 0 then
             local info = ns.Items.Info(record)
             local status = ns.Filter.Evaluate(record, info, filters, ctx, true, true)
             if ns.Filter.Shows(status, ctx) then
                 shown = shown + 1
+                if info.loaded then listed[#listed + 1] = record end
                 if ns.Pawn.Known(record.id, scale) == nil then
                     missing = missing + 1
                     local d = ns.Items.Diagnose(record.id)
@@ -698,6 +761,10 @@ function Dump.PawnText()
     lines[#lines + 1] = "## no value yet: id;name;status;loaded;from cache;in client;load state;requested;refetches this view;"
                           .. "asked and waiting;Pawn tries on arrival;Pawn waits for it"
     for _, line in ipairs(out) do lines[#lines + 1] = line end
+    if not ns.GearQuest.IsScale(scale) then
+        lines[#lines + 1] = ""
+        pawnCompare(listed, scale, lines)
+    end
     return lines
 end
 

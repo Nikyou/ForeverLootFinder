@@ -93,6 +93,7 @@ L["%s (skill %d, %s)"] = "%s (навык %d, %s)"
 L["Sold by %s"] = "Продаёт %s"
 L["Taught by a trainer."] = "Изучается у учителя."
 L["No addon lists where the recipe comes from."] = "Ни один аддон не знает, где взять рецепт."
+L["+%d%% upgrade"] = "+%d%% улучшение"
 
 -- Features/Reminder.lua
 L["Favourites in this dungeon"] = "Избранное в этом подземелье"
@@ -463,6 +464,37 @@ L["Upgrade %"] = "Апгрейд, %"
 L["Scale:"] = "Шкала:"
 L["Reread scores (after editing a Pawn scale)"] = "Перечитать оценки (после правки шкалы Pawn)"
 L["Scores..."] = "Оценки..."
+L["Creature:"] = "Существо:"
+L["Creature type"] = "Тип существа"
+L["Scores count what gear adds against this creature type."] =
+  "Оценки учитывают, что снаряжение дает против этого типа существ."
+L["Area:"] = "Местность:"
+L["Area type"] = "Тип местности"
+L["Scores count what gear adds in this kind of area."] =
+  "Оценки учитывают, что снаряжение дает в такой местности."
+L["Beast"] = "Животное"
+L["Demon"] = "Демон"
+L["Dragonkin"] = "Дракон"
+L["Elemental"] = "Элементаль"
+L["Giant"] = "Великан"
+L["Humanoid"] = "Гуманоид"
+L["Mechanical"] = "Механизм"
+L["Undead"] = "Нежить"
+L["Forest"] = "Леса"
+L["Grassland"] = "Поля"
+L["Snowy"] = "Заснеженная"
+L["Mountainous"] = "Горная"
+L["Desert"] = "Пустыня"
+L["Wasteland"] = "Пустоши"
+L["Haunted"] = "Проклятая"
+L["Volcanic"] = "Вулканическая"
+L["Swamp"] = "Болота"
+L["Marsh"] = "Топи"
+L["Cavernous"] = "Пещеры"
+L["Underground"] = "Подземелья"
+
+-- the creature and area dropdowns' first entry: "None", its own key for the translations
+L["None (no creature or area)"] = "Не выбрано"
 
 -- UI/Tabs/SlotTab.lua
 L["No items match the filters."] = "Нет предметов под эти фильтры."
@@ -809,6 +841,16 @@ L["Tint what I'm wearing"] = "Подсвечивать надетое"
 L["Tint what I own"] = "Подсвечивать имеющееся"
 L["On every tab. Owned: bags, bank and, with Syndicator, mail."] =
   "На всех вкладках. Имеющееся: сумки, банк и, с Syndicator, почта."
+L["Scores, like Pawn's"] = "Оценки, как у Pawn"
+L["In brackets: with the creature and area picked."] =
+  "В скобках: с выбранными существом и местностью."
+L["Only where Pawn shows scores"] = "Только где Pawn показывает оценки"
+L["Each of Pawn's scales, where the number differs from Pawn's."] =
+  "Каждая шкала Pawn, если число отличается от его числа."
+L["Scores"] = "Оценки"
+L["Pawn's own numbers"] = "Числа самого Pawn"
+L["Off: LootFinder works out Pawn's scales itself. Faster, and Forever's hit and crit count for spells too."] =
+  "Выкл.: LootFinder сам считает шкалы Pawn. Быстрее, и меткость и крит Forever учитываются и для заклинаний."
 
 -- UI/Marks.lua
 L["Upgrade arrow"] = "Стрелка улучшения"

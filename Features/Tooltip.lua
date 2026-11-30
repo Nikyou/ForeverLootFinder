@@ -395,12 +395,74 @@ end
 local owners = setmetatable({}, {__mode = "k"})
 function Tooltip.SetOwn(owner, own) owners[owner] = own end
 
+-- "FLF Enhancement: 200 (215)": FLF's score and, when it differs, the one with the creature type and area picked.
+-- beside Pawn's lines only where the numbers aren't Pawn's. {text, right} each, right for Pawn's numbers on the right
+function Tooltip.ScoreLines(id, info)
+    local settings = ns.addon.db.profile.tooltip
+    local Pawn = ns.Pawn
+    if not (settings.scores and info and info.slot and Pawn.IsReady()) then return {} end
+    local shown = Pawn.ShownScales(id)
+    local pawnValues, scales = {}, {}
+    for _, entry in ipairs(shown or {}) do pawnValues[entry.scale] = entry.value end
+    if shown and settings.scoresWithPawn then
+        for _, entry in ipairs(shown) do scales[#scales + 1] = entry.scale end
+    elseif ns.ActiveScale() then
+        scales[1] = ns.ActiveScale()
+    end
+    local pawnSettings = Pawn.TooltipSettings()
+    local character = ns.Character()
+    local lines = {}
+    for _, scale in ipairs(scales) do
+        local base, bonus = Pawn.ScoreNow(id, scale), Pawn.Bonus(id, scale)
+        base = type(base) == "number" and base or 0
+        local text = format("%.1f", base)
+        local differs = pawnValues[scale] == nil or format("%.1f", pawnValues[scale]) ~= text
+        if (base > 0 or bonus ~= 0) and (differs or bonus ~= 0) then
+            if bonus ~= 0 then text = text .. format(" (%.1f)", base + bonus) end
+            local line = Pawn.Color(scale) .. "FLF " .. Pawn.Label(scale) .. ":  " .. text
+            if not pawnSettings or pawnSettings.upgrades then
+                local compare = ns.Owned.Compare({id = id}, info, scale, character.class, character.level)
+                local upgrade = compare.unique ~= "equipped" and compare.upgrade
+                if upgrade and upgrade > 0 then
+                    local annotation = pawnSettings and pawnSettings.upgradeFormat
+                    if annotation then
+                        line = format(annotation, line, 100 * upgrade, "")
+                    else
+                        line = line .. "  |cff00ff00" .. format(L["+%d%% upgrade"], math.floor(100 * upgrade + 0.5)) .. "|r"
+                    end
+                end
+            end
+            local left, right = line, nil
+            if pawnSettings and pawnSettings.alignRight then
+                -- Pawn splits its own the same way, at the last ": "
+                local at = line:match(".*():  ")
+                if at then left, right = line:sub(1, at - 1), line:sub(1, 10) .. line:sub(at + 3) end
+            end
+            lines[#lines + 1] = {text = left, right = right}
+        end
+    end
+    return lines
+end
+
 -- Pawn and FDJ scan items on hidden tooltips of their own
 local function onItemTooltip(tooltip, data)
     if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end
     if type(data) ~= "table" or isSecret(data) then return end
     local id = data.id
     if isSecret(id) or type(id) ~= "number" then return end
+    local owner = tooltip.GetOwner and tooltip:GetOwner()
+    local own = owner and owners[owner] or nil
+    -- FLF's window has its score on the row's own lines
+    if not own and id > 0 and ns.addon.db.profile.tooltip.scores then
+        local score = Tooltip.ScoreLines(id, ns.Items.Info({key = id, id = id}, true))
+        for _, line in ipairs(score) do
+            if line.right then
+                tooltip:AddDoubleLine(line.text, line.right)
+            else
+                tooltip:AddLine(line.text)
+            end
+        end
+    end
     local index = ns.GetIndex()
     local record = index and index.byKey[id]
     if not record then
@@ -408,8 +470,7 @@ local function onItemTooltip(tooltip, data)
         if not (index and next(ns.Favourites.Who(id))) then return end
         record = {key = id, id = id, sources = {}}
     end
-    local owner = tooltip.GetOwner and tooltip:GetOwner()
-    Tooltip.Add(tooltip, record, owner and owners[owner] or nil)
+    Tooltip.Add(tooltip, record, own)
 end
 
 function Tooltip.Enable()

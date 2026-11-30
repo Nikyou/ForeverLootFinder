@@ -448,10 +448,10 @@ local function compareLines(tooltip, row, opts)
     if scale then
         local value = row.pawn or ns.Pawn.Value(record.id, scale)
         local label = ns.Pawn.Color(scale) .. ns.Pawn.Label(scale) .. "|r"
-        local gearQuest = ns.GearQuest.IsScale(scale)
         if value then
             local upgrade = upgradeText({compare = compare, upgrade = compare.upgrade})
-            local text = gearQuest and format("%s: %.1f", label, value) or format(L["Pawn (%s): %.1f"], label, value)
+            local text =
+              ns.Pawn.UsesPawn(scale) and format(L["Pawn (%s): %.1f"], label, value) or format("%s: %.1f", label, value)
             tooltip:AddDoubleLine(text, upgrade, 1, 1, 1)
         end
         if record.randomBonus then
