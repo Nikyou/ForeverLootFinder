@@ -76,6 +76,77 @@ function Crafts.Name(id)
     return profession and profession.label or tostring(id)
 end
 
+-- the spells a specialisation quest teaches, by profession. a master weaponsmith also has Weaponsmith. readers add
+-- the ones they find (AddSpecs), so a new one works before this list has it
+Crafts.SPECS = {
+    [9788] = 164,
+    [9787] = 164,
+    [17039] = 164,
+    [17040] = 164,
+    [17041] = 164,
+    [10656] = 165,
+    [10658] = 165,
+    [10660] = 165,
+    [20219] = 202,
+    [20222] = 202,
+}
+
+local function spellName(spell)
+    local api = rawget(_G, "C_Spell")
+    local name
+    if api and api.GetSpellName then
+        name = Util.SafeCall(api.GetSpellName, spell)
+    else
+        name = Util.SafeCall(rawget(_G, "GetSpellInfo"), spell)
+    end
+    return type(name) == "string" and not isSecret(name) and name ~= "" and name or nil
+end
+
+function Crafts.SpellName(spell) return spell and spellName(spell) or nil end
+
+-- "Requires Gnomish Engineer" names the spell
+local specByName
+function Crafts.SpecByName(name)
+    if type(name) ~= "string" or isSecret(name) then return nil end
+    if not specByName then
+        local names = {}
+        for spell in pairs(Crafts.SPECS) do
+            local specName = spellName(spell)
+            if specName then names[specName:lower()] = spell end
+        end
+        -- the client may not have the names this early
+        if not next(names) then return nil end
+        specByName = names
+    end
+    return specByName[name:lower()]
+end
+
+-- found: {[spell] = profession}. true when one was new
+function Crafts.AddSpecs(found)
+    local added = false
+    for spell, profession in pairs(found or {}) do
+        if type(spell) == "number" and Crafts.BY_ID[profession] and not Crafts.SPECS[spell] then
+            Crafts.SPECS[spell], added = profession, true
+        end
+    end
+    if added then specByName = nil end
+    return added
+end
+
+-- {[spell] = true}, nil when the client can't say
+function Crafts.LearnedSpecs()
+    local book = rawget(_G, "C_SpellBook")
+    local known = book and book.IsSpellKnown or rawget(_G, "IsPlayerSpell")
+    if type(known) ~= "function" then return nil end
+    local learned = {}
+    for spell in pairs(Crafts.SPECS) do
+        local ok, has = pcall(known, spell)
+        if not ok or isSecret(has) then return nil end
+        if has then learned[spell] = true end
+    end
+    return learned
+end
+
 -- header rows have a string. Mining and Fishing list items, not spells
 local function collect(data, storage, found, checkpoint)
     local Profession, Recipe = data.Profession, data.Recipe

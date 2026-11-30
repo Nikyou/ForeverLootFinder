@@ -251,10 +251,17 @@ end
 
 local function applyParsed(info, parsed)
     info.classes, info.races = parsed.classes, parsed.races
-    -- not a specialization or riding
-    local skill = parsed.reqSkill
-    local profession = skill and ns.Crafts and ns.Crafts.ProfessionByName(skill.name)
-    info.reqSkill = profession and {id = profession, name = skill.name, rank = skill.rank} or nil
+    -- a profession, else a specialisation ("Requires Gnomish Engineer"), not riding
+    info.reqSkill, info.reqSpec = nil, nil
+    local crafts = ns.Crafts
+    for _, skill in ipairs(crafts and parsed.reqSkills or {}) do
+        local profession = crafts.ProfessionByName(skill.name)
+        if profession then
+            info.reqSkill = info.reqSkill or {id = profession, name = skill.name, rank = skill.rank}
+        else
+            info.reqSpec = info.reqSpec or crafts.SpecByName(skill.name)
+        end
+    end
     info.unique = parsed.unique
     info.pvpRank = parsed.pvpRank and rankOf[parsed.pvpRank] or nil
     info.reqReputation = parsed.reqReputation

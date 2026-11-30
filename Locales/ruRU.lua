@@ -89,6 +89,10 @@ L["Recipe: sold by %s"] = "Рецепт: продаёт %s"
 L["Recipe: from quest %s"] = "Рецепт: из задания %s"
 L["Recipe: drops from %s"] = "Рецепт: падает с %s"
 L["Recipe: world drop"] = "Рецепт: добыча в мире"
+L["%s (skill %d, %s)"] = "%s (навык %d, %s)"
+L["Sold by %s"] = "Продаёт %s"
+L["Taught by a trainer."] = "Изучается у учителя."
+L["No addon lists where the recipe comes from."] = "Ни один аддон не знает, где взять рецепт."
 
 -- Features/Reminder.lua
 L["Favourites in this dungeon"] = "Избранное в этом подземелье"
@@ -274,6 +278,9 @@ L["Already on shopping list \"%s\"."] = "Уже в списке покупок �
 L["Added to shopping list \"%s\"."] = "Добавлено в список покупок «%s»."
 L["Auctionator couldn't add it."] = "Auctionator не смог его добавить."
 L["New tier..."] = "Новый приоритет..."
+L["Recipe"] = "Рецепт"
+L["Recipe: %s"] = "Рецепт: %s"
+L["Link recipe to chat"] = "Ссылка на рецепт в чат"
 
 -- UI/SetPanel.lua
 L["Favourite all pieces"] = "Весь комплект в избранное"
@@ -421,6 +428,9 @@ L["Without them, open a profession window to list its items."] =
   "Без них откройте окно профессии, чтобы увидеть её предметы."
 L["World rares"] = "Редкие мобы в мире"
 L["no world rares"] = "без редких мобов в мире"
+L["BoE crafts"] = "Создаваемые БоЕ"
+L["Only from my professions"] = "Только моих профессий"
+L["no BoE crafts"] = "без создаваемых БоЕ"
 
 -- UI/MainWindow.lua
 L["Item level"] = "Уровень предмета"

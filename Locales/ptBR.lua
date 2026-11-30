@@ -84,6 +84,10 @@ if not L then return end
 -- L["Recipe: from quest %s"] = true -- Translation missing
 -- L["Recipe: drops from %s"] = true -- Translation missing
 -- L["Recipe: world drop"] = true -- Translation missing
+-- L["%s (skill %d, %s)"] = true -- Translation missing
+-- L["Sold by %s"] = true -- Translation missing
+-- L["Taught by a trainer."] = true -- Translation missing
+-- L["No addon lists where the recipe comes from."] = true -- Translation missing
 
 -- Features/Reminder.lua
 -- L["Favourites in this dungeon"] = true -- Translation missing
@@ -258,6 +262,9 @@ if not L then return end
 -- L["Added to shopping list \"%s\"."] = true -- Translation missing
 -- L["Auctionator couldn't add it."] = true -- Translation missing
 -- L["New tier..."] = true -- Translation missing
+-- L["Recipe"] = true -- Translation missing
+-- L["Recipe: %s"] = true -- Translation missing
+-- L["Link recipe to chat"] = true -- Translation missing
 
 -- UI/SetPanel.lua
 -- L["Favourite all pieces"] = true -- Translation missing
@@ -397,6 +404,9 @@ if not L then return end
 -- L["Without them, open a profession window to list its items."] = true -- Translation missing
 -- L["World rares"] = true -- Translation missing
 -- L["no world rares"] = true -- Translation missing
+-- L["BoE crafts"] = true -- Translation missing
+-- L["Only from my professions"] = true -- Translation missing
+-- L["no BoE crafts"] = true -- Translation missing
 
 -- UI/MainWindow.lua
 -- L["Item level"] = true -- Translation missing

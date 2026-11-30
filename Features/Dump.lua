@@ -345,6 +345,10 @@ function Dump.CraftsText()
     local names = {}
     for id, rank in pairs(learned or {}) do names[#names + 1] = format("%s %d", Crafts.Name(id), rank) end
     add("learned: " .. (learned and (#names > 0 and table.concat(names, ", ") or "none") or "unknown"))
+    local specs = Crafts.LearnedSpecs()
+    local specNames = {}
+    for spell in pairs(specs or {}) do specNames[#specNames + 1] = (Crafts.SpellName(spell) or "?") .. " " .. spell end
+    add("specialisations: " .. (specs and (#specNames > 0 and table.concat(specNames, ", ") or "none") or "unknown"))
     local perProfession = {}
     local index = ns.GetIndex()
     for _, record in ipairs(index and index.records or {}) do

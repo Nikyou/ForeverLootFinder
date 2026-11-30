@@ -113,7 +113,7 @@ end
 -- pure, for tests: opt holds the client and FDJ lookups
 function ATT.Read(root, opt)
     local out, counts = {}, {items = 0, places = 0, matched = 0, recipes = 0}
-    local dungeons, areas, recipes = {}, {}, {}
+    local dungeons, areas, recipes, specs = {}, {}, {}, {}
     local splits = {} -- ["att:316"] = the FDJ wings its headers matched
     local checkpoint = opt.checkpoint or function() end
     local used = {}
@@ -189,7 +189,7 @@ function ATT.Read(root, opt)
             end
         elseif ctx.category == "craft" then
             if not ctx.profession then return end
-            entry.kind, entry.profession = "craft", ctx.profession
+            entry.kind, entry.profession, entry.spec = "craft", ctx.profession, ctx.spec
         elseif ctx.category == "pvp" then
             entry.kind, entry.section = "pvp", ctx.header
         elseif ctx.category == "event" then
@@ -330,6 +330,11 @@ function ATT.Read(root, opt)
         end
         local profession = raw(node, "professionID")
         if profession and opt.professions[profession] then ctx = with(ctx, "profession", profession) end
+        -- a profession's specialisations sit inside it, their recipes under them. Poisons is a top-level one
+        if profession and not opt.professions[profession] and ctx.profession and ctx.category == "craft" then
+            ctx = with(ctx, "spec", profession)
+            specs[profession] = ctx.profession
+        end
         if raw(node, "headerID") or raw(node, "autoHeaderID") then
             if ctx.category ~= "craft" then ctx = with(ctx, "header", nameOf(node) or ctx.header) end
             local holiday = HOLIDAYS[raw(node, "e")]
@@ -350,7 +355,7 @@ function ATT.Read(root, opt)
     local kept = {}
     for _, dungeon in ipairs(dungeons) do if used[dungeon.key] then kept[#kept + 1] = dungeon end end
     for map, key in pairs(areas) do if key:sub(1, 4) == "att:" and not used[key] then areas[map] = nil end end
-    return out, counts, kept, areas, recipes, splits
+    return out, counts, kept, areas, recipes, splits, specs
 end
 
 -- pure, for tests: the wearable items in ATT's Never Implemented list that it doesn't list anywhere else
@@ -403,9 +408,9 @@ local function read()
         end
         return seen[id] or nil
     end
-    local found, counts, dungeons, areas, recipes, splits
+    local found, counts, dungeons, areas, recipes, splits, specs
     Util.RunSliced(function(checkpoint)
-        found, counts, dungeons, areas, recipes, splits = ATT.Read(root, {
+        found, counts, dungeons, areas, recipes, splits, specs = ATT.Read(root, {
             equippable = Util.Equippable,
             nameOf = function(node) return node.name end,
             npcName = npcName,
@@ -427,9 +432,11 @@ local function read()
         stats.ms, status.ms = ms, ms
         if found then
             for key, value in pairs(counts) do stats[key] = value end
+            if ns.Crafts.AddSpecs(specs) and ns.UpdateCharacter() then ns.FireChange("professions") end
             local factions = {}
             for _, entry in ipairs(found) do
                 if entry.profession then entry.professionName = ns.Crafts.Name(entry.profession) end
+                if entry.spec then entry.specName = ns.Crafts.SpellName(entry.spec) end
                 if entry.factionID then
                     if factions[entry.factionID] == nil then
                         factions[entry.factionID] = Util.FactionName(entry.factionID) or false

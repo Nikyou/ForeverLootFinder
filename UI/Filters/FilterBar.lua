@@ -31,6 +31,8 @@ local LABELS = {
     npcDrop = L["Creature drops (outside dungeons)"],
     craft = L["Crafted items"],
     craftOwnBoP = L["BoP only from my professions"],
+    craftBoE = L["BoE crafts"],
+    craftOwnBoE = L["Only from my professions"],
     ownSkill = L["Hide items for other professions"],
     reputation = L["Reputation rewards"],
     pvp = L["PvP rewards"],
@@ -172,6 +174,41 @@ local CHECKS = {
             return f.craftOwnBoP ~= false, parentReason(LABELS.craftOwnBoP)
         end,
     },
+    -- BoE ones can be bought, any profession's
+    craftBoE = {
+        field = "craftBoE",
+        default = true,
+        label = LABELS.craftBoE,
+        indent = 20,
+        usable = function(f, env)
+            if not env.crafts then return false, env.why.craft end
+            return f.sources.craft ~= false, parentReason(LABELS.craft)
+        end,
+        summary = {[false] = L["no BoE crafts"]},
+    },
+    craftOwnBoE = {
+        field = "craftOwnBoE",
+        default = false,
+        label = LABELS.craftOwnBoE,
+        indent = 40,
+        usable = function(f, env)
+            if not env.crafts then return false, env.why.craft end
+            if f.sources.craft == false then return false, parentReason(LABELS.craft) end
+            return f.craftBoE ~= false, parentReason(LABELS.craftBoE)
+        end,
+    },
+    craftOwnBoESkill = {
+        field = "craftOwnBoESkill",
+        default = true,
+        label = L["Only up to my skill"],
+        indent = 60,
+        usable = function(f, env)
+            if not env.crafts then return false, env.why.craft end
+            if f.sources.craft == false then return false, parentReason(LABELS.craft) end
+            if f.craftBoE == false then return false, parentReason(LABELS.craftBoE) end
+            return f.craftOwnBoE == true, parentReason(LABELS.craftOwnBoE)
+        end,
+    },
     -- without AtlasLoot the item's "Requires" line still makes it one
     reputation = {
         field = "reputation",
@@ -296,9 +333,10 @@ local CHECKS = {
 }
 FilterBar.CHECK_ORDER = {
     "special", "dungeon", "raid", "rare", "trash", "shared", "probable", "quest", "zoneQuest", "hideCompleted", "vendor",
-    "npcDrop", "worldRare", "craft", "craftOwnBoP", "craftOwnSkill", "reputation", "repOwnStanding", "pvp", "pvpOwnRank",
-    "pvpOwnStanding", "event", "world", "faction", "chanceOn", "chanceUnknown", "priceOnly", "priceMaxOn", "dungeonLevelOn",
-    "levelOn", "speedOn", "setsOnly", "ownSkill", "ownSkillRank", "hideCosmetic", "upgradesOnly", "hideOwned",
+    "npcDrop", "worldRare", "craft", "craftOwnBoP", "craftOwnSkill", "craftBoE", "craftOwnBoE", "craftOwnBoESkill", "reputation",
+    "repOwnStanding", "pvp", "pvpOwnRank", "pvpOwnStanding", "event", "world", "faction", "chanceOn", "chanceUnknown",
+    "priceOnly", "priceMaxOn", "dungeonLevelOn", "levelOn", "speedOn", "setsOnly", "ownSkill", "ownSkillRank", "hideCosmetic",
+    "upgradesOnly", "hideOwned",
 }
 FilterBar.CHECKS = CHECKS
 
@@ -581,6 +619,9 @@ function FilterBar.Create(parent, width)
     check("craft")
     check("craftOwnBoP")
     check("craftOwnSkill")
+    check("craftBoE")
+    check("craftOwnBoE")
+    check("craftOwnBoESkill")
     for _, key in ipairs({"reputation", "repOwnStanding", "pvp", "pvpOwnRank", "pvpOwnStanding", "event", "world", "faction"}) do
         check(key)
     end

@@ -261,7 +261,7 @@ local QUEST_MERGE_FIELDS = {
 }
 -- what the entry that stays takes from the one that goes, where it has none
 local MERGE_FIELDS = {
-    crafts = {"skill", "spell", "recipe"},
+    crafts = {"skill", "spell", "recipe", "spec", "specName", "trainer"},
     creatures = {"chance", "zone", "zoneKey", "zoneName", "levelMin", "levelMax"},
     vendors = {"faction", "zone", "zoneKey", "zoneName", "price"},
     lists = {"standing", "factionID", "factionName", "section", "pvpKey", "pvpRank", "eventName", "holiday", "price"},

@@ -101,7 +101,8 @@ local defaults = {
         fdjHint = false,
     },
     global = {
-        -- ["Name-Realm"] = {name, realm, class, classID, race, raceID, level, faction, professions, pvpRank, standings}
+        -- ["Name-Realm"] = {name, realm, class, classID, race, raceID, level, faction, professions, specs, pvpRank,
+        -- standings}
         characters = {},
         favourites = {}, -- ["Name-Realm"] = {[itemID] = "BIS" or "BIS,c3"}: its tiers, in tier order
         -- ["Name-Realm"] = {{key = "c3", label = name, color = {r, g, b}}}, a character's own tiers
@@ -294,7 +295,7 @@ local function updateCharacter()
     local faction = UnitFactionGroup("player")
     local name, realm = UnitName("player"), GetRealmName()
     local data = addon.db.global.characters[key] or {}
-    local before, standingsBefore, rankBefore = data.professions, data.standings, data.pvpRank
+    local before, standingsBefore, rankBefore, specsBefore = data.professions, data.standings, data.pvpRank, data.specs
     data.name = not isSecret(name) and name or data.name
     data.realm = not isSecret(realm) and realm or data.realm
     if not isSecret(class) and class then data.class = class end
@@ -302,6 +303,7 @@ local function updateCharacter()
     -- kept so alts' lists know them too
     local professions = ns.Crafts.LearnedProfessions()
     if professions then data.professions = professions end
+    data.specs = ns.Crafts.LearnedSpecs() or data.specs
     if not isSecret(raceFile) and raceFile then data.race = raceFile end
     if not isSecret(raceID) and raceID then data.raceID = raceID end
     if not isSecret(level) and type(level) == "number" and level > 0 then data.level = level end
@@ -310,7 +312,7 @@ local function updateCharacter()
     data.pvpRank = readPvpRank() or data.pvpRank
     addon.db.global.characters[key] = data
     ns.InvalidateCharacters()
-    return not sameRanks(before, data.professions),
+    return not (sameRanks(before, data.professions) and sameRanks(specsBefore, data.specs)),
            rankBefore ~= data.pvpRank or not sameStandings(standingsBefore, data.standings)
 end
 ns.UpdateCharacter = updateCharacter
@@ -445,6 +447,8 @@ local HANDLERS = {
 }
 local function onTradeSkill() ns.Crafts.OnTradeSkill() end
 for _, event in ipairs({"TRADE_SKILL_SHOW", "TRADE_SKILL_LIST_UPDATE", "TRADE_SKILL_UPDATE"}) do HANDLERS[event] = onTradeSkill end
+-- a specialisation is a spell. the second is the newer client's name
+for _, event in ipairs({"LEARNED_SPELL_IN_TAB", "LEARNED_SPELL_IN_SKILL_LINE"}) do HANDLERS[event] = HANDLERS.SKILL_LINES_CHANGED end
 
 local function onEvent(_, event, ...)
     local handler = HANDLERS[event]

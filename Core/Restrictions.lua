@@ -161,13 +161,20 @@ function Restrictions.ParseLines(lines, patternSets)
             local faction, standing
             if p.reqReputation then faction, standing = left:match(p.reqReputation) end
             if faction and not out.reqReputation then out.reqReputation, out.reqStanding = faction, standing end
-            if not out.reqSkill and p.reqSkill and not levelLine and not faction then
+            if p.reqSkill and not levelLine and not faction then
                 local text = left:match(p.reqSkill)
                 if text and p.pvpRanks[text] then
                     out.pvpRank = out.pvpRank or text
                 elseif text then
+                    -- a second one is a specialisation: "Requires Gnomish Engineer"
                     local name, rank = text:match("^(.-)%s*%((%d+)%)$")
-                    out.reqSkill = {name = name or text, rank = tonumber(rank)}
+                    local skill = {name = name or text, rank = tonumber(rank)}
+                    out.reqSkill = out.reqSkill or skill
+                    -- each pattern set reads the line again
+                    out.reqSkills = out.reqSkills or {}
+                    local seen = false
+                    for _, known in ipairs(out.reqSkills) do if known.name == skill.name then seen = true end end
+                    if not seen then out.reqSkills[#out.reqSkills + 1] = skill end
                 end
             end
             if not out.unique then

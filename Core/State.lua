@@ -245,7 +245,7 @@ function ns.Character(charKey)
     local character = {key = charKey, class = data.class, race = data.race, level = data.level or 1, faction = data.faction}
     character.raceBit = ns.Questie.RaceBit(data.raceID)
     character.factionRaces = data.faction and ns.Questie.FactionRaces(data.faction)
-    character.professions = data.professions
+    character.professions, character.specs = data.professions, data.specs
     character.pvpRank, character.standings = data.pvpRank, data.standings
     -- alts saved before classID was kept
     local classID = data.classID

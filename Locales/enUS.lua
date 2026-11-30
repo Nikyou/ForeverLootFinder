@@ -84,6 +84,10 @@ L["Recipe: sold by %s"] = true
 L["Recipe: from quest %s"] = true
 L["Recipe: drops from %s"] = true
 L["Recipe: world drop"] = true
+L["%s (skill %d, %s)"] = true
+L["Sold by %s"] = true
+L["Taught by a trainer."] = true
+L["No addon lists where the recipe comes from."] = true
 
 -- Features/Reminder.lua
 L["Favourites in this dungeon"] = true
@@ -258,6 +262,9 @@ L["Already on shopping list \"%s\"."] = true
 L["Added to shopping list \"%s\"."] = true
 L["Auctionator couldn't add it."] = true
 L["New tier..."] = true
+L["Recipe"] = true
+L["Recipe: %s"] = true
+L["Link recipe to chat"] = true
 
 -- UI/SetPanel.lua
 L["Favourite all pieces"] = true
@@ -397,6 +404,9 @@ L["Always shown in this tab."] = true
 L["Without them, open a profession window to list its items."] = true
 L["World rares"] = true
 L["no world rares"] = true
+L["BoE crafts"] = true
+L["Only from my professions"] = true
+L["no BoE crafts"] = true
 
 -- UI/MainWindow.lua
 L["Item level"] = true

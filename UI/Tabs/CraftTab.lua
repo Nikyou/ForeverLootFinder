@@ -27,7 +27,16 @@ local function entries(_, order, ctx, _)
     for _, card in ipairs(order) do
         local rank = learned[card.key]
         local info = {}
-        if rank then info[#info + 1] = format(L["your skill %d"], rank) end
+        if rank then
+            local text = format(L["your skill %d"], rank)
+            local specs = {}
+            for spell in pairs(ctx.specs or {}) do
+                if ns.Crafts.SPECS[spell] == card.key then specs[#specs + 1] = ns.Crafts.SpellName(spell) end
+            end
+            table.sort(specs)
+            if #specs > 0 then text = text .. ", " .. table.concat(specs, ", ") end
+            info[#info + 1] = text
+        end
         info[#info + 1] = format(L["%d items"], card.items)
         list[#list + 1] = {
             title = card.title,

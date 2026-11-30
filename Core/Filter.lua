@@ -37,7 +37,10 @@ function Filter.Defaults()
         },
         hideCompleted = true, -- unless the item is owned
         craftOwnBoP = true, -- BoP crafts only from this character's professions
-        craftOwnSkill = true, -- and only up to its skill in them
+        craftOwnSkill = true, -- and only up to its skill and specialisation in them
+        craftBoE = true, -- BoE (and unbound) crafts, any profession's
+        craftOwnBoE = false, -- those only from this character's professions
+        craftOwnBoESkill = true, -- and up to its skill and specialisation
         ownSkill = true, -- "Requires Engineering" only when the character has it
         ownSkillRank = true, -- and "Requires Engineering (225)" only at 225
         pvpOwnRank = false, -- PvP rewards only up to the character's rank
@@ -173,6 +176,7 @@ function Filter.Context(state, character, opts)
         auctionPrice = opts.auctionPrice,
         completed = opts.completed,
         professions = character.professions,
+        specs = character.specs,
         pvpRank = character.pvpRank,
         standings = character.standings,
     }) do ctx[key] = value end
@@ -230,6 +234,16 @@ end
 function Filter.SkillEnough(rank, needed)
     if not rank then return false end
     return not (type(needed) == "number" and type(rank) == "number" and rank < needed)
+end
+
+-- withSkill: its skill and specialisation too. with no specialisations saved yet, or none known for the recipe, it
+-- passes
+function Filter.CanCraft(ctx, source, withSkill)
+    local rank = ctx.professions and ctx.professions[source.profession]
+    if not rank then return false end
+    if not withSkill then return true end
+    if not Filter.SkillEnough(rank, source.skill) then return false end
+    return not (source.spec and ctx.specs and not ctx.specs[source.spec])
 end
 
 -- standings: the character's, see readStandings. a faction it has never met is below any standing
@@ -325,13 +339,18 @@ function Filter.Sources(record, state, ctx, info)
         if ok and state.pvpOwnRank and kinds.pvp ~= false and source.pvpRank and ctx.pvpRank and ctx.pvpRank < source.pvpRank then
             ok = false
         end
-        local needed = state.craftOwnSkill ~= false and source.skill
-        if ok and source.kind == "craft" and state.craftOwnBoP ~= false and ctx.professions
-          and not Filter.SkillEnough(ctx.professions[source.profession], needed) then
-            if info and info.bind == "BOP" then
+        if ok and source.kind == "craft" and info then
+            local bopHidden = state.craftOwnBoP ~= false and ctx.professions
+                                and not Filter.CanCraft(ctx, source, state.craftOwnSkill ~= false)
+            local boeHidden = state.craftBoE == false
+                                or (state.craftOwnBoE and ctx.professions
+                                  and not Filter.CanCraft(ctx, source, state.craftOwnBoESkill ~= false))
+            if not info.loaded then
+                if bopHidden or boeHidden then unknown = true end
+            elseif info.bind == "BOP" then
+                if bopHidden then ok = false end
+            elseif boeHidden then
                 ok = false
-            elseif info and not info.loaded then
-                unknown = true
             end
         end
         if ok then
@@ -424,6 +443,10 @@ function Filter.Evaluate(record, info, state, ctx, ignoreSlot, skipUpgrade)
         local rank = ctx.professions[skill.id]
         if not rank then return "fail", nil, "profession" end
         if state.ownSkillRank ~= false and not Filter.SkillEnough(rank, skill.rank) then return "fail", nil, "skill" end
+    end
+    -- "Requires Gnomish Engineer"
+    if state.ownSkill ~= false and state.ownSkillRank ~= false and info.reqSpec and ctx.specs and not ctx.specs[info.reqSpec] then
+        return "fail", nil, "skill"
     end
 
     local kinds = state.sources or {}
