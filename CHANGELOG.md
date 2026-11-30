@@ -14,6 +14,7 @@
 * After a LootFinder or game update the lists show right away from what was loaded before, and catch up as you look at them.
 
 ##### Fixed
+* Random-bonus gear you wear or carry showed without its bonus: it now has its own name, tooltip and score.
 * Gear that never made it into Forever, like Classic's PvP rank sets, and vendors taken out of the game showed up as sources.
 * Filters and the chance column greyed out without Questie or AtlasLoot even when another addon lists the items.
 * A "0" card on the Professions tab after opening a profession window.
