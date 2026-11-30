@@ -566,6 +566,10 @@ L["BiS, Must have and Nice to have are every character's, the rest the selected 
 L["Adding"] = "Добавление"
 L["Click: choose an icon"] = "Щелчок — выбрать значок"
 L["Click: rename it or choose an icon"] = "Щелчок — переименовать или выбрать значок"
+L["GearQuest guide lists"] = "Списки из гайда GearQuest"
+L["The Wowhead Forever guide's gear for a spec. Its first pick in each slot starts as \"BiS\", the rest as \"Nice to have\": change any before adding."] =
+  "Снаряжение специализации из гайда Wowhead Forever. Первый вариант в каждом слоте сначала стоит как «БиС», остальные как «Желательно»: перед добавлением можно поменять любой."
+L["Choose items..."] = "Выбрать предметы..."
 
 -- Options/ProfilesTab.lua
 L["Current profile"] = "Текущий профиль"
@@ -817,3 +821,10 @@ L["Default sizes"] = "Размеры по умолчанию"
 L["Tier name:"] = "Название приоритета:"
 L["Search:"] = "Поиск:"
 L["Default star"] = "Звезда по умолчанию"
+
+-- UI/GuidePicker.lua
+L["Don't add"] = "Не добавлять"
+L["%d added, %d already there."] = "Добавлено: %d, уже было: %d."
+L["Add to favourites"] = "Добавить в избранное"
+L["%d items from the Wowhead Forever guide. Pick a tier for each, or leave it out."] =
+  "Предметов из гайда Wowhead Forever: %d. Выберите приоритет для каждого или не добавляйте его."

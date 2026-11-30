@@ -526,6 +526,9 @@ if not L then return end
 -- L["Adding"] = true -- Translation missing
 -- L["Click: choose an icon"] = true -- Translation missing
 -- L["Click: rename it or choose an icon"] = true -- Translation missing
+-- L["GearQuest guide lists"] = true -- Translation missing
+-- L["The Wowhead Forever guide's gear for a spec. Its first pick in each slot starts as \"BiS\", the rest as \"Nice to have\": change any before adding."] = true -- Translation missing
+-- L["Choose items..."] = true -- Translation missing
 
 -- Options/ProfilesTab.lua
 -- L["Current profile"] = true -- Translation missing
@@ -738,3 +741,9 @@ if not L then return end
 -- L["Tier name:"] = true -- Translation missing
 -- L["Search:"] = true -- Translation missing
 -- L["Default star"] = true -- Translation missing
+
+-- UI/GuidePicker.lua
+-- L["Don't add"] = true -- Translation missing
+-- L["%d added, %d already there."] = true -- Translation missing
+-- L["Add to favourites"] = true -- Translation missing
+-- L["%d items from the Wowhead Forever guide. Pick a tier for each, or leave it out."] = true -- Translation missing

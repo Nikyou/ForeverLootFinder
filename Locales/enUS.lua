@@ -527,6 +527,10 @@ L["BiS, Must have and Nice to have are every character's, the rest the selected 
 L["Adding"] = true
 L["Click: choose an icon"] = true
 L["Click: rename it or choose an icon"] = true
+L["GearQuest guide lists"] = true
+L["The Wowhead Forever guide's gear for a spec. Its first pick in each slot starts as \"BiS\", the rest as \"Nice to have\": change any before adding."] =
+  true
+L["Choose items..."] = true
 
 -- Options/ProfilesTab.lua
 L["Current profile"] = true
@@ -742,3 +746,9 @@ L["Default sizes"] = true
 L["Tier name:"] = true
 L["Search:"] = true
 L["Default star"] = true
+
+-- UI/GuidePicker.lua
+L["Don't add"] = true
+L["%d added, %d already there."] = true
+L["Add to favourites"] = true
+L["%d items from the Wowhead Forever guide. Pick a tier for each, or leave it out."] = true

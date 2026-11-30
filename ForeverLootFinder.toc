@@ -62,6 +62,7 @@ UI\Marks.lua
 UI\Menu.lua
 UI\SetPanel.lua
 UI\AddFavourite.lua
+UI\GuidePicker.lua
 UI\Filters\PlacesDropdown.lua
 UI\Filters\FilterBar.lua
 UI\Filters\FilterSummary.lua

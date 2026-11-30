@@ -32,6 +32,30 @@ local function refreshBiS()
                                   or L["Needs one of these addons:"] .. " AtlasLoot Classic")
 end
 
+local guideSpec
+
+local function guideItems()
+    local items = {}
+    for _, list in ipairs(ns.GearQuest.GuideLists()) do
+        items[#items + 1] = {value = list.spec, text = list.label .. " — " .. format(L["%d items"], #list.items)}
+    end
+    return items
+end
+
+local function refreshGuide()
+    local lists = ns.GearQuest.GuideLists()
+    local found
+    for _, list in ipairs(lists) do if list.spec == guideSpec then found = list end end
+    found = found or lists[1]
+    guideSpec = found and found.spec or nil
+    controls.guide:SetValue(guideSpec, true)
+    controls.guide:SetShown(found ~= nil)
+    controls.guideOpen:SetShown(found ~= nil)
+    controls.guideMissing:SetShown(found == nil)
+    controls.guideMissing:SetText(ns.GearQuest.Installed() and L["It has no lists for your class yet."]
+                                    or L["Needs one of these addons:"] .. " GearQuest Forever")
+end
+
 local function F() return ns.Favourites end
 
 -- clicking a star adds with it, on the logged-in character
@@ -85,6 +109,7 @@ local function refresh()
     controls.fdjTitle:SetShown(hasFDJ)
     controls.fdjHelp:SetShown(hasFDJ)
     refreshBiS()
+    refreshGuide()
 end
 
 -- the game's colour picker: the star changes as you pick, Cancel puts the old colour back
@@ -217,6 +242,21 @@ local function create(parent)
     controls.bisImport:FitWidth()
     right.place(controls.bisImport, 30)
     controls.bisMissing = right.help("", 0)
+
+    right.title(L["GearQuest guide lists"])
+    right.help(
+      L["The Wowhead Forever guide's gear for a spec. Its first pick in each slot starts as \"BiS\", the rest as \"Nice to have\": change any before adding."],
+      0)
+    controls.guide = W.Dropdown(parent, Options.COLUMN - 20, guideItems, function(value) guideSpec = value end)
+    right.place(controls.guide, 34)
+    controls.guideOpen = W.Button(parent, L["Choose items..."], nil, 22, function()
+        for _, list in ipairs(ns.GearQuest.GuideLists()) do
+            if list.spec == guideSpec then return ns.GuidePicker.Show(list) end
+        end
+    end)
+    controls.guideOpen:FitWidth()
+    right.place(controls.guideOpen, 30)
+    controls.guideMissing = right.help("", 0)
 end
 
 table.insert(ns.OptionsTabs, {key = "favourites", label = L["Favourites"], Create = create, Refresh = refresh})
