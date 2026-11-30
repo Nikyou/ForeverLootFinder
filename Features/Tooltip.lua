@@ -419,7 +419,7 @@ function Tooltip.ScoreLines(id, info)
         local differs = pawnValues[scale] == nil or format("%.1f", pawnValues[scale]) ~= text
         if (base > 0 or bonus ~= 0) and (differs or bonus ~= 0) then
             if bonus ~= 0 then text = text .. format(" (%.1f)", base + bonus) end
-            local line = Pawn.Color(scale) .. "FLF " .. Pawn.Label(scale) .. ":  " .. text
+            local line = Pawn.Color(scale) .. "FLF " .. Pawn.TooltipLabel(scale) .. ":  " .. text
             if not pawnSettings or pawnSettings.upgrades then
                 local compare = ns.Owned.Compare({id = id}, info, scale, character.class, character.level)
                 local upgrade = compare.unique ~= "equipped" and compare.upgrade
@@ -444,6 +444,44 @@ function Tooltip.ScoreLines(id, info)
     return lines
 end
 
+-- Pawn adds its lines in hooks on the tooltip's setters, after the game's own lines and the post-calls. FLF's score
+-- lines wait for hooks of their own set after Pawn's, so they come last as Pawn's do; a frame later when the tooltip is
+-- refreshed without a setter
+local SETTERS = {
+    "SetBagItem", "SetBuybackItem", "SetHyperlink", "SetInboxItem", "SetInventoryItem", "SetItemByID", "SetItemKey",
+    "SetLootItem", "SetLootRollItem", "SetMerchantItem", "SetQuestItem", "SetQuestLogItem", "SetSendMailItem",
+    "SetTradePlayerItem", "SetTradeTargetItem", "SetTradeSkillItem", "SetRecipeResultItem",
+}
+local pendingScores = setmetatable({}, {__mode = "k"})
+local settersHooked = false
+
+local function addScores(tooltip)
+    local id = pendingScores[tooltip]
+    if not id then return end
+    pendingScores[tooltip] = nil
+    if not tooltip:IsShown() then return end
+    local lines = Tooltip.ScoreLines(id, ns.Items.Info({key = id, id = id}, true))
+    for _, line in ipairs(lines) do
+        if line.right then
+            tooltip:AddDoubleLine(line.text, line.right)
+        else
+            tooltip:AddLine(line.text)
+        end
+    end
+    if #lines > 0 then tooltip:Show() end
+end
+
+local function hookSetters()
+    settersHooked = true
+    for _, tooltip in ipairs({GameTooltip, ItemRefTooltip}) do
+        for _, name in ipairs(SETTERS) do
+            if type(tooltip[name]) == "function" then
+                hooksecurefunc(tooltip, name, function(self) ns.Guard(addScores, self) end)
+            end
+        end
+    end
+end
+
 -- Pawn and FDJ scan items on hidden tooltips of their own
 local function onItemTooltip(tooltip, data)
     if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end
@@ -454,14 +492,10 @@ local function onItemTooltip(tooltip, data)
     local own = owner and owners[owner] or nil
     -- FLF's window has its score on the row's own lines
     if not own and id > 0 and ns.addon.db.profile.tooltip.scores then
-        local score = Tooltip.ScoreLines(id, ns.Items.Info({key = id, id = id}, true))
-        for _, line in ipairs(score) do
-            if line.right then
-                tooltip:AddDoubleLine(line.text, line.right)
-            else
-                tooltip:AddLine(line.text)
-            end
-        end
+        -- hooked once Pawn has hooked, or ours would run first
+        if not settersHooked and (ns.Pawn.IsReady() or not ns.Pawn.IsInstalled()) then hookSetters() end
+        pendingScores[tooltip] = id
+        C_Timer.After(0, function() ns.Guard(addScores, tooltip) end)
     end
     local index = ns.GetIndex()
     local record = index and index.byKey[id]

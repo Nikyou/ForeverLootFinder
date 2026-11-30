@@ -387,6 +387,20 @@ function Pawn.ShownScales(id)
     return list
 end
 
+-- the name Pawn's tooltip gives a scale: a scale made for the character's class is just its spec, "Enhancement"
+function Pawn.TooltipLabel(scale)
+    local common = rawget(_G, "PawnCommon")
+    local options = type(common) == "table" and type(common.Scales) == "table" and common.Scales[scale]
+    if not isGearQuest(scale) and type(options) == "table" and options.SpecID and options.Provider then
+        local classID = select(3, UnitClass("player"))
+        if options.ClassID == classID then
+            local ok, _, spec = call("PawnGetSpecializationInfoForClassID", classID, options.SpecID)
+            if ok and type(spec) == "string" and not isSecret(spec) then return spec end
+        end
+    end
+    return Pawn.Label(scale)
+end
+
 -- Pawn's own tooltip settings, read only: its upgrade line and the numbers on the right
 function Pawn.TooltipSettings()
     local common = rawget(_G, "PawnCommon")

@@ -8,10 +8,10 @@ ns.Score = Score
 -- bump when a score would come out different: the saved values of every scale start over
 Score.VERSION = 1
 
--- rating per 1%. Forever's "%" equip spells divide by these in their own text (hit /10, crit /14, block /5, expertise
--- /10); parry and dodge from GetItemStats on items with a 1% line. Pawn's Forever scales weigh the percent. defense and
--- haste aren't known yet: an item with them keeps Pawn's own score
-Score.PER_PERCENT = {HIT = 10, CRIT = 14, BLOCK = 5, EXPERTISE = 10, PARRY = 15, DODGE = 12}
+-- rating per 1% (defense: per point of "Increased Defense +5"). Forever's "%" equip spells divide by these in their own
+-- text (hit /10, crit /14, block /5, expertise /10); parry, dodge and defense from GetItemStats on items with such a
+-- line. Pawn's Forever scales weigh the percent. haste isn't known yet: an item with it keeps Pawn's own score
+Score.PER_PERCENT = {HIT = 10, CRIT = 14, BLOCK = 5, EXPERTISE = 10, PARRY = 15, DODGE = 12, DEFENSE = 1}
 
 Score.CREATURES = {"BEAST", "DEMON", "DRAGONKIN", "ELEMENTAL", "GIANT", "HUMANOID", "MECHANICAL", "UNDEAD"}
 Score.AREAS = {
