@@ -483,9 +483,10 @@ function Dump.LoadLines()
     else
         local s = ns.Cache.stats
         lines[#lines + 1] = format("cache: %d items, %d sets, %d the server didn't give last time, about %.0f KB; client %s, "
-                                     .. "%s; created %s, last saved %s; started over at login: %s", cache.items, cache.sets,
-                                   cache.unavailable or 0, cache.bytes / 1024, tostring(cache.build), tostring(cache.locale),
-                                   ago(cache.createdAt), ago(cache.savedAt), s.reset or "no")
+                                     .. "%s; created %s, last saved %s; started over at login: %s; kept from an older %s",
+                                   cache.items, cache.sets, cache.unavailable or 0, cache.bytes / 1024, tostring(cache.build),
+                                   tostring(cache.locale), ago(cache.createdAt), ago(cache.savedAt), s.reset or "no",
+                                   s.kept or "-")
         lines[#lines + 1] = format("cache this session: %d hits, %d misses, %d new, %d changed, %d removed (not on the "
                                      .. "server), %d pruned", s.hits, s.misses, s.written, s.changed, s.removed, s.pruned)
         for _, entry in ipairs(cache.scales) do

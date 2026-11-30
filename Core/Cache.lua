@@ -1,15 +1,18 @@
--- ForeverLootFinderCache: item data and Pawn values, so a new session doesn't wait on the server and Pawn.
--- dropped whole on a new client build, locale or format
+-- ForeverLootFinderCache: item data and Pawn values, so a new session doesn't wait on the server and Pawn. a new
+-- client build or a newer format keeps it: every item is checked again when it's shown, as any cached one is. dropped
+-- whole on another locale (names in the old language) or a format it can't read
 local _, ns = ...
 
 local Cache = {}
 ns.Cache = Cache
 
 Cache.VERSION = 3
+-- the oldest format still read: the ones since only add fields at the end
+Cache.READS_FROM = 2
 local SEP = "^"
 
--- reset: why the cache was dropped at login
-Cache.stats = {hits = 0, misses = 0, written = 0, changed = 0, removed = 0, pruned = 0, reset = nil}
+-- reset: why the cache was dropped at login. kept: why an older one was kept to be brought up to date
+Cache.stats = {hits = 0, misses = 0, written = 0, changed = 0, removed = 0, pruned = 0, reset = nil, kept = nil}
 
 local db
 
@@ -27,21 +30,28 @@ end
 
 function Cache.Load(saved)
     local build, locale = buildText(), localeText()
-    local reason
+    local reason, kept
     if type(saved) ~= "table" then
         reason = "new"
-    elseif saved.version ~= Cache.VERSION then
+    elseif type(saved.version) ~= "number" or saved.version < Cache.READS_FROM or saved.version > Cache.VERSION then
         reason = "format"
-    elseif saved.build ~= build then
-        reason = "build"
     elseif saved.locale ~= locale then
         reason = "locale"
+    elseif saved.version ~= Cache.VERSION then
+        kept = "format"
+    elseif saved.build ~= build then
+        kept = "build"
     end
     if reason then saved = {version = Cache.VERSION, build = build, locale = locale, createdAt = time()} end
     for _, key in ipairs({"items", "sets", "pawn", "unavailable", "holidays"}) do
         if type(saved[key]) ~= "table" then saved[key] = {} end
     end
-    Cache.stats.reset = reason
+    if kept then
+        saved.version, saved.build = Cache.VERSION, build
+        -- the update may have added them
+        wipe(saved.unavailable)
+    end
+    Cache.stats.reset, Cache.stats.kept = reason, kept
     db = saved
     return saved
 end
