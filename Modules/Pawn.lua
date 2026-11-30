@@ -437,9 +437,11 @@ function Pawn.TooltipSettings()
     local common = rawget(_G, "PawnCommon")
     if not pawnReady() or type(common) ~= "table" then return nil end
     local localized = rawget(_G, "PawnLocal")
+    local digits = tonumber(common.Digits)
     return {
         upgrades = common.ShowUpgradesOnTooltips ~= false,
         alignRight = common.AlignNumbersRight == true,
+        digits = digits and digits >= 0 and math.floor(digits) or nil,
         upgradeFormat = type(localized) == "table" and type(localized.TooltipUpgradeAnnotation) == "string"
           and localized.TooltipUpgradeAnnotation or nil,
     }
