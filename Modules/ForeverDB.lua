@@ -36,6 +36,7 @@ local status = Util.NewStatus("foreverdb", {
     trainer = 0,
     implausible = 0,
     sod = 0,
+    unused = 0,
     pruned = 0,
     ms = 0,
 })
@@ -67,6 +68,15 @@ function ForeverDB.Status() return status end
 function ForeverDB.Stats() return stats end
 function ForeverDB.Entries() return ForeverDB.Enabled() and extra or EMPTY end
 function ForeverDB.RecipeItem(spell) return ForeverDB.Enabled() and spell and recipeOf[spell] or nil end
+-- it keeps every row QuestieDB has but leaves out the items ATT lists as never implemented: one it knows with no
+-- source at all is one of those. nil when it can't tell
+function ForeverDB.LeftOut(id)
+    local D = ForeverDB.Enabled() and status.state == "done" and data()
+    if not D then return nil end
+    local row = D.item[id]
+    local sold, rewarded, world = D.vend and D.vend[id], D.rew and D.rew[id], D.world and D.world[id]
+    return type(row) == "table" and not (D.drop[id] or sold or rewarded or world) or false
+end
 function ForeverDB.RecipeSources(item)
     local found = ForeverDB.Enabled() and item and recipeItems[item] or nil
     if not found or ns.SourceSwitch("foreverdb", "chances") then return found end
@@ -175,6 +185,7 @@ function ForeverDB.Read(D, opt)
         trainer = 0,
         implausible = 0,
         sod = 0,
+        unused = 0,
     }
     local checkpoint = opt.checkpoint or function() end
     local areas, instances = {}, {}
@@ -277,8 +288,14 @@ function ForeverDB.Read(D, opt)
             end
         end
     end
-    -- an item from SoD's range only counts from a creature a Forever quest uses
+    -- an item from SoD's range only counts from a creature a Forever quest uses. the server databases still list
+    -- creatures Blizzard took out, named "[UNUSED] Shikar"
     local function keepNpc(npcID, sodItem)
+        local row = D.npc[npcID]
+        if type(row) == "table" and type(row[1]) == "string" and row[1]:sub(1, 1) == "[" then
+            counts.unused = counts.unused + 1
+            return false
+        end
         if foreverNpcs[npcID] or (not sodItem and (npcID < SOD_NPC_FIRST or npcID > SOD_NPC_LAST)) then return true end
         counts.sod = counts.sod + 1
         return false
