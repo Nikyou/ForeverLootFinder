@@ -425,28 +425,51 @@ local function bonusText(bonuses)
     return table.concat(parts, " ")
 end
 
--- the slot's shown items: FLF's score beside Pawn's, and the rating per 1% the two readings give
-local function pawnCompare(records, scale, lines)
-    local ratios, rows = {}, {}
-    for _, record in ipairs(records) do
-        local info = ns.Items.Info(record)
-        local own, why = ns.Pawn.OwnScore(record.id, scale)
-        local pawn, pawnStats = ns.Pawn.PawnReading(record.id, scale)
-        for key, pawnKey in pairs(RATED) do
-            local rating, percent = info.stats and info.stats[key], pawnStats and pawnStats[pawnKey]
-            if type(rating) == "number" and type(percent) == "number" and percent > 0 then
-                local ratio = format("%.2f", rating / percent)
-                ratios[key] = ratios[key] or {}
-                ratios[key][ratio] = (ratios[key][ratio] or 0) + 1
-            end
-        end
-        local differs = type(own) == "number" and type(pawn) == "number" and math.abs(own - pawn) > 0.05 * math.max(pawn, 1)
-        if differs or why == "pawn" or info.bonuses then
-            rows[#rows + 1] = format("%d;%s;%s;%s;%s", record.id, tostring(info.name),
-                                     own and format("%.2f", own) or tostring(why), pawn and format("%.2f", pawn) or "-",
-                                     bonusText(info.bonuses))
+-- the tooltip's equip lines as the client gives them, to see what Pawn and FLF each read
+local function equipLineList(id)
+    local equip = rawget(_G, "ITEM_SPELL_TRIGGER_ONEQUIP")
+    local ok, data = pcall(C_TooltipInfo.GetItemByID, id)
+    if type(equip) ~= "string" or not ok or type(data) ~= "table" or type(data.lines) ~= "table" then return {} end
+    local out = {}
+    for _, line in ipairs(data.lines) do
+        local text = ns.Util.StripCodes(line.leftText)
+        if text:sub(1, #equip) == equip then out[#out + 1] = text end
+    end
+    return out
+end
+
+local function equipLines(id) return table.concat(equipLineList(id), " | ") end
+
+-- an equip line naming an area type or a creature type, in the client's language
+local function namesBonus(lines)
+    local words = ns.Restrictions.BONUS_WORDS[GetLocale()]
+    if not words then return false end
+    for _, line in ipairs(lines) do
+        local lower = ns.Util.Lower(line)
+        for _, stems in ipairs({words.areas, words.creatures}) do
+            for i = 1, #stems - 1, 2 do if lower:find(stems[i], 1, true) then return true end end
         end
     end
+    return false
+end
+
+local function clientHas(id)
+    local ok, cached = pcall(C_Item.IsItemDataCachedByID, id)
+    return ok and cached == true
+end
+
+local function addRatios(ratios, info, pawnStats)
+    for key, pawnKey in pairs(RATED) do
+        local rating, percent = info.stats and info.stats[key], pawnStats and pawnStats[pawnKey]
+        if type(rating) == "number" and type(percent) == "number" and percent > 0 then
+            local ratio = format("%.2f", rating / percent)
+            ratios[key] = ratios[key] or {}
+            ratios[key][ratio] = (ratios[key][ratio] or 0) + 1
+        end
+    end
+end
+
+local function ratioLine(ratios)
     local found = {}
     for key, counts in pairs(ratios) do
         local parts = {}
@@ -455,9 +478,96 @@ local function pawnCompare(records, scale, lines)
         found[#found + 1] = key .. " " .. table.concat(parts, ", ")
     end
     table.sort(found)
-    lines[#lines + 1] = "rating per 1% (GetItemStats / Pawn's reading): " .. (#found > 0 and table.concat(found, "; ") or "none")
-    lines[#lines + 1] = "## FLF's and Pawn's apart by 5%+, Pawn's own, or with bonus lines: id;name;FLF;Pawn;bonuses"
+    return "rating per 1% (GetItemStats / Pawn's reading): " .. (#found > 0 and table.concat(found, "; ") or "none")
+end
+
+-- the slot's shown items: FLF's score beside Pawn's, and the rating per 1% the two readings give
+local function pawnCompare(records, scale, lines)
+    local ratios, rows = {}, {}
+    for _, record in ipairs(records) do
+        local info = ns.Items.Info(record)
+        local own, why = ns.Pawn.OwnScore(record.id, scale)
+        local pawn, pawnStats = ns.Pawn.PawnReading(record.id, scale)
+        addRatios(ratios, info, pawnStats)
+        local differs = type(own) == "number" and type(pawn) == "number" and math.abs(own - pawn) > 0.05 * math.max(pawn, 1)
+        if differs or why == "pawn" or info.bonuses then
+            rows[#rows + 1] = format("%d;%s;%s;%s;%s;%s;%s", record.id, tostring(info.name),
+                                     own and format("%.2f", own) or tostring(why), pawn and format("%.2f", pawn) or "-",
+                                     bonusText(info.bonuses), tostring(info.fromCache == true),
+                                     differs and equipLines(record.id) or "")
+        end
+    end
+    lines[#lines + 1] = ratioLine(ratios)
+    lines[#lines + 1] = "## FLF's and Pawn's apart by 5%+, Pawn's own, or with bonus lines: id;name;FLF;Pawn;bonuses;"
+                          .. "from the saved cache;equip lines where they differ"
     for _, row in ipairs(rows) do lines[#lines + 1] = row end
+end
+
+-- every listed item the client has: FLF's score beside Pawn's for the scale picked, the bonus lines read, and equip
+-- lines naming an area or creature type that gave none. Pawn reads a hidden tooltip per item: a slice a frame
+function Dump.Scores()
+    local scale, index = ns.ActiveScale(), ns.GetIndex()
+    if not (scale and index) then return ns.Print(L["Pick a scale at the top."]) end
+    ns.Print(L["Going through every item, the dump opens when it's done."])
+    local ratios, apart, fallback, bonuses, missed = {}, {}, {}, {}, {}
+    local counts = {listed = 0, client = 0, own = 0, pawn = 0, agree = 0}
+    ns.Util.RunSliced(function(checkpoint)
+        for _, record in ipairs(index.records) do
+            local id = record.id
+            local info = id and id > 0 and ns.Items.Info(record)
+            if info and info.loaded and info.slot then
+                counts.listed = counts.listed + 1
+                local own, why = ns.Pawn.OwnScore(id, scale)
+                if type(own) == "number" then counts.own = counts.own + 1 end
+                local name = tostring(info.name)
+                if info.bonuses then bonuses[#bonuses + 1] = format("%d;%s;%s", id, name, bonusText(info.bonuses)) end
+                -- asking about one the client lacks would ask the server
+                if clientHas(id) then
+                    counts.client = counts.client + 1
+                    local pawn, pawnStats = ns.Pawn.PawnReading(id, scale)
+                    addRatios(ratios, info, pawnStats)
+                    if type(pawn) == "number" then counts.pawn = counts.pawn + 1 end
+                    local equip = equipLineList(id)
+                    local cached = tostring(info.fromCache == true)
+                    if type(own) == "number" and type(pawn) == "number" then
+                        if math.abs(own - pawn) > 0.05 * math.max(pawn, 1) then
+                            apart[#apart + 1] = format("%d;%s;%s;%.2f;%.2f;%s;%s", id, name, tostring(info.slot), own, pawn,
+                                                       cached, table.concat(equip, " | "))
+                        else
+                            counts.agree = counts.agree + 1
+                        end
+                    end
+                    if why == "pawn" then
+                        fallback[#fallback + 1] = format("%d;%s;%s", id, name, table.concat(equip, " | "))
+                    end
+                    if not info.bonuses and namesBonus(equip) then
+                        missed[#missed + 1] = format("%d;%s;%s;%s", id, name, cached, table.concat(equip, " | "))
+                    end
+                end
+            end
+            checkpoint()
+        end
+    end, function(ok, err, ms)
+        local lines = {}
+        header(lines, "scores")
+        if not ok then lines[#lines + 1] = "stopped: " .. tostring(err) end
+        lines[#lines + 1] = format("scale %s; %d items listed and loaded, %d in the client; FLF scored %d, Pawn %d, the "
+                                     .. "same within 5%%: %d; %.0f ms of work", tostring(scale), counts.listed, counts.client,
+                                   counts.own, counts.pawn, counts.agree, ms or 0)
+        lines[#lines + 1] = ratioLine(ratios)
+        local sections = {
+            {"## FLF's and Pawn's apart by 5%+: id;name;slot;FLF;Pawn;from the saved cache;equip lines", apart},
+            {"## Pawn's own, a stat FLF can't weigh: id;name;equip lines", fallback},
+            {"## bonus lines read: id;name;bonuses", bonuses},
+            {"## equip lines naming an area or creature type, nothing read: id;name;from the saved cache;equip lines", missed},
+        }
+        for _, section in ipairs(sections) do
+            lines[#lines + 1] = ""
+            lines[#lines + 1] = section[1] .. " (" .. #section[2] .. ")"
+            for _, row in ipairs(section[2]) do lines[#lines + 1] = row end
+        end
+        show(L["Scores dump"], lines)
+    end)
 end
 
 local function ago(stamp)
@@ -780,6 +890,8 @@ function Dump.Start(arg)
         show(L["Crafted items dump"], Dump.CraftsText())
     elseif arg == "pawn" then
         show(L["Pawn dump"], Dump.PawnText())
+    elseif arg == "scores" then
+        Dump.Scores()
     elseif arg == "status" then
         show(L["Status dump"], Dump.StatusText())
     elseif arg == "items" or arg == "all" then
@@ -790,6 +902,6 @@ function Dump.Start(arg)
             show(L["Full dump"], Dump.AllText(index))
         end
     else
-        ns.Print(L["Usage: /flf dump stats, fdj, questie, crafts, items, pawn, status or all"])
+        ns.Print(L["Usage: /flf dump stats, fdj, questie, crafts, items, pawn, scores, status or all"])
     end
 end

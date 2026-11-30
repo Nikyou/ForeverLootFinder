@@ -32,6 +32,8 @@ L["the selected slot's items with no Pawn value, and why"] =
   "предметы выбранной ячейки без оценки Pawn и почему"
 L["Commands (also /foreverlootfinder):"] = "Команды (также /foreverlootfinder):"
 L["each addon's state and memory"] = "состояние и память каждого аддона"
+L["every item: FLF's score beside Pawn's, and the bonus lines read"] =
+  "все предметы: оценка FLF рядом с оценкой Pawn и прочитанные бонусы"
 
 -- Features/Favourites.lua
 L["BiS"] = "БиС"
@@ -117,8 +119,11 @@ L["Full dump"] = "Полная выгрузка"
 L["DungeonJournal isn't installed."] = "DungeonJournal не установлен."
 L["Pawn dump"] = "Дамп Pawn"
 L["Status dump"] = "Дамп состояния"
-L["Usage: /flf dump stats, fdj, questie, crafts, items, pawn, status or all"] =
-  "Использование: /flf dump stats, fdj, questie, crafts, items, pawn, status или all"
+L["Going through every item, the dump opens when it's done."] =
+  "Проверяю все предметы, дамп откроется, когда всё будет готово."
+L["Scores dump"] = "Дамп оценок"
+L["Usage: /flf dump stats, fdj, questie, crafts, items, pawn, scores, status or all"] =
+  "Использование: /flf dump stats, fdj, questie, crafts, items, pawn, scores, status или all"
 
 -- Features/ImportExport.lua
 L["Not a Forever LootFinder profile string."] = "Это не строка профиля Forever LootFinder."
