@@ -96,6 +96,8 @@ L["Sold by %s"] = "Продаёт %s"
 L["Taught by a trainer."] = "Изучается у учителя."
 L["No addon lists where the recipe comes from."] = "Ни один аддон не знает, где взять рецепт."
 L["+%d%% upgrade"] = "+%d%% улучшение"
+L["With: %s"] = "Вместе с: %s"
+L["(bank)"] = "(банк)"
 
 -- Features/Reminder.lua
 L["Favourites in this dungeon"] = "Избранное в этом подземелье"
@@ -226,7 +228,6 @@ L["new"] = "новый"
 L["Name"] = "Название"
 L["Unique: already equipped"] = "Уникальный: уже надет"
 L["Unique: already owned"] = "Уникальный: уже есть"
-L["Two-hand weapon equipped."] = "Надето двуручное оружие."
 L["Slot empty."] = "Ячейка пуста."
 L["Pawn (%s): %.1f"] = "Pawn (%s): %.1f"
 L["Set: %s (%s)"] = "Комплект: %s (%s)"
@@ -275,6 +276,8 @@ L["Random bonus: which ones it can roll isn't known."] =
 L["(+%d more)"] = "(и ещё %d)"
 L["Random bonuses that fit: %s"] = "Подходящие случайные бонусы: %s"
 L["Random bonuses: %s"] = "Случайные бонусы: %s"
+L["No off-hand in your bags or bank."] = "В сумках и банке нет предмета для левой руки."
+L["No main hand in your bags or bank."] = "В сумках и банке нет оружия для правой руки."
 
 -- UI/Menu.lua
 L["Remove from favourites"] = "Убрать из избранного"
@@ -863,6 +866,12 @@ L["Scores"] = "Оценки"
 L["Pawn's own numbers"] = "Числа самого Pawn"
 L["Off: LootFinder works out Pawn's scales itself. Faster, and Forever's hit and crit count for spells too."] =
   "Выкл.: LootFinder сам считает шкалы Pawn. Быстрее, и меткость и крит Forever учитываются и для заклинаний."
+L["Item for the other hand"] = "Предмет для другой руки"
+L["Beside a two-hander: \"With:\" under a one-hander's or off-hand's score, the best item for the other hand from your bags or bank and the pair's score."] =
+  "Рядом с двуручным оружием: «Вместе с:» под оценкой одноручного оружия или предмета для левой руки — лучший предмет для другой руки из сумок или банка и оценка пары."
+L["Also where the score is Pawn's"] = "И там, где оценка совпадает с Pawn"
+L["Pawn shows no upgrade for these beside a two-hander."] =
+  "Pawn не показывает для них улучшение рядом с двуручным оружием."
 
 -- UI/Marks.lua
 L["Upgrade arrow"] = "Стрелка улучшения"

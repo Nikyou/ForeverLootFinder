@@ -467,11 +467,7 @@ local function compareLines(tooltip, row, opts)
     elseif compare.unique == "owned" then
         tooltip:AddLine(L["Unique: already owned"], 1, 0.6, 0.2)
     end
-    if compare.twoHandBlock then
-        tooltip:AddLine(L["Two-hand weapon equipped."], 0.7, 0.7, 0.7)
-    elseif compare.empty then
-        tooltip:AddLine(L["Slot empty."], 0.7, 0.7, 0.7)
-    end
+    if compare.empty then tooltip:AddLine(L["Slot empty."], 0.7, 0.7, 0.7) end
     -- no stat diff, the game's Shift compare already shows it
     if scale then
         local value = row.pawn or ns.Pawn.Value(record.id, scale)
@@ -481,6 +477,13 @@ local function compareLines(tooltip, row, opts)
             local text =
               ns.Pawn.UsesPawn(scale) and format(L["Pawn (%s): %.1f"], label, value) or format("%s: %.1f", label, value)
             tooltip:AddDoubleLine(text, upgrade, 1, 1, 1)
+            local with = compare.pairValue and ns.Tooltip.WithText(compare, format("%.1f", compare.pairValue))
+            if with then tooltip:AddLine(with, 1, 1, 1, true) end
+            if compare.alone then
+                local note = compare.alone == "off" and L["No off-hand in your bags or bank."]
+                               or L["No main hand in your bags or bank."]
+                tooltip:AddLine(note, 0.7, 0.7, 0.7, true)
+            end
         end
         if record.randomBonus then
             tooltip:AddLine(L["Scores count base stats only; the bonus is random."], 0.7, 0.7, 0.7, true)

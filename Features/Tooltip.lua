@@ -395,6 +395,28 @@ end
 local owners = setmetatable({}, {__mode = "k"})
 function Tooltip.SetOwn(owner, own) owners[owner] = own end
 
+-- icon and name in its quality's colour, a random bonus's name too. link: the copy meant, else the item's own
+function Tooltip.ItemText(id, link)
+    if type(link) ~= "string" or isSecret(link) then link = select(2, C_Item.GetItemInfo(id)) end
+    local color, name
+    if type(link) == "string" and not isSecret(link) then color, name = link:match("^(|c.-)|H.-|h%[(.-)%]|h") end
+    if not name then name = ns.Items.Info({key = id, id = id}).name or ("item:" .. id) end
+    local text = (color or "|cffffffff") .. name .. "|r"
+    local icon = select(5, ns.Util.SafeCall(C_Item.GetItemInfoInstant, id))
+    if icon then text = "|T" .. icon .. ":0|t " .. text end
+    return text
+end
+
+-- the carried item for the other hand beside a two-hander worn, and what the pair is worth. score: the pair's, as
+-- the line above prints it
+function Tooltip.WithText(compare, score)
+    local item = compare and compare.partner
+    if not item then return nil end
+    local text = Tooltip.ItemText(item.id, item.link) .. "  " .. score
+    if item.where == "bank" then text = text .. " " .. L["(bank)"] end
+    return format(L["With: %s"], text)
+end
+
 -- never chosen: on with Pawn only, so a player without it doesn't get a GearQuest line on every item
 function Tooltip.ScoresOn()
     local scores = ns.addon.db.profile.tooltip.scores
@@ -423,6 +445,7 @@ function Tooltip.ScoreLines(id, info, link)
     local numberFormat = "%." .. (pawnSettings and pawnSettings.digits or 1) .. "f"
     local function shown(value) return format(numberFormat, tostring(value)) end
     local character = ns.Character()
+    local withOn = settings.withPartner ~= false
     local lines = {}
     for _, scale in ipairs(scales) do
         local base = copy and Pawn.LinkValue(id, copy, scale) or Pawn.ScoreNow(id, scale)
@@ -432,11 +455,17 @@ function Tooltip.ScoreLines(id, info, link)
         local pawnValue = pawnValues[scale]
         -- FLF keeps two decimals, so a hundredth apart is the same score
         local differs = pawnValue == nil or math.abs(base - pawnValue) >= 0.01 and shown(pawnValue) ~= text
-        if (base > 0 or bonus ~= 0) and (differs or bonus ~= 0) then
+        local showUpgrade = not pawnSettings or pawnSettings.upgrades
+        local compare
+        if showUpgrade or withOn then compare = ns.Owned.Compare({id = id}, info, scale, character.class, character.level) end
+        local with = withOn and compare and compare.partner
+                       and Tooltip.WithText(compare, Pawn.Color(scale) .. shown(compare.pairValue) .. "|r")
+        -- beside a two-hander Pawn has no upgrade for it: the pair's score is FLF's alone, so its line shows
+        local paired = with and settings.pairAlways ~= false
+        if (base > 0 or bonus ~= 0) and (differs or bonus ~= 0 or paired) then
             if bonus ~= 0 then text = text .. " (" .. shown(base + bonus) .. ")" end
             local line = Pawn.Color(scale) .. "FLF " .. Pawn.TooltipLabel(scale) .. ":  " .. text
-            if not pawnSettings or pawnSettings.upgrades then
-                local compare = ns.Owned.Compare({id = id}, info, scale, character.class, character.level)
+            if showUpgrade then
                 local upgrade = compare.unique ~= "equipped" and compare.upgrade
                 if upgrade and upgrade > 0 then
                     local annotation = pawnSettings and pawnSettings.upgradeFormat
@@ -454,6 +483,7 @@ function Tooltip.ScoreLines(id, info, link)
                 if at then left, right = line:sub(1, at - 1), line:sub(1, 10) .. line:sub(at + 3) end
             end
             lines[#lines + 1] = {text = left, right = right}
+            if with then lines[#lines + 1] = {text = "  " .. with} end
         end
     end
     return lines

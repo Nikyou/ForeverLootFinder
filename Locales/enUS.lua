@@ -90,6 +90,8 @@ L["Sold by %s"] = true
 L["Taught by a trainer."] = true
 L["No addon lists where the recipe comes from."] = true
 L["+%d%% upgrade"] = true
+L["With: %s"] = true
+L["(bank)"] = true
 
 -- Features/Reminder.lua
 L["Favourites in this dungeon"] = true
@@ -212,7 +214,6 @@ L["new"] = true
 L["Name"] = true
 L["Unique: already equipped"] = true
 L["Unique: already owned"] = true
-L["Two-hand weapon equipped."] = true
 L["Slot empty."] = true
 L["Pawn (%s): %.1f"] = true
 L["Set: %s (%s)"] = true
@@ -256,6 +257,8 @@ L["Random bonus: which ones it can roll isn't known."] = true
 L["(+%d more)"] = true
 L["Random bonuses that fit: %s"] = true
 L["Random bonuses: %s"] = true
+L["No off-hand in your bags or bank."] = true
+L["No main hand in your bags or bank."] = true
 
 -- UI/Menu.lua
 L["Remove from favourites"] = true
@@ -782,6 +785,11 @@ L["Each of Pawn's scales, where the number differs from Pawn's."] = true
 L["Scores"] = true
 L["Pawn's own numbers"] = true
 L["Off: LootFinder works out Pawn's scales itself. Faster, and Forever's hit and crit count for spells too."] = true
+L["Item for the other hand"] = true
+L["Beside a two-hander: \"With:\" under a one-hander's or off-hand's score, the best item for the other hand from your bags or bank and the pair's score."] =
+  true
+L["Also where the score is Pawn's"] = true
+L["Pawn shows no upgrade for these beside a two-hander."] = true
 
 -- UI/Marks.lua
 L["Upgrade arrow"] = true

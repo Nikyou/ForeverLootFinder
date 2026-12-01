@@ -90,6 +90,8 @@ if not L then return end
 -- L["Taught by a trainer."] = true -- Translation missing
 -- L["No addon lists where the recipe comes from."] = true -- Translation missing
 -- L["+%d%% upgrade"] = true -- Translation missing
+-- L["With: %s"] = true -- Translation missing
+-- L["(bank)"] = true -- Translation missing
 
 -- Features/Reminder.lua
 -- L["Favourites in this dungeon"] = true -- Translation missing
@@ -212,7 +214,6 @@ if not L then return end
 -- L["Name"] = true -- Translation missing
 -- L["Unique: already equipped"] = true -- Translation missing
 -- L["Unique: already owned"] = true -- Translation missing
--- L["Two-hand weapon equipped."] = true -- Translation missing
 -- L["Slot empty."] = true -- Translation missing
 -- L["Pawn (%s): %.1f"] = true -- Translation missing
 -- L["Set: %s (%s)"] = true -- Translation missing
@@ -256,6 +257,8 @@ if not L then return end
 -- L["(+%d more)"] = true -- Translation missing
 -- L["Random bonuses that fit: %s"] = true -- Translation missing
 -- L["Random bonuses: %s"] = true -- Translation missing
+-- L["No off-hand in your bags or bank."] = true -- Translation missing
+-- L["No main hand in your bags or bank."] = true -- Translation missing
 
 -- UI/Menu.lua
 -- L["Remove from favourites"] = true -- Translation missing
@@ -780,6 +783,10 @@ if not L then return end
 -- L["Scores"] = true -- Translation missing
 -- L["Pawn's own numbers"] = true -- Translation missing
 -- L["Off: LootFinder works out Pawn's scales itself. Faster, and Forever's hit and crit count for spells too."] = true -- Translation missing
+-- L["Item for the other hand"] = true -- Translation missing
+-- L["Beside a two-hander: \"With:\" under a one-hander's or off-hand's score, the best item for the other hand from your bags or bank and the pair's score."] = true -- Translation missing
+-- L["Also where the score is Pawn's"] = true -- Translation missing
+-- L["Pawn shows no upgrade for these beside a two-hander."] = true -- Translation missing
 
 -- UI/Marks.lua
 -- L["Upgrade arrow"] = true -- Translation missing
