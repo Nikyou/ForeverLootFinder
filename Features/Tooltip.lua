@@ -395,7 +395,7 @@ end
 local owners = setmetatable({}, {__mode = "k"})
 function Tooltip.SetOwn(owner, own) owners[owner] = own end
 
--- never chosen: on where Pawn shows its scores. without Pawn they'd be GearQuest's lines on every item, so off
+-- never chosen: on with Pawn only, so a player without it doesn't get a GearQuest line on every item
 function Tooltip.ScoresOn()
     local scores = ns.addon.db.profile.tooltip.scores
     if scores == nil then return ns.Pawn.IsInstalled() end
