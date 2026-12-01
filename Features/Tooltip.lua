@@ -395,13 +395,20 @@ end
 local owners = setmetatable({}, {__mode = "k"})
 function Tooltip.SetOwn(owner, own) owners[owner] = own end
 
+-- never chosen: on where Pawn shows its scores. without Pawn they'd be GearQuest's lines on every item, so off
+function Tooltip.ScoresOn()
+    local scores = ns.addon.db.profile.tooltip.scores
+    if scores == nil then return ns.Pawn.IsInstalled() end
+    return scores == true
+end
+
 -- "FLF Enhancement: 200 (215)": FLF's score and, when it differs, the one with the creature type and area picked.
 -- beside Pawn's lines only where the numbers aren't Pawn's. {text, right} each, right for Pawn's numbers on the right.
 -- link: the copy shown, scored as it is when it has a random bonus
 function Tooltip.ScoreLines(id, info, link)
     local settings = ns.addon.db.profile.tooltip
     local Pawn = ns.Pawn
-    if not (settings.scores and info and info.slot and Pawn.IsReady()) then return {} end
+    if not (Tooltip.ScoresOn() and info and info.slot and Pawn.IsReady()) then return {} end
     local copy = ns.Util.RandomBonus(link) and ns.Util.WithoutEnchant(link) or nil
     local shown = Pawn.ShownScales(id, copy)
     local pawnValues, scales = {}, {}
@@ -501,7 +508,7 @@ local function onItemTooltip(tooltip, data)
     local owner = tooltip.GetOwner and tooltip:GetOwner()
     local own = owner and owners[owner] or nil
     -- FLF's window has its score on the row's own lines
-    if not own and id > 0 and ns.addon.db.profile.tooltip.scores then
+    if not own and id > 0 and Tooltip.ScoresOn() then
         -- hooked once Pawn has hooked, or ours would run first
         if not settersHooked and (ns.Pawn.IsReady() or not ns.Pawn.IsInstalled()) then hookSetters() end
         pendingScores[tooltip] = id

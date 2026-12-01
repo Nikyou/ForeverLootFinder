@@ -202,10 +202,11 @@ local function refresh()
     controls.auction:SetChecked(p.tooltip.auction == true)
     local pawn = ns.Pawn.IsInstalled()
     local needsPawn = {needs = {"Pawn"}}
-    controls.scores:SetChecked(p.tooltip.scores == true)
+    local scores = ns.Tooltip.ScoresOn()
+    controls.scores:SetChecked(scores)
     setUsable(controls.scores, ns.Pawn.IsReady(), {needs = {"Pawn", "GearQuest Forever"}})
     controls.scoresWithPawn:SetChecked(p.tooltip.scoresWithPawn ~= false)
-    setUsable(controls.scoresWithPawn, pawn and p.tooltip.scores == true, not pawn and needsPawn or nil)
+    setUsable(controls.scoresWithPawn, pawn and scores, not pawn and needsPawn or nil)
     controls.fromPawn:SetChecked(p.scores.fromPawn == true)
     setUsable(controls.fromPawn, pawn, needsPawn)
 end

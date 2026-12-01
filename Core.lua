@@ -36,8 +36,9 @@ local defaults = {
             unlearned = true,
         },
         stars = true,
-        -- allItems: every tooltip, not only FLF's windows. auction off by default, Auctionator has its own line
-        tooltip = {allItems = false, favourite = true, otherChars = false, auction = false, scores = false, scoresWithPawn = true},
+        -- allItems: every tooltip, not only FLF's windows. auction off by default, Auctionator has its own line.
+        -- scores unset: on with Pawn, beside its lines (Tooltip.ScoresOn)
+        tooltip = {allItems = false, favourite = true, otherChars = false, auction = false, scoresWithPawn = true},
         -- fromPawn: Pawn's own numbers for its scales instead of FLF's
         scores = {fromPawn = false},
         dungeonTab = {hideEmpty = false, byBoss = false},
