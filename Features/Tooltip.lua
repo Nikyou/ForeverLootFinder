@@ -514,7 +514,14 @@ local function addScores(tooltip, worn)
     if not id then return end
     pendingScores[tooltip] = nil
     if not tooltip:IsShown() then return end
-    local _, link = tooltip:GetItem()
+    local _, link
+    local util = rawget(_G, "TooltipUtil")
+    if tooltip.GetItem then
+        _, link = tooltip:GetItem()
+    elseif util and util.GetDisplayedItem then
+        -- Forever's comparison tooltips have no GetItem
+        _, link = util.GetDisplayedItem(tooltip)
+    end
     if isSecret(link) then link = nil end
     local lines = Tooltip.ScoreLines(id, ns.Items.Info({key = id, id = id}, true), link, worn)
     for _, line in ipairs(lines) do
