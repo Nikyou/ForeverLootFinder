@@ -1,17 +1,16 @@
 #### 1.6.1
 ##### New
-* Weapons are compared as a pair: beside a two-hander, a one-hander or off-hand counts your best item from bags or bank for the other hand.
-* "Upgrades only" can show items with the same score too.
+* Weapons are scored as a pair: beside a two-hander, a one-hander or off-hand counts your best item for the other hand from bags or bank.
+* "Upgrades only" can also show items with the same score.
 
 ##### Changed
-* Upgrades follow Pawn 2.14.11: a worn ring, trinket or weapon the scale finds nothing in (a "Use:" trinket, a main-hand weapon on Pawn's off-hand scale) no longer makes everything for that slot an upgrade.
+* Upgrades follow Pawn 2.14.11: a worn item the scale gives nothing for, like a "Use:" trinket, no longer makes everything for that slot an upgrade.
 
 ##### Fixed
-* On Pawn's "Rogue: Off Hand" scale, a fast but weak dagger showed as an upgrade over your main-hand weapon. One-handers there are now weighed against your off-hand.
-* With two "Use:" trinkets worn, every trinket with stats showed as an upgrade.
-* Items less than half a percent better showed an upgrade arrow, and "+0% upgrade" on tooltips.
-* LootFinder's score was missing from the tooltip of the item you wear when comparing, and gear you wear could show an upgrade over your other ring or trinket.
-* With Syndicator, items in your bank didn't count as owned until you opened the bank with LootFinder on.
+* On Pawn's "Rogue: Off Hand" scale, a fast but weak dagger showed as an upgrade over your main-hand weapon.
+* Items less than half a percent better showed an upgrade arrow and "+0% upgrade".
+* The item you wear had no LootFinder score when comparing, and could show as an upgrade over your other ring or trinket.
+* With Syndicator, bank items didn't count as owned until you opened the bank.
 
 #### 1.6.0
 ##### New
