@@ -1,4 +1,7 @@
 #### 1.6.1
+##### New
+* Weapons are compared as a pair: beside a two-hander, a one-hander or off-hand counts your best item from bags or bank for the other hand.
+
 ##### Changed
 * Upgrades follow Pawn 2.14.11: a worn ring, trinket or weapon the scale finds nothing in (a "Use:" trinket, a main-hand weapon on Pawn's off-hand scale) no longer makes everything for that slot an upgrade.
 
