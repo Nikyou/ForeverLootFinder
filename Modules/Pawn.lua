@@ -200,6 +200,13 @@ function Pawn.Bonus(id, scale)
     return Score.Value(pawnStats, scaleWeights.weights, scaleWeights.normalization, scaleWeights.total)
 end
 
+-- a scale that makes a main-hand weapon worthless is made for the off hand ("Rogue: Off Hand")
+function Pawn.IsOffHandScale(scale)
+    if not scale or isGearQuest(scale) then return false end
+    local scaleWeights = weightsOf(scale)
+    return scaleWeights ~= nil and (scaleWeights.weights.MainHandDps or 0) <= -1000000
+end
+
 -- what a weapon's damage adds to its score, 0 for anything else
 function Pawn.DamageValue(id, scale)
     if not (id and scale and Pawn.Exists(scale)) then return 0 end
@@ -211,9 +218,8 @@ function Pawn.DamageValue(id, scale)
         return ns.GearQuest.Score({DPS = info.dps}, item.equipLoc, scale) or 0
     end
     local scaleWeights = weightsOf(scale)
-    if not scaleWeights then return 0 end
-    -- a scale that can't use a main hand weapon is made for the off hand, its weights already say so
-    if (scaleWeights.weights.MainHandDps or 0) <= -1000000 then return 0 end
+    -- an off-hand scale's weights already say what the off hand is worth
+    if not scaleWeights or Pawn.IsOffHandScale(scale) then return 0 end
     return Score.DamageValue(item, scaleWeights.weights, scaleWeights.normalization, scaleWeights.total)
 end
 

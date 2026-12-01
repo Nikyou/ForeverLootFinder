@@ -255,7 +255,9 @@ function Owned.CompareWith(env, record, info)
         candidates = {MAIN_HAND}
         partnerHand = info.slot == "OFFHAND" and "main" or "off"
     elseif info.slot == "ONEHAND" and env.dualWield then
-        candidates = {MAIN_HAND, OFF_HAND}
+        -- Pawn weighs a one-hander against the weaker hand, so on its off-hand scale a fast junk dagger beat the main
+        -- hand's sword
+        candidates = env.offHandScale and {OFF_HAND} or {MAIN_HAND, OFF_HAND}
     else
         candidates = slots
     end
@@ -550,6 +552,7 @@ function Owned.Env(scale, class, level)
         local share = Owned.OffHandShare(class)
         env.offHandCut = function(id) return Pawn.DamageValue(id, scale) * (1 - share) end
         env.partner = function(hand, exclude) return bestPartner(env, hand, exclude) end
+        env.offHandScale = Pawn.IsOffHandScale(scale)
     end
     -- don't keep an env made before Pawn was ready
     if usePawn or not scale then envCache[key] = env end
