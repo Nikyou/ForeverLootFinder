@@ -5,6 +5,9 @@
 ##### Changed
 * Upgrades follow Pawn 2.14.11: a worn ring, trinket or weapon the scale finds nothing in (a "Use:" trinket, a main-hand weapon on Pawn's off-hand scale) no longer makes everything for that slot an upgrade.
 
+##### Fixed
+* On Pawn's "Rogue: Off Hand" scale, a fast but weak dagger showed as an upgrade over your main-hand weapon. One-handers there are now weighed against your off-hand.
+
 #### 1.6.0
 ##### New
 * Pick a creature type and an area beside the scale: scores then count gear that's stronger against Undead, in Forest areas and the like.
