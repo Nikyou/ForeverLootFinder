@@ -38,6 +38,8 @@ local OFF_HAND_TALENTS = {
 -- what can go beside a weapon in the main hand, and what can hold one there
 local OFF_PARTNER = {INVTYPE_SHIELD = true, INVTYPE_HOLDABLE = true, INVTYPE_WEAPON = "dual", INVTYPE_WEAPONOFFHAND = "dual"}
 local MAIN_PARTNER = {INVTYPE_WEAPON = true, INVTYPE_WEAPONMAINHAND = true}
+-- Pawn's: under half a percent better isn't an upgrade. FLF's window still lists those
+Owned.MIN_UPGRADE = 0.005
 
 local equipped = {} -- [id] = {invSlot, ...}
 local inBags = {}
@@ -277,6 +279,9 @@ function Owned.CompareWith(env, record, info)
         else
             local va, vb = env.slotValue(candidates[1]), env.slotValue(candidates[2])
             if type(va) == "number" and type(vb) == "number" then
+                -- Pawn shows no trinket upgrades at all, a "Use:" one is worth 0 to it. with two worn there's nothing to
+                -- weigh against
+                if info.slot == "TRINKET" and va == 0 and vb == 0 then result.unscored = true end
                 local low, high = candidates[1], candidates[2]
                 if vb < va then low, high = high, low end
                 -- as Pawn 2.14.11: one worth 0 (a main hand on "Rogue: Off Hand", a "Use:" trinket) is worn for
@@ -306,7 +311,7 @@ function Owned.CompareWith(env, record, info)
     end
 
     -- an equipped unique item is never an upgrade, whatever Pawn says
-    if result.unique == "equipped" then
+    if result.unique == "equipped" or result.unscored then
         result.upgrade, result.upgradeKnown = nil, true
         return result
     end
@@ -377,7 +382,8 @@ function Owned.CompareWith(env, record, info)
         result.emptySlot = not worn
         result.overNothing = worn and newTotal > 0 or nil
     else
-        result.upgrade = (newTotal - base) / base
+        -- scores keep two decimals: a pair's sum can be a hair off the same score
+        result.upgrade = math.abs(newTotal - base) < 0.005 and 0 or (newTotal - base) / base
     end
     return result
 end

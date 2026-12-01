@@ -69,6 +69,7 @@ function Filter.Defaults()
         search = "",
         hideOwned = false,
         pawnUpgradesOnly = false,
+        pawnUpgradesSame = false,
     }
 end
 
@@ -579,7 +580,7 @@ function Filter.Evaluate(record, info, state, ctx, ignoreSlot, skipUpgrade)
         local upgrade = ctx.pawnUpgrade(record, info)
         if upgrade == nil then
             unknown = true
-        elseif upgrade <= 0 then
+        elseif not Filter.UpgradePasses(upgrade, state) then
             return "fail", nil, "upgrade"
         end
     end
@@ -618,6 +619,9 @@ function Filter.CountBySlot(records, infoOf, state, ctx)
     return counts
 end
 
+-- any score above what's worn, Pawn's half a percent or not. the same score only with its box
+function Filter.UpgradePasses(upgrade, state) return upgrade > 0 or upgrade == 0 and state.pawnUpgradesSame == true end
+
 -- rows of one slot and the rail's counts in one pass. third result: the other slots whose count is a guess, or
 -- false. their items load when the slot is shown, and "Pawn upgrades only" uses the values Pawn already has
 function Filter.RunWithCounts(records, infoOf, state, ctx, slot)
@@ -642,7 +646,7 @@ function Filter.RunWithCounts(records, infoOf, state, ctx, slot)
                 local upgrade = ctx.pawnUpgradePeek and ctx.pawnUpgradePeek(record, info)
                 if upgrade == nil then
                     if loadable then rough(itemSlot) end
-                elseif upgrade <= 0 then
+                elseif not Filter.UpgradePasses(upgrade, state) then
                     shows = false
                 end
             end

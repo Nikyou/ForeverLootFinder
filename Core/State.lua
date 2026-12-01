@@ -383,7 +383,8 @@ function ns.FilterContext(charKey)
             if record.id > 0 and not info.unique and ns.Pawn.Lookup(record.id, scale) == nil then return nil end
             local result = compare(record, info)
             if result.unique == "equipped" then return -1 end
-            if result.upgradeKnown and result.upgrade == nil then return 0 end
+            -- nothing to weigh: never the same score
+            if result.upgradeKnown and result.upgrade == nil then return -1 end
             return result.upgrade
         end or nil,
         -- the other slots' counts: known values only, the rest asked for behind the shown slot's
@@ -393,7 +394,7 @@ function ns.FilterContext(charKey)
             if record.id > 0 and ns.Pawn.Peek(record.id, scale) == nil then return nil end
             local result = compare(record, info)
             if result.unique == "equipped" then return -1 end
-            if result.upgradeKnown and result.upgrade == nil then return 0 end
+            if result.upgradeKnown and result.upgrade == nil then return -1 end
             return result.upgrade
         end or nil,
         auctionPrice = ns.Auctionator.Active() and function(record, info)

@@ -78,7 +78,7 @@ Marks.LIST = {
         show = function(_, item, env)
             if not env.upgrade or not item.row.info.loaded then return false end
             local upgrade = env.upgrade(item.row.record, item.row.info)
-            return upgrade ~= nil and upgrade > 0
+            return upgrade ~= nil and upgrade > ns.Owned.MIN_UPGRADE
         end,
     }, {
         key = "star",
@@ -251,7 +251,7 @@ function Marks.Env(ctx, tab, upgradesApply)
     local profile = ns.addon.db.profile
     local filters = ns.MainWindow.Filters(tab)
     -- with "Upgrades only" on, every item shown is one
-    local upgradesOnly = upgradesApply and filters.pawnUpgradesOnly
+    local upgradesOnly = upgradesApply and filters.pawnUpgradesOnly and not filters.pawnUpgradesSame
     -- "Only what I can craft" without its unlearned boxes: every craft shown is learned
     local allLearned = filters.craftKnown and ctx.recipes ~= nil and not (filters.craftUnlearnedBoP or filters.craftUnlearnedBoE)
     return {

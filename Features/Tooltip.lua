@@ -467,7 +467,7 @@ function Tooltip.ScoreLines(id, info, link)
             local line = Pawn.Color(scale) .. "FLF " .. Pawn.TooltipLabel(scale) .. ":  " .. text
             if showUpgrade then
                 local upgrade = compare.unique ~= "equipped" and compare.upgrade
-                if upgrade and upgrade > 0 then
+                if upgrade and upgrade > ns.Owned.MIN_UPGRADE then
                     local annotation = pawnSettings and pawnSettings.upgradeFormat
                     if annotation then
                         line = format(annotation, line, 100 * upgrade, "")
