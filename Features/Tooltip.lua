@@ -426,8 +426,8 @@ end
 
 -- "FLF Enhancement: 200 (215)": FLF's score and, when it differs, the one with the creature type and area picked.
 -- beside Pawn's lines only where the numbers aren't Pawn's. {text, right} each, right for Pawn's numbers on the right.
--- link: the copy shown, scored as it is when it has a random bonus
-function Tooltip.ScoreLines(id, info, link)
+-- link: the copy shown, scored as it is when it has a random bonus. worn: the copy worn, never its own upgrade
+function Tooltip.ScoreLines(id, info, link, worn)
     local settings = ns.addon.db.profile.tooltip
     local Pawn = ns.Pawn
     if not (Tooltip.ScoresOn() and info and info.slot and Pawn.IsReady()) then return {} end
@@ -457,7 +457,9 @@ function Tooltip.ScoreLines(id, info, link)
         local differs = pawnValue == nil or math.abs(base - pawnValue) >= 0.01 and shown(pawnValue) ~= text
         local showUpgrade = not pawnSettings or pawnSettings.upgrades
         local compare
-        if showUpgrade or withOn then compare = ns.Owned.Compare({id = id}, info, scale, character.class, character.level) end
+        if not worn and (showUpgrade or withOn) then
+            compare = ns.Owned.Compare({id = id}, info, scale, character.class, character.level)
+        end
         local with = withOn and compare and compare.partner
                        and Tooltip.WithText(compare, Pawn.Color(scale) .. shown(compare.pairValue) .. "|r")
         -- beside a two-hander Pawn has no upgrade for it: the pair's score is FLF's alone, so its line shows
@@ -465,7 +467,7 @@ function Tooltip.ScoreLines(id, info, link)
         if (base > 0 or bonus ~= 0) and (differs or bonus ~= 0 or paired) then
             if bonus ~= 0 then text = text .. " (" .. shown(base + bonus) .. ")" end
             local line = Pawn.Color(scale) .. "FLF " .. Pawn.TooltipLabel(scale) .. ":  " .. text
-            if showUpgrade then
+            if showUpgrade and compare then
                 local upgrade = compare.unique ~= "equipped" and compare.upgrade
                 if upgrade and upgrade > ns.Owned.MIN_UPGRADE then
                     local annotation = pawnSettings and pawnSettings.upgradeFormat
@@ -497,17 +499,24 @@ local SETTERS = {
     "SetLootItem", "SetLootRollItem", "SetMerchantItem", "SetQuestItem", "SetQuestLogItem", "SetSendMailItem",
     "SetTradePlayerItem", "SetTradeTargetItem", "SetTradeSkillItem", "SetRecipeResultItem",
 }
+-- the tooltips beside an item that show what's worn, each pair filled by its first one
+local COMPARE = {{"ShoppingTooltip1", "ShoppingTooltip2"}, {"ItemRefShoppingTooltip1", "ItemRefShoppingTooltip2"}}
 local pendingScores = setmetatable({}, {__mode = "k"})
 local settersHooked = false
 
-local function addScores(tooltip)
+local function isCompare(tooltip)
+    for _, pair in ipairs(COMPARE) do if tooltip == rawget(_G, pair[1]) or tooltip == rawget(_G, pair[2]) then return true end end
+    return false
+end
+
+local function addScores(tooltip, worn)
     local id = pendingScores[tooltip]
     if not id then return end
     pendingScores[tooltip] = nil
     if not tooltip:IsShown() then return end
     local _, link = tooltip:GetItem()
     if isSecret(link) then link = nil end
-    local lines = Tooltip.ScoreLines(id, ns.Items.Info({key = id, id = id}, true), link)
+    local lines = Tooltip.ScoreLines(id, ns.Items.Info({key = id, id = id}, true), link, worn)
     for _, line in ipairs(lines) do
         if line.right then
             tooltip:AddDoubleLine(line.text, line.right)
@@ -518,20 +527,42 @@ local function addScores(tooltip)
     if #lines > 0 then tooltip:Show() end
 end
 
+-- SetInventoryItem also shows the bank's slots
+local function wornSlot(unit, slot) return unit == "player" and type(slot) == "number" and slot >= 1 and slot <= 19 end
+
 local function hookSetters()
     settersHooked = true
     for _, tooltip in ipairs({GameTooltip, ItemRefTooltip}) do
         for _, name in ipairs(SETTERS) do
             if type(tooltip[name]) == "function" then
-                hooksecurefunc(tooltip, name, function(self) ns.Guard(addScores, self) end)
+                hooksecurefunc(tooltip, name,
+                               function(self, ...)
+                    ns.Guard(addScores, self, name == "SetInventoryItem" and wornSlot(...))
+                end)
             end
+        end
+    end
+    -- Classic's compare tooltips are set through SetCompareItem, newer clients' through ProcessInfo
+    for _, pair in ipairs(COMPARE) do
+        local first, second = rawget(_G, pair[1]), rawget(_G, pair[2])
+        for _, tooltip in ipairs({first, second}) do
+            if type(tooltip) == "table" and type(tooltip.ProcessInfo) == "function" then
+                hooksecurefunc(tooltip, "ProcessInfo", function(self) ns.Guard(addScores, self, true) end)
+            end
+        end
+        if type(first) == "table" and type(first.SetCompareItem) == "function" then
+            hooksecurefunc(first, "SetCompareItem", function()
+                ns.Guard(addScores, first, true)
+                if second then ns.Guard(addScores, second, true) end
+            end)
         end
     end
 end
 
 -- Pawn and FDJ scan items on hidden tooltips of their own
 local function onItemTooltip(tooltip, data)
-    if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end
+    local compare = isCompare(tooltip)
+    if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip and not compare then return end
     if type(data) ~= "table" or isSecret(data) then return end
     local id = data.id
     if isSecret(id) or type(id) ~= "number" then return end
@@ -542,8 +573,10 @@ local function onItemTooltip(tooltip, data)
         -- hooked once Pawn has hooked, or ours would run first
         if not settersHooked and (ns.Pawn.IsReady() or not ns.Pawn.IsInstalled()) then hookSetters() end
         pendingScores[tooltip] = id
-        C_Timer.After(0, function() ns.Guard(addScores, tooltip) end)
+        C_Timer.After(0, function() ns.Guard(addScores, tooltip, compare) end)
     end
+    -- the worn item beside: Pawn's and FLF's score lines only
+    if compare then return end
     local index = ns.GetIndex()
     local record = index and index.byKey[id]
     if not record then
