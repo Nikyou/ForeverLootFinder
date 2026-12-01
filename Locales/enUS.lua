@@ -3,7 +3,6 @@ local L = LibStub("AceLocale-3.0"):NewLocale("ForeverLootFinder", "enUS", true)
 if not L then return end
 
 -- Core.lua
-L["Error (shown once): %s"] = true
 L["Copy your Dungeon Journal favourites: Favourites tab, \"Import FDJ favourites\"."] = true
 L["open the window"] = true
 L["open the settings"] = true

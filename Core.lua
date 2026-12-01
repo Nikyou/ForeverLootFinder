@@ -199,30 +199,31 @@ end
 function addon:Print(...) print("|cff66ccff" .. ns.TITLE .. "|r:", ...) end
 function ns.Print(...) addon:Print(...) end
 
--- one chat notice per session, the rest go to /flf dump all
+-- the game's error handler gets every error; the last few stay for /flf dump all
 local MAX_ERRORS = 10
 local errors = {} -- oldest first
-local errorNoticeShown = false
 
 function ns.ReportError(err, stack)
     local message = tostring(err)
+    local known = false
     for _, entry in ipairs(errors) do
         if entry.message == message then
             entry.count = entry.count + 1
-            return
+            known = true
+            break
         end
     end
-    errors[#errors + 1] = {message = message, stack = stack, count = 1}
-    if #errors > MAX_ERRORS then table.remove(errors, 1) end
-    if not errorNoticeShown then
-        errorNoticeShown = true
-        addon:Print(format(L["Error (shown once): %s"], message))
+    if not known then
+        errors[#errors + 1] = {message = message, stack = stack, count = 1}
+        if #errors > MAX_ERRORS then table.remove(errors, 1) end
     end
+    local handler = geterrorhandler and geterrorhandler()
+    if handler then handler(err) end
 end
 
 function ns.Errors() return errors end
 
--- the handler runs before unwinding, so the stack is still there
+-- the handler runs before unwinding, so the stack is still there for us and BugGrabber
 local function onError(err)
     ns.ReportError(err, debugstack and debugstack(2) or nil)
     return err
