@@ -262,8 +262,15 @@ function Owned.CompareWith(env, record, info)
             chosen = {candidates[2]}
         else
             local va, vb = env.slotValue(candidates[1]), env.slotValue(candidates[2])
-            if type(va) ~= "number" or type(vb) ~= "number" then va, vb = first.ilvl or 0, second.ilvl or 0 end
-            chosen = {va <= vb and candidates[1] or candidates[2]}
+            if type(va) == "number" and type(vb) == "number" then
+                local low, high = candidates[1], candidates[2]
+                if vb < va then low, high = high, low end
+                -- as Pawn 2.14.11: one worth 0 (a main hand on "Rogue: Off Hand", a "Use:" trinket) is worn for
+                -- something the scale can't see, so the other is the one to beat
+                chosen = {math.min(va, vb) == 0 and high or low}
+            else
+                chosen = {(first.ilvl or 0) <= (second.ilvl or 0) and candidates[1] or candidates[2]}
+            end
         end
     else
         chosen = candidates
