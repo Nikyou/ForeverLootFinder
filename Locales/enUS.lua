@@ -259,6 +259,7 @@ L["Random bonuses that fit: %s"] = true
 L["Random bonuses: %s"] = true
 L["No off-hand in your bags or bank."] = true
 L["No main hand in your bags or bank."] = true
+L["Neither worn trinket has anything the scale scores."] = true
 
 -- UI/Menu.lua
 L["Remove from favourites"] = true
@@ -429,6 +430,8 @@ L["Unlearned BoE recipes I can learn"] = true
 L["Hide other professions' BoE"] = true
 L["Random bonus must fit"] = true
 L["any random bonus"] = true
+L["Same score too"] = true
+L["same score too"] = true
 
 -- UI/MainWindow.lua
 L["Item level"] = true

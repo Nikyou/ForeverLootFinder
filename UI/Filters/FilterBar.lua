@@ -403,6 +403,16 @@ local CHECKS = {
         summary = {[true] = L["upgrades only"]},
         summaryIf = function() return ns.ActiveScale() ~= nil end,
     },
+    upgradesSame = {
+        field = "pawnUpgradesSame",
+        default = false,
+        label = L["Same score too"],
+        indent = 20,
+        parents = {"upgradesOnly"},
+        usable = function(f, env) return env.pawn and f.pawnUpgradesOnly == true, parentReason(L["Upgrades only"]) end,
+        summary = {[true] = L["same score too"]},
+        summaryIf = function(f) return ns.ActiveScale() ~= nil and f.pawnUpgradesOnly == true end,
+    },
     hideOwned = {field = "hideOwned", default = false, label = L["Hide items I own"], summary = {[true] = L["not owned"]}},
 }
 FilterBar.CHECK_ORDER = {
@@ -410,7 +420,8 @@ FilterBar.CHECK_ORDER = {
     "vendor", "npcDrop", "worldRare", "craft", "craftKnown", "craftUnlearnedBoP", "craftUnlearnedBoE", "craftKnownOtherBoE",
     "craftOwnBoP", "craftOwnSkill", "craftBoE", "craftOwnBoE", "craftOwnBoESkill", "reputation", "repOwnStanding", "pvp",
     "pvpOwnRank", "pvpOwnStanding", "event", "world", "faction", "chanceOn", "chanceUnknown", "priceOnly", "priceMaxOn",
-    "dungeonLevelOn", "levelOn", "speedOn", "setsOnly", "ownSkill", "ownSkillRank", "hideCosmetic", "upgradesOnly", "hideOwned",
+    "dungeonLevelOn", "levelOn", "speedOn", "setsOnly", "ownSkill", "ownSkillRank", "hideCosmetic", "upgradesOnly",
+    "upgradesSame", "hideOwned",
 }
 FilterBar.CHECKS = CHECKS
 

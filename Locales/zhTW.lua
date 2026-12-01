@@ -259,6 +259,7 @@ if not L then return end
 -- L["Random bonuses: %s"] = true -- Translation missing
 -- L["No off-hand in your bags or bank."] = true -- Translation missing
 -- L["No main hand in your bags or bank."] = true -- Translation missing
+-- L["Neither worn trinket has anything the scale scores."] = true -- Translation missing
 
 -- UI/Menu.lua
 -- L["Remove from favourites"] = true -- Translation missing
@@ -429,6 +430,8 @@ if not L then return end
 -- L["Hide other professions' BoE"] = true -- Translation missing
 -- L["Random bonus must fit"] = true -- Translation missing
 -- L["any random bonus"] = true -- Translation missing
+-- L["Same score too"] = true -- Translation missing
+-- L["same score too"] = true -- Translation missing
 
 -- UI/MainWindow.lua
 -- L["Item level"] = true -- Translation missing

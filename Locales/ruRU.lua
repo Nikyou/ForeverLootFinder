@@ -278,6 +278,8 @@ L["Random bonuses that fit: %s"] = "Подходящие случайные бо
 L["Random bonuses: %s"] = "Случайные бонусы: %s"
 L["No off-hand in your bags or bank."] = "В сумках и банке нет предмета для левой руки."
 L["No main hand in your bags or bank."] = "В сумках и банке нет оружия для правой руки."
+L["Neither worn trinket has anything the scale scores."] =
+  "Ни в одном надетом аксессуаре нет ничего, что учитывает шкала."
 
 -- UI/Menu.lua
 L["Remove from favourites"] = "Убрать из избранного"
@@ -457,6 +459,8 @@ L["Unlearned BoE recipes I can learn"] = "Неизученные БоЕ реце
 L["Hide other professions' BoE"] = "Скрыть БоЕ других профессий"
 L["Random bonus must fit"] = "Случайный бонус должен подходить"
 L["any random bonus"] = "любой случайный бонус"
+L["Same score too"] = "И с той же оценкой"
+L["same score too"] = "и с той же оценкой"
 
 -- UI/MainWindow.lua
 L["Item level"] = "Уровень предмета"
