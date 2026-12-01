@@ -10,6 +10,7 @@
 * On Pawn's "Rogue: Off Hand" scale, a fast but weak dagger showed as an upgrade over your main-hand weapon. One-handers there are now weighed against your off-hand.
 * With two "Use:" trinkets worn, every trinket with stats showed as an upgrade.
 * Items less than half a percent better showed an upgrade arrow, and "+0% upgrade" on tooltips.
+* LootFinder's score was missing from the tooltip of the item you wear when comparing, and gear you wear could show an upgrade over your other ring or trinket.
 
 #### 1.6.0
 ##### New
