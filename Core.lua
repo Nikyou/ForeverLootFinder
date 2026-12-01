@@ -38,7 +38,15 @@ local defaults = {
         stars = true,
         -- allItems: every tooltip, not only FLF's windows. auction off by default, Auctionator has its own line
         -- scores unset: on with Pawn (Tooltip.ScoresOn)
-        tooltip = {allItems = false, favourite = true, otherChars = false, auction = false, scoresWithPawn = true},
+        tooltip = {
+            allItems = false,
+            favourite = true,
+            otherChars = false,
+            auction = false,
+            scoresWithPawn = true,
+            withPartner = true,
+            pairAlways = true,
+        },
         -- fromPawn: Pawn's own numbers for its scales instead of FLF's
         scores = {fromPawn = false},
         dungeonTab = {hideEmpty = false, byBoss = false},
@@ -409,6 +417,12 @@ end
 
 local bankOpen = false
 
+-- an off-hand weapon's share of its damage comes from a talent
+local function talentsChanged()
+    ns.Owned.TalentsChanged()
+    ns.FireChange("owned")
+end
+
 -- a plain frame, so an event this client lacks doesn't break the others
 local HANDLERS = {
     PLAYER_REGEN_DISABLED = function() onCombat(true) end,
@@ -423,6 +437,9 @@ local HANDLERS = {
         -- GearQuest's scales change set at talent level
         if ns.Pawn.CheckScales() then ns.FireChange("pawn") end
     end,
+    PLAYER_TALENT_UPDATE = talentsChanged,
+    CHARACTER_POINTS_CHANGED = talentsChanged,
+    TRAIT_CONFIG_UPDATED = talentsChanged,
     PLAYER_EQUIPMENT_CHANGED = function()
         ns.Owned.Invalidate()
         ns.Pawn.ClearEquipped()

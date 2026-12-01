@@ -29,6 +29,15 @@ local MAIN_HAND, OFF_HAND = 16, 17
 local FIRST_SLOT, LAST_SLOT = 1, 19
 local BAGS = {0, 1, 2, 3, 4}
 local DUAL_WIELD = {ROGUE = 10, WARRIOR = 20, HUNTER = 20}
+-- an off-hand weapon hits for half. these talents add a percent of that per rank: [class] = {spell, per rank}
+local OFF_HAND_TALENTS = {
+    ROGUE = {13715, {25, 50}},
+    WARRIOR = {23584, {5, 10, 15, 20, 25}},
+    HUNTER = {1310627, {10, 20, 30, 40, 50}},
+}
+-- what can go beside a weapon in the main hand, and what can hold one there
+local OFF_PARTNER = {INVTYPE_SHIELD = true, INVTYPE_HOLDABLE = true, INVTYPE_WEAPON = "dual", INVTYPE_WEAPONOFFHAND = "dual"}
+local MAIN_PARTNER = {INVTYPE_WEAPON = true, INVTYPE_WEAPONMAINHAND = true}
 
 local equipped = {} -- [id] = {invSlot, ...}
 local inBags = {}
@@ -218,6 +227,9 @@ local function sumStats(list)
     return total
 end
 
+local function noCut() return 0 end
+local function noPartner() return nil, false end
+
 -- env is passed in so the tests can fake the client
 function Owned.CompareWith(env, record, info)
     local result = {against = {}, deltas = {}}
@@ -232,17 +244,17 @@ function Owned.CompareWith(env, record, info)
     if not slots then return result end
 
     local mainHand = env.equipped(MAIN_HAND)
+    local twoHandWorn = mainHand and mainHand.twoHand
+    -- the hand an owned item takes beside the one shown, when a two-hander is worn
+    local partnerHand
     local candidates
     if info.slot == "TWOHAND" then
         candidates = {MAIN_HAND}
-        if not (mainHand and mainHand.twoHand) then candidates[2] = OFF_HAND end
-    elseif info.slot == "OFFHAND" and mainHand and mainHand.twoHand then
-        -- an off-hand alone can't be weighed against a two-hander, so it's no upgrade by itself. known, not pending:
-        -- "Pawn upgrades only" would otherwise wait on it for good
-        result.twoHandBlock = true
-        result.upgradeKnown = true
-        return result
-    elseif (info.slot == "ONEHAND") and env.dualWield and not (mainHand and mainHand.twoHand) then
+        if not twoHandWorn then candidates[2] = OFF_HAND end
+    elseif twoHandWorn and (info.slot == "ONEHAND" or info.slot == "MAINHAND" or info.slot == "OFFHAND") then
+        candidates = {MAIN_HAND}
+        partnerHand = info.slot == "OFFHAND" and "main" or "off"
+    elseif info.slot == "ONEHAND" and env.dualWield then
         candidates = {MAIN_HAND, OFF_HAND}
     else
         candidates = slots
@@ -301,23 +313,69 @@ function Owned.CompareWith(env, record, info)
         result.upgradeKnown = newValue == false
         return result
     end
+    local cut, partner = env.offHandCut or noCut, env.partner or noPartner
+    local pending = false
     local base, worn = 0, false
     for _, slot in ipairs(chosen) do
-        if env.equipped(slot) then
+        local item = env.equipped(slot)
+        if item then
             local value = env.slotValue(slot)
             if value == nil then return result end
-            base = base + (value or 0)
+            value = value or 0
+            if slot == OFF_HAND and value > 0 then value = value - cut(item.id) end
+            base = base + value
             worn = true
         end
     end
+    -- a one-hander worn alone would have the best carried item beside it: no class leaves that hand empty
+    if info.slot == "TWOHAND" and not twoHandWorn and #items == 1 then
+        local with, waiting = partner(env.equipped(OFF_HAND) and "main" or "off")
+        pending = waiting or pending
+        if with then
+            base = base + with.value
+            result.against[#result.against + 1] = {id = with.id, link = with.link, where = with.where}
+        end
+    end
+
+    local newTotal = newValue
+    if #chosen == 1 and chosen[1] == OFF_HAND then newTotal = newValue - cut(id) end
+    if partnerHand then
+        local best, with
+        local function try(total, item) if not best or total > best then best, with = total, item end end
+        if partnerHand == "main" then
+            local main, waiting = partner("main", id)
+            pending = waiting or pending
+            try(newValue - cut(id) + (main and main.value or 0), main)
+        else
+            local off, waiting = partner("off", id)
+            pending = waiting or pending
+            try(newValue + (off and off.value or 0), off)
+            -- a one-hander can go in the off hand too, beside a better main hand
+            if info.slot == "ONEHAND" and env.dualWield then
+                local main, waitingMain = partner("main", id)
+                pending = waitingMain or pending
+                if main then try(main.value + newValue - cut(id), main) end
+            end
+        end
+        newTotal = best
+        if with then
+            result.partner = {id = with.id, link = with.link, where = with.where}
+            result.pairValue = best
+        else
+            result.alone = partnerHand
+        end
+    end
+
     result.upgradeKnown = true
+    -- a carried item not scored yet: right for now, worked out again later
+    result.provisional = pending or nil
     if base <= 0 then
         -- an empty slot, or what's there has nothing Pawn scores
-        result.upgrade = (not worn or newValue > 0) and 1 or 0
+        result.upgrade = (not worn or newTotal > 0) and 1 or 0
         result.emptySlot = not worn
-        result.overNothing = worn and newValue > 0 or nil
+        result.overNothing = worn and newTotal > 0 or nil
     else
-        result.upgrade = (newValue - base) / base
+        result.upgrade = (newTotal - base) / base
     end
     return result
 end
@@ -351,12 +409,132 @@ function Owned.InvalidateEnv() wipe(envCache) end
 
 local function noValue() return nil end
 
+-- Forever's talents are C_Traits trees, the classic tabs are the fallback
+local function talentRank(spell)
+    local traits, classTalents = rawget(_G, "C_Traits"), rawget(_G, "C_ClassTalents")
+    if type(traits) == "table" and type(classTalents) == "table" then
+        local config = Util.SafeCall(classTalents.GetActiveConfigID)
+        local configInfo = config and Util.SafeCall(traits.GetConfigInfo, config)
+        for _, tree in ipairs(type(configInfo) == "table" and configInfo.treeIDs or {}) do
+            for _, node in ipairs(Util.SafeCall(traits.GetTreeNodes, tree) or {}) do
+                local nodeInfo = Util.SafeCall(traits.GetNodeInfo, config, node)
+                local entry = type(nodeInfo) == "table" and nodeInfo.activeEntry
+                local entryInfo = entry and Util.SafeCall(traits.GetEntryInfo, config, entry.entryID)
+                local definition = type(entryInfo) == "table" and entryInfo.definitionID
+                                     and Util.SafeCall(traits.GetDefinitionInfo, entryInfo.definitionID)
+                if type(definition) == "table" and definition.spellID == spell then
+                    return nodeInfo.activeRank or nodeInfo.currentRank or 0
+                end
+            end
+        end
+    end
+    local tabs, count, talentInfo = rawget(_G, "GetNumTalentTabs"), rawget(_G, "GetNumTalents"), rawget(_G, "GetTalentInfo")
+    local name = ns.Crafts.SpellName(spell)
+    if not (name and tabs and count and talentInfo) then return 0 end
+    for tab = 1, Util.SafeCall(tabs) or 0 do
+        for index = 1, Util.SafeCall(count, tab) or 0 do
+            local talent, _, _, _, rank = Util.SafeCall(talentInfo, tab, index)
+            if talent == name then return rank or 0 end
+        end
+    end
+    return 0
+end
+
+local offHandShare, offHandRank
+-- the part of its damage an off-hand weapon deals for the logged-in character, and the talent's rank
+function Owned.OffHandShare(class)
+    if offHandShare then return offHandShare, offHandRank end
+    local talent = OFF_HAND_TALENTS[class]
+    local percent, rank = 0, nil
+    if talent then
+        local ok
+        -- secret in some lockdowns: half for now, read again next time
+        ok, rank = pcall(talentRank, talent[1])
+        if not ok or type(rank) ~= "number" or isSecret(rank) then return 0.5, nil end
+        percent = talent[2][math.min(rank, #talent[2])] or 0
+    end
+    offHandShare, offHandRank = 0.5 * (1 + percent / 100), rank
+    return offHandShare, offHandRank
+end
+
+function Owned.TalentsChanged()
+    offHandShare, offHandRank = nil, nil
+    wipe(envCache)
+end
+
+-- bags and bank, Syndicator's lists too: [id] = "bags" or "bank"
+local function carried()
+    local list = {}
+    for id, where in pairs(fromSyndicator) do if where == "bags" or where == "bank" then list[id] = where end end
+    for id in pairs(bank().items) do list[id] = list[id] or "bank" end
+    for id in pairs(inBags) do list[id] = "bags" end
+    return list
+end
+
+-- what the character carries and can wear in that hand beside the other one, best first, and whether one isn't
+-- known yet
+local function partnersFor(env, hand)
+    local fits = hand == "off" and OFF_PARTNER or MAIN_PARTNER
+    local names = ns.Restrictions.NameSet(ns.Character().classNames or {})
+    local list, waiting, asked = {}, false, {}
+    for id, where in pairs(carried()) do
+        local _, _, _, equipLoc, _, classID, subclassID = Util.SafeCall(C_Item.GetItemInfoInstant, id)
+        local fit = fits[equipLoc]
+        local itemType = ns.Index.TypeFromClass(classID, subclassID, equipLoc)
+        if fit and (fit ~= "dual" or env.dualWield) and not (itemType and not ns.Classes.CanEverUse(env.class, itemType)) then
+            local probe = {key = id, id = id}
+            local info = ns.Items.Info(probe)
+            if not info.loaded then
+                waiting = true
+                asked[#asked + 1] = probe
+            elseif (info.minLevel or 1) <= (env.level or 1)
+              and not (info.classes and ns.Restrictions.ExcludesName(info.classes, names)) then
+                local value = env.pawnValue(id)
+                if value == nil then
+                    waiting = true
+                elseif type(value) == "number" then
+                    if hand == "off" then value = value - env.offHandCut(id) end
+                    if value > 0 then
+                        list[#list + 1] = {id = id, where = where, value = value, link = Owned.RandomLink(id)}
+                    end
+                end
+            end
+        end
+    end
+    if #asked > 0 then ns.Items.Request(asked) end
+    table.sort(list, function(a, b)
+        if a.value ~= b.value then return a.value > b.value end
+        return a.id < b.id
+    end)
+    return list, waiting
+end
+
+-- kept till the bags or bank change, not while one is still being worked out
+local function bestPartner(env, hand, exclude)
+    local owned = Owned.Set()
+    local kept = env.partners
+    if not kept or kept.owned ~= owned then
+        kept = {owned = owned}
+        env.partners = kept
+    end
+    local found = kept[hand]
+    if not found then
+        local list, waiting = partnersFor(env, hand)
+        found = {list = list, waiting = waiting}
+        if not waiting then kept[hand] = found end
+    end
+    for _, item in ipairs(found.list) do if item.id ~= exclude then return item, found.waiting end end
+    return nil, found.waiting
+end
+
 function Owned.Env(scale, class, level)
     local dualWield = DUAL_WIELD[class] ~= nil and (level or 1) >= DUAL_WIELD[class]
     local Pawn = ns.Pawn
     local creature, area
     if scale then creature, area = Pawn.Target() end
-    local key = table.concat({tostring(scale), tostring(dualWield), tostring(creature), tostring(area)}, "\001")
+    local key = table.concat({
+        tostring(scale), tostring(dualWield), tostring(creature), tostring(area), tostring(class), tostring(level),
+    }, "\001")
     if envCache[key] then return envCache[key] end
     local usePawn = scale and Pawn.IsReady() and Pawn.Exists(scale)
     local env = {
@@ -365,7 +543,14 @@ function Owned.Env(scale, class, level)
         pawnValue = usePawn and function(id) return Pawn.Total(id, scale) end or nil,
         slotValue = usePawn and function(slot) return Pawn.SlotTotal(slot, scale) end or noValue,
         dualWield = dualWield,
+        class = class,
+        level = level,
     }
+    if usePawn then
+        local share = Owned.OffHandShare(class)
+        env.offHandCut = function(id) return Pawn.DamageValue(id, scale) * (1 - share) end
+        env.partner = function(hand, exclude) return bestPartner(env, hand, exclude) end
+    end
     -- don't keep an env made before Pawn was ready
     if usePawn or not scale then envCache[key] = env end
     return env
@@ -387,7 +572,9 @@ function Owned.Comparer(scale, class, level)
         local cached = results[record]
         if cached and cached.info == info then return cached.result end
         local result = Owned.CompareWith(env, record, info)
-        if result.upgradeKnown or not env.pawnValue then results[record] = {info = info, result = result} end
+        if result.upgradeKnown and not result.provisional or not env.pawnValue then
+            results[record] = {info = info, result = result}
+        end
         return result
     end
 end

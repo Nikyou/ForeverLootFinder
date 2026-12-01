@@ -200,6 +200,23 @@ function Pawn.Bonus(id, scale)
     return Score.Value(pawnStats, scaleWeights.weights, scaleWeights.normalization, scaleWeights.total)
 end
 
+-- what a weapon's damage adds to its score, 0 for anything else
+function Pawn.DamageValue(id, scale)
+    if not (id and scale and Pawn.Exists(scale)) then return 0 end
+    local info = infoOf(id)
+    if not (info and info.loaded and info.dps) then return 0 end
+    local item = scoreItem(id, info)
+    if isGearQuest(scale) then
+        if not item.equipLoc or item.equipLoc:find("RANGED") then return 0 end
+        return ns.GearQuest.Score({DPS = info.dps}, item.equipLoc, scale) or 0
+    end
+    local scaleWeights = weightsOf(scale)
+    if not scaleWeights then return 0 end
+    -- a scale that can't use a main hand weapon is made for the off hand, its weights already say so
+    if (scaleWeights.weights.MainHandDps or 0) <= -1000000 then return 0 end
+    return Score.DamageValue(item, scaleWeights.weights, scaleWeights.normalization, scaleWeights.total)
+end
+
 -- base value, drops have no enchants
 local function valueOf(item, scale)
     local ok, value, unenchanted = call("PawnGetSingleValueFromItem", item, scale)

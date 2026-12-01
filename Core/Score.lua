@@ -164,6 +164,17 @@ function Score.PawnStats(item)
     return out
 end
 
+-- the part of a weapon's value its damage gives, speed left out: an off-hand weapon deals only some of it
+function Score.DamageValue(item, weights, normalization, total)
+    local hand = HANDS[item.equipLoc]
+    if not hand or hand == "Ranged" or not item.dps then return 0 end
+    local damage, stats = {dps = item.dps, minDamage = item.minDamage, maxDamage = item.maxDamage}, {}
+    weapon(stats, "", damage)
+    weapon(stats, hand, damage)
+    weapon(stats, "Melee", damage)
+    return Score.Value(stats, weights, normalization, total)
+end
+
 function Score.WeightTotal(weights)
     local total = 0
     for _, weight in pairs(weights) do if type(weight) == "number" and weight > 0 then total = total + weight end end

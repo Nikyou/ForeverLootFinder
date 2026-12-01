@@ -841,6 +841,8 @@ function Dump.PawnText()
     local slot = ns.Filters().slot
     local q = ns.Items.QueueInfo()
     lines[#lines + 1] = format("active scale: %s; selected slot: %s", tostring(scale), tostring(slot))
+    local share, rank = ns.Owned.OffHandShare(ns.Character().class)
+    lines[#lines + 1] = format("off-hand weapon damage: %d%%, talent rank %s", math.floor(share * 100 + 0.5), tostring(rank))
     lines[#lines + 1] = format("item loader: asked and waiting %d, on-screen queue %d, refetch queue %d, other queue %d, "
                                  .. "to build %d, paused %s, started %s, count fixes %d", q.inFlight or 0, q.urgent or 0,
                                q.refetches or 0, q.queued or 0, q.toBuild or 0, tostring(q.paused), tostring(q.started),
