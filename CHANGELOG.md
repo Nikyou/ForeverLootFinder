@@ -11,6 +11,7 @@
 * With two "Use:" trinkets worn, every trinket with stats showed as an upgrade.
 * Items less than half a percent better showed an upgrade arrow, and "+0% upgrade" on tooltips.
 * LootFinder's score was missing from the tooltip of the item you wear when comparing, and gear you wear could show an upgrade over your other ring or trinket.
+* With Syndicator, items in your bank didn't count as owned until you opened the bank with LootFinder on.
 
 #### 1.6.0
 ##### New

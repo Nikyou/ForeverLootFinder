@@ -157,6 +157,10 @@ function Owned.ScanSyndicator()
     addItems(slots, "equipped")
     for _, bag in ipairs(type(data.bags) == "table" and data.bags or {}) do addItems(bag, "bags") end
     for _, bag in ipairs(type(data.bank) == "table" and data.bank or {}) do addItems(bag, "bank") end
+    -- on Forever it keeps the tabbed bank here and empties bank
+    for _, tab in ipairs(type(data.bankTabs) == "table" and data.bankTabs or {}) do
+        if type(tab) == "table" then addItems(tab.slots, "bank") end
+    end
     addItems(data.mail, "mail")
 end
 
