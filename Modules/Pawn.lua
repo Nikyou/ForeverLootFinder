@@ -534,7 +534,7 @@ function Pawn.SlotValue(invSlot, scale)
         return false
     end
     if isGearQuest(scale) then
-        local value = ns.GearQuest.SlotValue(link, scale)
+        local value = ns.GearQuest.SlotValue(Util.WithoutEnchant(link), scale)
         if value ~= nil then slotValues[scale][invSlot] = value end
         return value
     end
