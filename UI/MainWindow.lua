@@ -53,7 +53,7 @@ function MainWindow.PrepareRows(rows, ctx)
             if ns.Filter.Learned(source, ctx) then row.learned = true end
         end
         if scale and info.loaded and record.id > 0 then
-            row.pawn = ns.Pawn.Value(record.id, scale)
+            row.pawn = ns.Scoring.Value(record.id, scale)
             if compare then
                 row.compare = compare(record, info)
                 row.upgrade = row.compare.unique ~= "equipped" and row.compare.upgrade or nil
@@ -117,7 +117,7 @@ function MainWindow.RowOptions(charKey, slot, ctx)
     local scale = ns.ActiveScale()
     return {
         pawn = scale ~= nil,
-        scaleColor = scale and ns.Pawn.Color(scale) or "",
+        scaleColor = scale and ns.Scoring.Color(scale) or "",
         chance = index and index.hasChance or false,
         dungeonByKey = index and index.dungeonByKey or {},
         charKey = charKey or ns.charKey,
@@ -168,7 +168,7 @@ end
 
 local function pawnItems()
     local items, lastHeader = {}, nil
-    for _, scale in ipairs(ns.Pawn.Scales()) do
+    for _, scale in ipairs(ns.Scoring.Scales()) do
         local header = scale.header or (scale.visible and L["Visible scales"] or L["Other scales"])
         if header ~= lastHeader then
             items[#items + 1] = {header = true, text = header}
@@ -435,8 +435,8 @@ local function create()
     frame.pawn:SetPoint("LEFT", frame.pawnLabel, "RIGHT", 6, 0)
     -- Pawn has no event for edited weights
     frame.pawnRefresh = W.IconButton(bar, "Interface\\Buttons\\UI-RefreshButton", 18, function()
-        ns.Pawn.ClearValues()
-        ns.Pawn.ClearEquipped()
+        ns.Scoring.ClearValues()
+        ns.Scoring.ClearEquipped()
         ns.FireChange("pawn")
     end)
     frame.pawnRefresh:SetPoint("LEFT", frame.pawn, "RIGHT", 4, 0)
@@ -525,7 +525,7 @@ end
 function MainWindow.UpdateStatus()
     if not frame then return end
     local pending = ns.Items.Pending()
-    local busy = pending > 0 or ns.Pawn.IsBusy()
+    local busy = pending > 0 or ns.Scoring.IsBusy()
     local tick = busy and frame:IsShown()
     if tick and not frame.statusTicker then
         frame.statusTicker = C_Timer.NewTicker(1, function() ns.Guard(MainWindow.UpdateStatus) end)
@@ -536,7 +536,7 @@ function MainWindow.UpdateStatus()
     if not frame:IsShown() then return end
     local parts = {}
     if pending > 0 then parts[#parts + 1] = format(L["Loading %s items..."], BreakUpLargeNumbers(pending)) end
-    if ns.Pawn.IsBusy() then parts[#parts + 1] = L["Scores..."] end
+    if ns.Scoring.IsBusy() then parts[#parts + 1] = L["Scores..."] end
     if ns.inCombat then parts[#parts + 1] = L["Paused in combat"] end
     if MainWindow.shownCount then parts[#parts + 1] = format(L["%d items"], MainWindow.shownCount) end
     frame.status:SetText(ns.Labels.Join(parts, "   "))
@@ -626,7 +626,7 @@ function MainWindow.Refresh(kinds)
         frame.creature:SetShown(hasPawn)
         frame.area:SetShown(hasPawn)
         if hasPawn then
-            local creature, area = ns.Pawn.Target()
+            local creature, area = ns.Scoring.Target()
             frame.pawn:SetValue(ns.ActiveScale())
             frame.creature:SetValue(creature or "NONE")
             frame.area:SetValue(area or "NONE")
@@ -657,7 +657,7 @@ ns.OnChange(function(kinds) MainWindow.Refresh(kinds) end)
 
 function MainWindow.OnOpen()
     -- a scale may have been edited while the window was closed
-    if ns.Pawn.CheckScales() then ns.FireChange("pawn") end
+    if ns.Scoring.CheckScales() then ns.FireChange("pawn") end
     -- the tab asks for what it shows
     MainWindow.Refresh({tab = true})
 end

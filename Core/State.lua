@@ -344,8 +344,8 @@ function ns.InvalidateScale() scaleKnown = false end
 function ns.ActiveScale()
     local saved = ns.addon.db.char.pawnScale
     if scaleKnown and activeScale == saved then return activeScale end
-    if not ns.Pawn.IsReady() then return nil end
-    local scale = ns.Pawn.Resolve(saved)
+    if not ns.Scoring.IsReady() then return nil end
+    local scale = ns.Scoring.Resolve(saved)
     if scale ~= saved then ns.addon.db.char.pawnScale = scale end
     activeScale, scaleKnown = scale, true
     return scale
@@ -380,7 +380,7 @@ function ns.FilterContext(charKey)
         pawnUpgrade = compare and function(record, info)
             if not info.loaded then return nil end
             -- asking queues it, the row stays greyed till then
-            if record.id > 0 and not info.unique and ns.Pawn.Lookup(record.id, scale) == nil then return nil end
+            if record.id > 0 and not info.unique and ns.Scoring.Lookup(record.id, scale) == nil then return nil end
             local result = compare(record, info)
             if result.unique == "equipped" then return -1 end
             -- nothing to weigh: never the same score
@@ -391,7 +391,7 @@ function ns.FilterContext(charKey)
         pawnUpgradePeek = compare and function(record, info)
             if not info.loaded then return nil end
             -- unique ones too: the comparer would otherwise ask Pawn ahead of the shown slot
-            if record.id > 0 and ns.Pawn.Peek(record.id, scale) == nil then return nil end
+            if record.id > 0 and ns.Scoring.Peek(record.id, scale) == nil then return nil end
             local result = compare(record, info)
             if result.unique == "equipped" then return -1 end
             if result.upgradeKnown and result.upgrade == nil then return -1 end

@@ -429,8 +429,8 @@ end
 -- link: the copy shown, scored as it is when it has a random bonus. worn: the copy worn, never its own upgrade
 function Tooltip.ScoreLines(id, info, link, worn)
     local settings = ns.addon.db.profile.tooltip
-    local Pawn = ns.Pawn
-    if not (Tooltip.ScoresOn() and info and info.slot and Pawn.IsReady()) then return {} end
+    local Pawn, Scoring = ns.Pawn, ns.Scoring
+    if not (Tooltip.ScoresOn() and info and info.slot and Scoring.IsReady()) then return {} end
     local copy = ns.Util.RandomBonus(link) and ns.Util.WithoutEnchant(link) or nil
     local shown = Pawn.ShownScales(id, copy)
     local pawnValues, scales = {}, {}
@@ -448,8 +448,8 @@ function Tooltip.ScoreLines(id, info, link, worn)
     local withOn = settings.withPartner ~= false
     local lines = {}
     for _, scale in ipairs(scales) do
-        local base = copy and Pawn.LinkValue(id, copy, scale) or Pawn.ScoreNow(id, scale)
-        local bonus = Pawn.Bonus(id, scale)
+        local base = copy and Scoring.LinkValue(id, copy, scale) or Scoring.ScoreNow(id, scale)
+        local bonus = Scoring.Bonus(id, scale)
         base = type(base) == "number" and base or 0
         local text = shown(base)
         local pawnValue = pawnValues[scale]
@@ -461,12 +461,12 @@ function Tooltip.ScoreLines(id, info, link, worn)
             compare = ns.Owned.Compare({id = id}, info, scale, character.class, character.level)
         end
         local with = withOn and compare and compare.partner
-                       and Tooltip.WithText(compare, Pawn.Color(scale) .. shown(compare.pairValue) .. "|r")
+                       and Tooltip.WithText(compare, Scoring.Color(scale) .. shown(compare.pairValue) .. "|r")
         -- beside a two-hander Pawn has no upgrade for it: the pair's score is FLF's alone, so its line shows
         local paired = with and settings.pairAlways ~= false
         if (base > 0 or bonus ~= 0) and (differs or bonus ~= 0 or paired) then
             if bonus ~= 0 then text = text .. " (" .. shown(base + bonus) .. ")" end
-            local line = Pawn.Color(scale) .. "FLF " .. Pawn.TooltipLabel(scale) .. ":  " .. text
+            local line = Scoring.Color(scale) .. "FLF " .. Scoring.TooltipLabel(scale) .. ":  " .. text
             if showUpgrade and compare then
                 local upgrade = compare.unique ~= "equipped" and compare.upgrade
                 if upgrade and upgrade > ns.Owned.MIN_UPGRADE then

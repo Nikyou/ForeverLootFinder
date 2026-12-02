@@ -541,28 +541,28 @@ end
 
 function Owned.Env(scale, class, level)
     local dualWield = DUAL_WIELD[class] ~= nil and (level or 1) >= DUAL_WIELD[class]
-    local Pawn = ns.Pawn
+    local Scoring = ns.Scoring
     local creature, area
-    if scale then creature, area = Pawn.Target() end
+    if scale then creature, area = Scoring.Target() end
     local key = table.concat({
         tostring(scale), tostring(dualWield), tostring(creature), tostring(area), tostring(class), tostring(level),
     }, "\001")
     if envCache[key] then return envCache[key] end
-    local usePawn = scale and Pawn.IsReady() and Pawn.Exists(scale)
+    local usePawn = scale and Scoring.IsReady() and Scoring.Exists(scale)
     local env = {
         equipped = equippedItem,
         owned = Owned.Where,
-        pawnValue = usePawn and function(id) return Pawn.Total(id, scale) end or nil,
-        slotValue = usePawn and function(slot) return Pawn.SlotTotal(slot, scale) end or noValue,
+        pawnValue = usePawn and function(id) return Scoring.Total(id, scale) end or nil,
+        slotValue = usePawn and function(slot) return Scoring.SlotTotal(slot, scale) end or noValue,
         dualWield = dualWield,
         class = class,
         level = level,
     }
     if usePawn then
         local share = Owned.OffHandShare(class)
-        env.offHandCut = function(id) return Pawn.DamageValue(id, scale) * (1 - share) end
+        env.offHandCut = function(id) return Scoring.DamageValue(id, scale) * (1 - share) end
         env.partner = function(hand, exclude) return bestPartner(env, hand, exclude) end
-        env.offHandScale = Pawn.IsOffHandScale(scale)
+        env.offHandScale = Scoring.IsOffHandScale(scale)
     end
     -- don't keep an env made before Pawn was ready
     if usePawn or not scale then envCache[key] = env end

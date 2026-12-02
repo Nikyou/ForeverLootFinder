@@ -1,4 +1,4 @@
--- ForeverLootFinderCache: item data and Pawn values, so a new session doesn't wait on the server and Pawn. a new
+-- ForeverLootFinderCache: item data and scores, so a new session doesn't wait on the server and Pawn. a new
 -- client build or a newer format keeps it: every item is checked again when it's shown, as any cached one is. dropped
 -- whole on another locale (names in the old language) or a format it can't read
 local _, ns = ...
@@ -185,7 +185,7 @@ function Cache.Remove(id)
 end
 
 -- per scale, with the signature of its weights. another signature means the scale was edited: start over
-function Cache.PawnValues(scale, signature)
+function Cache.ScaleValues(scale, signature)
     if not (db and signature) then return nil end
     local entry = db.pawn[scale]
     if type(entry) ~= "table" or entry.sig ~= signature or type(entry.values) ~= "table" then
@@ -195,14 +195,14 @@ function Cache.PawnValues(scale, signature)
     return entry.values
 end
 
-function Cache.ForgetPawn(id)
+function Cache.ForgetScores(id)
     if not db then return end
     for _, entry in pairs(db.pawn) do
         if type(entry) == "table" and type(entry.values) == "table" then entry.values[id] = nil end
     end
 end
 
-function Cache.ClearPawn() if db then wipe(db.pawn) end end
+function Cache.ClearScores() if db then wipe(db.pawn) end end
 
 -- called at logout
 -- items the server didn't give last time: "failed" or "noanswer". asked again, but briefly and last. a new build

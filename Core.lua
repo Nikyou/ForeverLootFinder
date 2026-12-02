@@ -407,7 +407,7 @@ end
 local function onCombat(inCombat)
     ns.inCombat = inCombat
     ns.Items.SetPaused(inCombat)
-    ns.Pawn.SetPaused(inCombat)
+    ns.Scoring.SetPaused(inCombat)
     if inCombat then
         if ns.Widgets then ns.Widgets.CloseMenu() end
     else
@@ -436,14 +436,14 @@ local HANDLERS = {
         end
         ns.FireChange("level")
         -- GearQuest's scales change set at talent level
-        if ns.Pawn.CheckScales() then ns.FireChange("pawn") end
+        if ns.Scoring.CheckScales() then ns.FireChange("pawn") end
     end,
     PLAYER_TALENT_UPDATE = talentsChanged,
     CHARACTER_POINTS_CHANGED = talentsChanged,
     TRAIT_CONFIG_UPDATED = talentsChanged,
     PLAYER_EQUIPMENT_CHANGED = function()
         ns.Owned.Invalidate()
-        ns.Pawn.ClearEquipped()
+        ns.Scoring.ClearEquipped()
         ns.FireChange("owned")
     end,
     BAG_UPDATE_DELAYED = function()
@@ -490,7 +490,7 @@ local HANDLERS = {
     -- an index still missing an addon's items would prune them
     PLAYER_LOGOUT = function()
         local settled = ns.IndexSettled() and not ns.ProvidersBusy()
-        ns.Cache.Prune(settled and ns.Items.Tracked() or nil, ns.Pawn.IsReady() and ns.Pawn.Exists or nil)
+        ns.Cache.Prune(settled and ns.Items.Tracked() or nil, ns.Scoring.IsReady() and ns.Scoring.Exists or nil)
     end,
 }
 local function onTradeSkill() ns.Crafts.OnTradeSkill() end
@@ -508,7 +508,7 @@ function addon:OnEnable()
     started = true
     updateCharacter()
     ns.Items.Init()
-    ns.Pawn.Init()
+    ns.Scoring.Init()
     ns.Owned.Scan()
     ns.Owned.HookSyndicator()
     ns.Questie.Init()
@@ -527,7 +527,7 @@ function addon:OnEnable()
     for event in pairs(HANDLERS) do pcall(frame.RegisterEvent, frame, event) end
     frame:SetScript("OnEvent", function(...) ns.Guard(onEvent, ...) end)
     ns.Items.OnChange(function() ns.FireChange("items") end)
-    ns.Pawn.OnChange(function() ns.FireChange("pawnValues") end)
+    ns.Scoring.OnChange(function() ns.FireChange("pawnValues") end)
 
     local message = ns.FDJMessage()
     if message and not fdjNoticeShown then

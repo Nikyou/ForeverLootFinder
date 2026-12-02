@@ -32,6 +32,7 @@ Core\State.lua
 Core\Items.lua
 Modules\Pawn.lua
 Modules\GearQuest.lua
+Core\Scoring.lua
 Modules\Auctionator.lua
 Core\Owned.lua
 Modules\Questie.lua

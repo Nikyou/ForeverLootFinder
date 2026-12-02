@@ -386,19 +386,19 @@ local ID_RANGES = {{25000, "<25k"}, {190000, "25k-190k"}, {240000, "190k-240k"},
 local function idRange(id) for _, range in ipairs(ID_RANGES) do if id < range[1] then return range[2] end end end
 
 function Dump.PawnLine()
-    local Pawn = ns.Pawn
-    local timing = Pawn.timing
+    local Scoring = ns.Scoring
+    local timing = Scoring.timing
     local scales = {}
-    for _, entry in ipairs(Pawn.ScalesInUse()) do
+    for _, entry in ipairs(Scoring.ScalesInUse()) do
         scales[#scales + 1] = format("%s (%s, %d values)", entry.scale, tostring(entry.signature), entry.values)
     end
-    local creature, area = Pawn.Target()
+    local creature, area = Scoring.Target()
     return format("Pawn: ready %s, queue %d, values computed %d in %.1f ms (longest frame %.1f ms), last full pass %s ms, "
                     .. "%d values from the cache; scales in use: %s; scores %s, FLF's %d in %.1f ms, Pawn's for %d it can't "
-                    .. "weigh; creature %s, area %s", tostring(Pawn.IsReady()), Pawn.QueueLength(), timing.count, timing.ms,
+                    .. "weigh; creature %s, area %s", tostring(Scoring.IsReady()), Scoring.QueueLength(), timing.count, timing.ms,
                   timing.longestFrame, timing.lastPassMs and format("%.0f", timing.lastPassMs) or "-", timing.fromCache,
                   #scales > 0 and table.concat(scales, ", ") or "none",
-                  ns.ActiveScale() and Pawn.UsesPawn(ns.ActiveScale()) and "Pawn's" or "FLF's", timing.own, timing.ownMs,
+                  ns.ActiveScale() and Scoring.UsesPawn(ns.ActiveScale()) and "Pawn's" or "FLF's", timing.own, timing.ownMs,
                   timing.toPawn, tostring(creature), tostring(area))
 end
 
@@ -486,8 +486,8 @@ local function pawnCompare(records, scale, lines)
     local ratios, rows = {}, {}
     for _, record in ipairs(records) do
         local info = ns.Items.Info(record)
-        local own, why = ns.Pawn.OwnScore(record.id, scale)
-        local pawn, pawnStats = ns.Pawn.PawnReading(record.id, scale)
+        local own, why = ns.Scoring.OwnScore(record.id, scale)
+        local pawn, pawnStats = ns.Pawn.Reading(record.id, scale)
         addRatios(ratios, info, pawnStats)
         local differs = type(own) == "number" and type(pawn) == "number" and math.abs(own - pawn) > 0.05 * math.max(pawn, 1)
         if differs or why == "pawn" or info.bonuses then
@@ -517,14 +517,14 @@ function Dump.Scores()
             local info = id and id > 0 and ns.Items.Info(record)
             if info and info.loaded and info.slot then
                 counts.listed = counts.listed + 1
-                local own, why = ns.Pawn.OwnScore(id, scale)
+                local own, why = ns.Scoring.OwnScore(id, scale)
                 if type(own) == "number" then counts.own = counts.own + 1 end
                 local name = tostring(info.name)
                 if info.bonuses then bonuses[#bonuses + 1] = format("%d;%s;%s", id, name, bonusText(info.bonuses)) end
                 -- asking about one the client lacks would ask the server
                 if clientHas(id) then
                     counts.client = counts.client + 1
-                    local pawn, pawnStats = ns.Pawn.PawnReading(id, scale)
+                    local pawn, pawnStats = ns.Pawn.Reading(id, scale)
                     addRatios(ratios, info, pawnStats)
                     if type(pawn) == "number" then counts.pawn = counts.pawn + 1 end
                     local equip = equipLineList(id)
@@ -801,7 +801,7 @@ function Dump.StatusText()
     -- after the addons': its sources point at their entries
     measure("index", ns.GetIndex())
     measure("item data", ns.Items.Tables())
-    measure("pawn", ns.Pawn.Tables())
+    measure("pawn", ns.Scoring.Tables())
     measure("cache file", rawget(_G, "ForeverLootFinderCache"))
     measure("settings file", rawget(_G, "ForeverLootFinderDB"))
     add("memory held, estimated MB: " .. table.concat(sizes, ", "))
@@ -858,13 +858,13 @@ function Dump.PawnText()
             if ns.Filter.Shows(status, ctx) then
                 shown = shown + 1
                 if info.loaded then listed[#listed + 1] = record end
-                if ns.Pawn.Known(record.id, scale) == nil then
+                if ns.Scoring.Known(record.id, scale) == nil then
                     missing = missing + 1
                     local d = ns.Items.Diagnose(record.id)
                     out[#out + 1] = format("%d;%s;%s;%s;%s;%s;%s;%s;%d;%s;%d;%s", record.id, tostring(info.name), status,
                                            tostring(info.loaded), tostring(info.fromCache == true), d.client, d.state,
-                                           tostring(d.requested), d.refetches, tostring(d.waiting), ns.Pawn.ReadyTries(record.id),
-                                           tostring(ns.Pawn.Waiting(record.id, scale)))
+                                           tostring(d.requested), d.refetches, tostring(d.waiting),
+                                           ns.Scoring.ReadyTries(record.id), tostring(ns.Scoring.Waiting(record.id, scale)))
                 end
             end
         end

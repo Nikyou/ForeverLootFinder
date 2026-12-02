@@ -403,7 +403,7 @@ end
 local function keep(id, info)
     if not (ns.Cache and id and id > 0) then return end
     if failed[id] then return ns.Cache.Remove(id) end
-    if ns.Cache.Put(id, info) == "changed" and ns.Pawn then ns.Pawn.Forget(id) end
+    if ns.Cache.Put(id, info) == "changed" and ns.Scoring then ns.Scoring.Forget(id) end
 end
 
 function Items.Info(record, now)
@@ -534,7 +534,7 @@ function Items.Request(records, isUrgent)
         wipe(urgent)
         wipe(inUrgent)
         firstHead, urgentHead = 1, 1
-        if ns.Pawn and ns.Pawn.ResetWaiting then ns.Pawn.ResetWaiting() end
+        if ns.Scoring and ns.Scoring.ResetWaiting then ns.Scoring.ResetWaiting() end
     end
     local later, last = {}, {}
     for _, record in ipairs(records) do
@@ -600,7 +600,7 @@ local function built(id)
     if not record then return end
     dirty[id] = true
     ns.Guard(Items.Info, record, true)
-    if ns.Pawn and ns.Pawn.ItemReady then ns.Guard(ns.Pawn.ItemReady, id) end
+    if ns.Scoring and ns.Scoring.ItemReady then ns.Guard(ns.Scoring.ItemReady, id) end
 end
 
 -- once more for an item the client dropped before it was finished (or Pawn could read it). one the server didn't
@@ -729,7 +729,7 @@ function Items.OnItemInfo(id, success)
             markDone(seen, id)
             failed[id], gaveUp[id] = nil, nil
         end
-        if ns.Pawn and ns.Pawn.ItemReady then ns.Guard(ns.Pawn.ItemReady, id) end
+        if ns.Scoring and ns.Scoring.ItemReady then ns.Guard(ns.Scoring.ItemReady, id) end
         return
     end
     -- the server said so already

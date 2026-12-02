@@ -473,12 +473,12 @@ local function compareLines(tooltip, row, opts)
     if compare.unscored then tooltip:AddLine(L["Neither worn trinket has anything the scale scores."], 0.7, 0.7, 0.7, true) end
     -- no stat diff, the game's Shift compare already shows it
     if scale then
-        local value = row.pawn or ns.Pawn.Value(record.id, scale)
-        local label = ns.Pawn.Color(scale) .. ns.Pawn.Label(scale) .. "|r"
+        local value = row.pawn or ns.Scoring.Value(record.id, scale)
+        local label = ns.Scoring.Color(scale) .. ns.Scoring.Label(scale) .. "|r"
         if value then
             local upgrade = upgradeText({compare = compare, upgrade = compare.upgrade})
-            local text =
-              ns.Pawn.UsesPawn(scale) and format(L["Pawn (%s): %.1f"], label, value) or format("%s: %.1f", label, value)
+            local text = ns.Scoring.UsesPawn(scale) and format(L["Pawn (%s): %.1f"], label, value)
+                           or format("%s: %.1f", label, value)
             tooltip:AddDoubleLine(text, upgrade, 1, 1, 1)
             local with = compare.pairValue and ns.Tooltip.WithText(compare, format("%.1f", compare.pairValue))
             if with then tooltip:AddLine(with, 1, 1, 1, true) end
