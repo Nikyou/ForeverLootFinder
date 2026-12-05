@@ -161,10 +161,12 @@ function Sets.Group(records, infoOf)
                 sets[key] = set
             end
             set.name = set.name or info.setName
-            -- a piece read early has no size, or a smaller one: the largest any piece gives
+            -- the tooltip's "(0/y)" counts the pieces the client has loaded so far, a piece read early gives too
+            -- few: the largest any piece gives, and never fewer than the pieces listed
             if info.setTotal and info.setTotal > (set.total or 0) then set.total = info.setTotal end
             if not set.bonuses and info.setBonuses and #info.setBonuses > 0 then set.bonuses = info.setBonuses end
             set.pieces[#set.pieces + 1] = piece.record
+            if set.total and #set.pieces > set.total then set.total = #set.pieces end
         end
     end
     return sets
@@ -209,7 +211,7 @@ end
 -- extra: pieces shown besides the set's own
 function Sets.Summary(set, L, extra)
     local count = #set.pieces + (extra or 0)
-    if set.total then return format(L["%d of %d pieces listed"], count, set.total) end
+    if set.total then return format(L["%d of %d pieces listed"], count, math.max(set.total, count)) end
     return format(L["%d pieces listed"], count)
 end
 

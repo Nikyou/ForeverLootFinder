@@ -114,7 +114,8 @@ local function entries(_, order)
     end)
     local list = {}
     for _, card in ipairs(order) do
-        local info = card.total and format(L["%d of %d pieces"], card.count or 0, card.total)
+        -- a size read too early is smaller than what's listed (see Sets.Group)
+        local info = card.total and format(L["%d of %d pieces"], card.count or 0, math.max(card.total, card.count or 0))
                        or format(L["%d items"], card.count or 0)
         if card.level and card.level > 1 then info = info .. "   " .. format(L["level %d"], card.level) end
         list[#list + 1] = {title = card.title, info = info, groups = card.list, inline = true}
