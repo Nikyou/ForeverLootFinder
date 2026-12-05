@@ -100,7 +100,8 @@ local function onSource(card, _, _, row)
     if card.pieces[row] then return end
     card.pieces[row] = true
     card.count = (card.count or 0) + 1
-    card.total = card.total or row.info.setTotal
+    local total = row.info.setTotal
+    if total and total > 0 and total > (card.total or 0) then card.total = total end
     card.setID = card.setID or row.info.setID
     local level = row.info.minLevel or 0
     if not card.level or level < card.level then card.level = level end

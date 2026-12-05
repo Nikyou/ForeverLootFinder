@@ -883,13 +883,15 @@ end
 
 -- the sets that come in versions (an armour slot twice: Tier 0.5's roles): every piece's raw stats, FLF's, the role
 -- picked and the tooltip's set line. left: the Tier 0.5 pieces that never came in
--- the tooltip line naming the set, as the client gives it
+-- the tooltip line naming the set, as the client gives it: the set's name with "(x/y)" after it
 local function setLine(id, name)
     if not (name and C_TooltipInfo and C_TooltipInfo.GetItemByID) then return "" end
     local ok, data = pcall(C_TooltipInfo.GetItemByID, id)
     for _, line in ipairs(ok and type(data) == "table" and data.lines or {}) do
         local text = line.leftText
-        if type(text) == "string" and not ns.Util.IsSecret(text) and text:find(name, 1, true) then return text end
+        if type(text) == "string" and not ns.Util.IsSecret(text) and text:find(name, 1, true) and text:find("%(%d+/%d+%)") then
+            return text
+        end
     end
     return ""
 end

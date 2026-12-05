@@ -7,6 +7,7 @@
 ##### Fixed
 * "Unlearned BoP/BoE recipes I can learn" go by the recipe itself: patterns you can trade under BoE, patterns that bind under BoP. Trainer recipes have their own box.
 * Resizing the window could suddenly make it very wide.
+* The Sets tab could show a wrong piece count, like "6 of 2 pieces".
 
 #### 1.6.1
 ##### New

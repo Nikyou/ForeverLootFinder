@@ -534,7 +534,8 @@ function Restrictions.ParseLines(lines, patternSets)
             if not out.setName and p.setName and index > 1 then
                 local name, _, total = left:match(p.setName)
                 if name and tonumber(total) then
-                    out.setName, out.setTotal = name, tonumber(total)
+                    -- "(0/0)" before the server sends the set (Forever's Tier 0.5): the size isn't known yet
+                    out.setName, out.setTotal = name, tonumber(total) > 0 and tonumber(total) or nil
                     inSet = true
                 end
             end

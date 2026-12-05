@@ -161,7 +161,8 @@ function Sets.Group(records, infoOf)
                 sets[key] = set
             end
             set.name = set.name or info.setName
-            set.total = set.total or info.setTotal
+            -- a piece read early has no size, or a smaller one: the largest any piece gives
+            if info.setTotal and info.setTotal > (set.total or 0) then set.total = info.setTotal end
             if not set.bonuses and info.setBonuses and #info.setBonuses > 0 then set.bonuses = info.setBonuses end
             set.pieces[#set.pieces + 1] = piece.record
         end
