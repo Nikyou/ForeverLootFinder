@@ -273,6 +273,17 @@ local function selectTab(key)
     MainWindow.Refresh({tab = true})
 end
 
+-- after StartMoving the client anchors the window to whatever screen point is nearest (CENTER, TOP...), and sizing
+-- grows around that point. FLF keeps its own copy, so the client's layout cache stays out of it
+local function pinTopLeft()
+    frame:SetUserPlaced(false)
+    local left, top = frame:GetLeft(), frame:GetTop()
+    if not (left and top) then return false end
+    frame:ClearAllPoints()
+    frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+    return true
+end
+
 local function savePosition()
     local point, _, relativePoint, x, y = frame:GetPoint(1)
     ns.addon.db.profile.window.point = {point, relativePoint, x, y}
@@ -354,13 +365,15 @@ local function create()
     frame:SetToplevel(true)
     frame:SetClampedToScreen(false)
     frame:SetMovable(true)
-    frame:SetResizable(true)
-    if frame.SetResizeBounds then frame:SetResizeBounds(MIN_WIDTH, minimum) end
     frame:EnableMouse(true)
     frame:RegisterForDrag("LeftButton")
-    frame:SetScript("OnDragStart", frame.StartMoving)
+    frame:SetScript("OnDragStart", function(self)
+        self:StartMoving()
+        self:SetUserPlaced(false)
+    end)
     frame:SetScript("OnDragStop", function(self)
         self:StopMovingOrSizing()
+        pinTopLeft()
         savePosition()
     end)
     frame:Hide()
@@ -506,12 +519,32 @@ local function create()
     grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
     grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
     grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
-    grip:SetScript("OnMouseDown", function() frame:StartSizing("BOTTOMRIGHT") end)
-    grip:SetScript("OnMouseUp", function()
-        frame:StopMovingOrSizing()
+    -- sized by hand from the cursor rather than StartSizing, which needs the button to come up on the grip and sizes
+    -- around the anchor. the top left stays put, no wider or taller than the screen
+    local start
+    local function stopSizing()
+        if not start then return end
+        start = nil
+        grip:SetScript("OnUpdate", nil)
         savePosition()
         MainWindow.Refresh({window = true})
+    end
+    grip:SetScript("OnMouseDown", function(_, button)
+        if button ~= "LeftButton" or not pinTopLeft() then return end
+        local scale = frame:GetEffectiveScale()
+        local x, y = GetCursorPosition()
+        start = {x = x / scale, y = y / scale, width = frame:GetWidth(), height = frame:GetHeight(), scale = scale}
+        grip:SetScript("OnUpdate", function()
+            -- the button can come up anywhere, even off the grip
+            if not IsMouseButtonDown("LeftButton") then return stopSizing() end
+            local cx, cy = GetCursorPosition()
+            local maxWidth, maxHeight = math.max(MIN_WIDTH, UIParent:GetWidth()), math.max(minHeight(), UIParent:GetHeight())
+            local width = math.min(maxWidth, math.max(MIN_WIDTH, start.width + cx / start.scale - start.x))
+            local height = math.min(maxHeight, math.max(minHeight(), start.height + start.y - cy / start.scale))
+            frame:SetSize(width, height)
+        end)
     end)
+    grip:SetScript("OnMouseUp", stopSizing)
 
     frame:SetScript("OnHide", function()
         W.CloseMenu()
@@ -538,7 +571,11 @@ function MainWindow.UpdateStatus()
     if pending > 0 then parts[#parts + 1] = format(L["Loading %s items..."], BreakUpLargeNumbers(pending)) end
     if ns.Scoring.IsBusy() then parts[#parts + 1] = L["Scores..."] end
     if ns.inCombat then parts[#parts + 1] = L["Paused in combat"] end
-    if MainWindow.shownCount then parts[#parts + 1] = format(L["%d items"], MainWindow.shownCount) end
+    if MainWindow.shownText then
+        parts[#parts + 1] = MainWindow.shownText
+    elseif MainWindow.shownCount then
+        parts[#parts + 1] = format(L["%d items"], MainWindow.shownCount)
+    end
     frame.status:SetText(ns.Labels.Join(parts, "   "))
 end
 
