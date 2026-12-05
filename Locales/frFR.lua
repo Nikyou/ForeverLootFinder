@@ -498,6 +498,12 @@ if not L then return end
 -- L["Click: open in Dungeon Journal"] = true -- Translation missing
 -- L["Slot:"] = true -- Translation missing
 -- L["Group:"] = true -- Translation missing
+-- L["Tank"] = true -- Translation missing
+-- L["Healer"] = true -- Translation missing
+-- L["Caster"] = true -- Translation missing
+-- L["Melee"] = true -- Translation missing
+-- L["Share"] = true -- Translation missing
+-- L["Export or import this character's favourites, or copy its Dungeon Journal favourites once."] = true -- Translation missing
 -- L["Slot"] = true -- Translation missing
 -- L["Boss"] = true -- Translation missing
 -- L["Skill"] = true -- Translation missing

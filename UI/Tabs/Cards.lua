@@ -19,7 +19,7 @@ end
 function Cards.SlotDropdown(parent)
     local label = W.Label(parent, L["Slot:"], 11, Style.MUTED)
     label:SetPoint("TOPLEFT", 4, -6)
-    local dropdown = W.Dropdown(parent, 180, slotItems, function(value)
+    local dropdown = W.Dropdown(parent, 150, slotItems, function(value)
         ns.Filters().dungeonSlot = value
         ns.FireChange("filters")
     end)
@@ -372,7 +372,7 @@ function Cards.Tab(spec)
         if spec.groups then
             ui.groupLabel = W.Label(parent, L["Group:"], 11, Style.MUTED)
             ui.groupLabel:SetPoint("LEFT", ui.slot, "RIGHT", 14, 0)
-            ui.group = W.Dropdown(parent, 130, groupItems, function(value)
+            ui.group = W.Dropdown(parent, 110, groupItems, function(value)
                 settings().group = value
                 ns.FireChange("view")
             end)
@@ -421,6 +421,8 @@ function Cards.Tab(spec)
             list = all and {{title = all.title, info = format(L["%d items"], all.items), groups = all.list}} or {}
         else
             list = (spec.entries or plainEntries)(cards, order, ctx, index)
+            -- a dungeon's slots side by side, a card stays a few lines tall
+            if groupOf == slotGroup then for _, entry in ipairs(list) do entry.inline = true end end
         end
         local empty = L["No items match the filters."]
         local hint = spec.emptyHint and spec.emptyHint(index)
@@ -453,7 +455,7 @@ function Cards.Tab(spec)
             ns.Items.Request(records, true)
         end
         ui.shownSlot = slot
-        ns.MainWindow.shownCount = shown
+        ns.MainWindow.shownCount, ns.MainWindow.shownText = shown, nil
     end
 
     table.insert(ns.MainTabs, {key = spec.key, label = spec.label, Create = create, Refresh = refresh})

@@ -25,53 +25,56 @@ end
 local function create(parent)
     ui.charLabel = W.Label(parent, L["Character:"], 11, Style.MUTED)
     ui.charLabel:SetPoint("TOPLEFT", 4, -6)
-    ui.character = W.Dropdown(parent, 200, characterItems, function(value)
+    ui.character = W.Dropdown(parent, 170, characterItems, function(value)
         shown = value ~= ns.charKey and value or nil
         ns.FireChange("filters")
     end)
     ui.character:SetPoint("LEFT", ui.charLabel, "RIGHT", 8, 0)
-    ui.add = W.Button(parent, L["Add item"], nil, 22, function(self) ns.AddFavourite.Toggle(self) end)
-    ui.add:FitWidth()
-    ui.add:SetPoint("LEFT", ui.character, "RIGHT", 12, 0)
-    W.AddTooltip(ui.add, function(tooltip)
-        tooltip:AddLine(L["Add item"])
-        tooltip:AddLine(L["Any wearable item, even one no addon lists. It shows only here."], 1, 1, 1, true)
-    end)
-    ui.export = W.Button(parent, L["Export"], nil, 22, function() ns.Options:ShowFavouritesExport(charKey()) end)
-    ui.export:FitWidth()
-    ui.export:SetPoint("LEFT", ui.add, "RIGHT", 4, 0)
-    ui.import = W.Button(parent, L["Import"], nil, 22, function() ns.Options:ShowFavouritesImport(charKey()) end)
-    ui.import:FitWidth()
-    ui.import:SetPoint("LEFT", ui.export, "RIGHT", 4, 0)
-    ui.fdj = W.Button(parent, L["Import FDJ favourites"], nil, 22, function() ns.Options:ImportFDJ() end)
-    ui.fdj:FitWidth()
-    ui.fdj:SetPoint("LEFT", ui.import, "RIGHT", 4, 0)
-    W.AddTooltip(ui.fdj, function(tooltip)
-        tooltip:AddLine(L["Import FDJ favourites"])
-        tooltip:AddLine(L["Copies this character's Dungeon Journal favourites once, as \"Nice to have\"."], 1, 1, 1, true)
-    end)
-    ui.note = W.Label(parent, "", 11, Style.MUTED)
-    ui.note:SetPoint("TOPRIGHT", -4, -10)
-    ui.filters = W.CheckBox(parent, "", function(on)
-        ns.addon.db.profile.favouritesTab.useFilters = on
-        ns.FireChange("filters")
-    end)
-    ui.filters.Text:SetFontObject("GameFontHighlightSmall")
-    ui.filters:SetLabel(L["Use filters"])
-    ui.filters:SetPoint("RIGHT", ui.note, "LEFT", -(ui.filters.Text:GetStringWidth() + 16), 0)
-    W.AddTooltip(ui.filters, function(tooltip)
-        tooltip:AddLine(L["Use filters"])
-        tooltip:AddLine(L["Off: every favourite shows, whatever the filters say. The search box still works."], 1, 1, 1, true)
-    end)
+    ui.groupLabel = W.Label(parent, L["Group:"], 11, Style.MUTED)
+    ui.groupLabel:SetPoint("LEFT", ui.character, "RIGHT", 14, 0)
     ui.group = W.Dropdown(parent, 100,
                           function() return {{value = "place", text = L["Place"]}, {value = "slot", text = L["Slot"]}} end,
                           function(value)
         ns.addon.db.profile.favouritesTab.group = value
         ns.FireChange("view")
     end)
-    ui.group:SetPoint("RIGHT", ui.filters, "LEFT", -12, 0)
-    ui.groupLabel = W.Label(parent, L["Group:"], 11, Style.MUTED)
-    ui.groupLabel:SetPoint("RIGHT", ui.group, "LEFT", -8, 0)
+    ui.group:SetPoint("LEFT", ui.groupLabel, "RIGHT", 8, 0)
+    ui.filters = W.CheckBox(parent, "", function(on)
+        ns.addon.db.profile.favouritesTab.useFilters = on
+        ns.FireChange("filters")
+    end)
+    ui.filters.Text:SetFontObject("GameFontHighlightSmall")
+    ui.filters:SetLabel(L["Use filters"])
+    ui.filters:SetPoint("LEFT", ui.group, "RIGHT", 14, 0)
+    W.AddTooltip(ui.filters, function(tooltip)
+        tooltip:AddLine(L["Use filters"])
+        tooltip:AddLine(L["Off: every favourite shows, whatever the filters say. The search box still works."], 1, 1, 1, true)
+    end)
+    -- export, import and FDJ's list in one menu: the bar has no room for three buttons in a narrow window
+    ui.share = W.Button(parent, L["Share"], nil, 22, function(self)
+        ns.Widgets.ContextMenu(self, function(_, root)
+            root:CreateButton(L["Export"], function() ns.Options:ShowFavouritesExport(charKey()) end)
+            root:CreateButton(L["Import"], function() ns.Options:ShowFavouritesImport(charKey()) end)
+            -- FDJ's list is per character, only readable while logged in on it
+            if charKey() == ns.charKey and ns.Favourites.HasFDJList() then
+                root:CreateButton(L["Import FDJ favourites"], function() ns.Options:ImportFDJ() end)
+            end
+        end)
+    end)
+    ui.share:FitWidth()
+    ui.share:SetPoint("TOPRIGHT", -4, -4)
+    W.AddTooltip(ui.share, function(tooltip)
+        tooltip:AddLine(L["Share"])
+        tooltip:AddLine(L["Export or import this character's favourites, or copy its Dungeon Journal favourites once."], 1, 1, 1,
+                        true)
+    end)
+    ui.add = W.Button(parent, L["Add item"], nil, 22, function(self) ns.AddFavourite.Toggle(self) end)
+    ui.add:FitWidth()
+    ui.add:SetPoint("RIGHT", ui.share, "LEFT", -4, 0)
+    W.AddTooltip(ui.add, function(tooltip)
+        tooltip:AddLine(L["Add item"])
+        tooltip:AddLine(L["Any wearable item, even one no addon lists. It shows only here."], 1, 1, 1, true)
+    end)
     ui.list = ns.SlotTab.CreateList(parent, function(key) ns.MainWindow.SetSort(key) end)
     ui.list:Place(-34, 0, 0, 0)
 end
@@ -82,8 +85,6 @@ local function refresh(ctx, kinds)
     if shown and not ns.addon.db.global.characters[shown] then shown = nil end
     local key = charKey()
     ui.character:SetValue(key, true)
-    -- FDJ's list is per character, only readable while logged in on it
-    ui.fdj:SetShown(key == ns.charKey and ns.Favourites.HasFDJList())
 
     local favourites = ns.Favourites.List(key)
     local records, total = {}, 0
@@ -202,8 +203,8 @@ local function refresh(ctx, kinds)
             end
         end
     end
-    ui.note:SetText(format(L["%d of %d favourites shown"], #rows, total))
     ns.MainWindow.shownCount = #rows
+    ns.MainWindow.shownText = format(L["%d of %d favourites shown"], #rows, total)
     local empty = total == 0 and L["No favourites yet. Click an item to add it."] or L["No favourites match the filters."]
     local toTop = (kinds and kinds.tab) or ui.shownKey ~= key
     ui.shownKey = key

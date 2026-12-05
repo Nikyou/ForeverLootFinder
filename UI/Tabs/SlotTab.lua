@@ -152,7 +152,7 @@ local function refresh(ctx, kinds)
         button.label:SetTextColor(unpack((counts[slot] or 0) > 0 and Style.TEXT or Style.MUTED))
     end
     rows = ns.MainWindow.PrepareRows(rows, ctx)
-    ns.MainWindow.shownCount = #rows
+    ns.MainWindow.shownCount, ns.MainWindow.shownText = #rows, nil
     local toTop = (kinds and kinds.tab) or ui.shownSlot ~= filters.slot
     ui.shownSlot = filters.slot
     ui.list:SetRows(rows, ns.MainWindow.RowOptions(nil, filters.slot, ctx),
