@@ -129,7 +129,10 @@ ns.Cards.Tab({
     accept = function(_, _, row) return setOf(row) ~= nil end,
     card = function(_, _, row)
         local key = setOf(row)
-        local name = row.info.setName or ns.Sets.Name({key = key})
+        local set = ns.Sets.All()[key] or {key = key, name = row.info.setName}
+        local name = ns.Sets.Name(set)
+        local icon = set.role and select(2, ns.Sets.RoleLabel(set.role))
+        if icon then name = "|T" .. icon .. ":16:16:0:0:64:64:5:59:5:59|t " .. name end
         return key, name, 0
     end,
     -- a header per slot, the slots side by side
