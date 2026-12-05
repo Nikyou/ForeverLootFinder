@@ -94,6 +94,21 @@ local function baseKey(info)
     return nil
 end
 
+Sets.BaseKey = baseKey
+
+-- what every loaded piece has: the lowest of each role stat. nil with none loaded
+function Sets.Floor(infos)
+    local floor
+    for _, info in ipairs(infos) do
+        local stats = info.stats
+        if type(stats) == "table" then
+            floor = floor or {}
+            for _, key in ipairs(ROLE_STATS) do floor[key] = math.min(floor[key] or math.huge, stats[key] or 0) end
+        end
+    end
+    return floor
+end
+
 local cached
 function Sets.KeyOf(info)
     local base = baseKey(info)
@@ -118,15 +133,10 @@ function Sets.Group(records, infoOf)
     end
     local sets = {}
     for _, base in ipairs(order) do
-        local pieces, roles, count, floor = byBase[base], {}, 0, nil
+        local pieces, roles, count, infos = byBase[base], {}, 0, {}
         local total = pieces[1].info.setTotal
-        for _, piece in ipairs(pieces) do
-            local stats = piece.info.stats
-            if type(stats) == "table" then
-                floor = floor or {}
-                for _, key in ipairs(ROLE_STATS) do floor[key] = math.min(floor[key] or math.huge, stats[key] or 0) end
-            end
-        end
+        for i, piece in ipairs(pieces) do infos[i] = piece.info end
+        local floor = Sets.Floor(infos)
         for _, piece in ipairs(pieces) do
             local role = roleOf(piece.info, floor)
             if role and not roles[role] then

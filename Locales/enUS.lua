@@ -27,6 +27,7 @@ L["No addon lists where it's from, so it shows only under Favourites."] = true
 L["the selected slot's items with no Pawn value, and why"] = true
 L["Commands (also /foreverlootfinder):"] = true
 L["each addon's state and memory"] = true
+L["sets with a version per role: each piece's stats and role"] = true
 L["every item: FLF's score beside Pawn's, and the bonus lines read"] = true
 
 -- Features/Favourites.lua
@@ -115,9 +116,10 @@ L["Full dump"] = true
 L["DungeonJournal isn't installed."] = true
 L["Pawn dump"] = true
 L["Status dump"] = true
+L["Sets dump"] = true
 L["Going through every item, the dump opens when it's done."] = true
 L["Scores dump"] = true
-L["Usage: /flf dump stats, fdj, questie, crafts, items, pawn, scores, status or all"] = true
+L["Usage: /flf dump stats, fdj, questie, crafts, items, pawn, scores, status, sets or all"] = true
 
 -- Features/ImportExport.lua
 L["Not a Forever LootFinder profile string."] = true

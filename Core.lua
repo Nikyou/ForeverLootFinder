@@ -590,6 +590,7 @@ local function printHelp()
     line("dump pawn", L["the selected slot's items with no Pawn value, and why"])
     line("dump scores", L["every item: FLF's score beside Pawn's, and the bonus lines read"])
     line("dump status", L["each addon's state and memory"])
+    line("dump sets", L["sets with a version per role: each piece's stats and role"])
     line("dump all", L["all dumps but stats"])
 end
 

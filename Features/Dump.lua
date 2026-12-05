@@ -881,6 +881,61 @@ function Dump.PawnText()
     return lines
 end
 
+-- the sets with more pieces than the set has (Tier 0.5's role versions): every piece's raw stats, FLF's, the set's
+-- floor and the role picked. pieces not loaded are asked for: run it again
+function Dump.SetsText()
+    local lines = {}
+    header(lines, "sets")
+    local index = ns.GetIndex()
+    if not index then return lines end
+    lines[#lines + 1] = "class: " .. tostring(select(2, UnitClass("player")))
+    local byBase, order = {}, {}
+    for _, record in ipairs(index.records) do
+        local info = ns.Items.Info(record)
+        local base = info.slot and ns.Sets.BaseKey(info)
+        if base then
+            if not byBase[base] then
+                byBase[base] = {}
+                order[#order + 1] = base
+            end
+            table.insert(byBase[base], {record = record, info = info})
+        end
+    end
+    local waiting = 0
+    for _, base in ipairs(order) do
+        local pieces = byBase[base]
+        local total = pieces[1].info.setTotal
+        if total and #pieces > total then
+            local infos = {}
+            for i, piece in ipairs(pieces) do infos[i] = piece.info end
+            local floor = ns.Sets.Floor(infos)
+            local floorText = {}
+            for _, key in ipairs(sortedKeys(floor or {})) do
+                if floor[key] ~= 0 then floorText[#floorText + 1] = key .. "=" .. floor[key] end
+            end
+            lines[#lines + 1] = ""
+            lines[#lines + 1] = format("## %s (%s): %d pieces of %d; floor %s", tostring(pieces[1].info.setName), tostring(base),
+                                       #pieces, total, #floorText > 0 and table.concat(floorText, ",") or "none")
+            lines[#lines + 1] = "id;slot;role;key;FLF stats;client stats;name"
+            table.sort(pieces, function(a, b) return a.record.id < b.record.id end)
+            for _, piece in ipairs(pieces) do
+                local info, id = piece.info, piece.record.id
+                local own = {}
+                for _, key in ipairs(sortedKeys(info.stats or {})) do own[#own + 1] = key .. "=" .. info.stats[key] end
+                if not info.stats then
+                    waiting = waiting + 1
+                    if C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, id) end
+                end
+                lines[#lines + 1] = format("%d;%s;%s;%s;%s;%s;%s", id, tostring(info.slot), tostring(ns.Sets.RoleOf(info, floor)),
+                                           tostring(ns.Sets.KeyOf(info)), info.stats and table.concat(own, ",") or "not loaded",
+                                           statsText(id), tostring(info.name or piece.record.name))
+            end
+        end
+    end
+    if waiting > 0 then table.insert(lines, 2, format("%d pieces not loaded yet, asked for: run it again", waiting)) end
+    return lines
+end
+
 function Dump.Start(arg)
     if arg == "stats" then
         Dump.Stats()
@@ -896,6 +951,8 @@ function Dump.Start(arg)
         Dump.Scores()
     elseif arg == "status" then
         show(L["Status dump"], Dump.StatusText())
+    elseif arg == "sets" then
+        show(L["Sets dump"], Dump.SetsText())
     elseif arg == "items" or arg == "all" then
         local index = ns.GetIndex()
         if arg == "items" then
@@ -904,6 +961,6 @@ function Dump.Start(arg)
             show(L["Full dump"], Dump.AllText(index))
         end
     else
-        ns.Print(L["Usage: /flf dump stats, fdj, questie, crafts, items, pawn, scores, status or all"])
+        ns.Print(L["Usage: /flf dump stats, fdj, questie, crafts, items, pawn, scores, status, sets or all"])
     end
 end

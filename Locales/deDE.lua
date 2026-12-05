@@ -27,6 +27,7 @@ if not L then return end
 -- L["the selected slot's items with no Pawn value, and why"] = true -- Translation missing
 -- L["Commands (also /foreverlootfinder):"] = true -- Translation missing
 -- L["each addon's state and memory"] = true -- Translation missing
+-- L["sets with a version per role: each piece's stats and role"] = true -- Translation missing
 -- L["every item: FLF's score beside Pawn's, and the bonus lines read"] = true -- Translation missing
 
 -- Features/Favourites.lua
@@ -115,9 +116,10 @@ if not L then return end
 -- L["DungeonJournal isn't installed."] = true -- Translation missing
 -- L["Pawn dump"] = true -- Translation missing
 -- L["Status dump"] = true -- Translation missing
+-- L["Sets dump"] = true -- Translation missing
 -- L["Going through every item, the dump opens when it's done."] = true -- Translation missing
 -- L["Scores dump"] = true -- Translation missing
--- L["Usage: /flf dump stats, fdj, questie, crafts, items, pawn, scores, status or all"] = true -- Translation missing
+-- L["Usage: /flf dump stats, fdj, questie, crafts, items, pawn, scores, status, sets or all"] = true -- Translation missing
 
 -- Features/ImportExport.lua
 -- L["Not a Forever LootFinder profile string."] = true -- Translation missing
