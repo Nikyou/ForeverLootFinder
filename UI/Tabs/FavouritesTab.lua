@@ -1,4 +1,4 @@
--- by tier, then by farming place. an item in several tiers shows under each
+-- by tier, then by farming place or slot. an item in several tiers shows under each
 local _, ns = ...
 local L = ns.L
 local W, Style = ns.Widgets, ns.Style
@@ -7,6 +7,9 @@ local ui = {}
 local shown -- nil: the logged-in character
 
 local function charKey() return shown or ns.charKey end
+
+local SLOT_ORDER = {}
+for i, slot in ipairs(ns.Index.SLOTS) do SLOT_ORDER[slot] = i end
 
 local function characterItems()
     local items = {}
@@ -60,6 +63,15 @@ local function create(parent)
         tooltip:AddLine(L["Use filters"])
         tooltip:AddLine(L["Off: every favourite shows, whatever the filters say. The search box still works."], 1, 1, 1, true)
     end)
+    ui.group = W.Dropdown(parent, 100,
+                          function() return {{value = "place", text = L["Place"]}, {value = "slot", text = L["Slot"]}} end,
+                          function(value)
+        ns.addon.db.profile.favouritesTab.group = value
+        ns.FireChange("view")
+    end)
+    ui.group:SetPoint("RIGHT", ui.filters, "LEFT", -12, 0)
+    ui.groupLabel = W.Label(parent, L["Group:"], 11, Style.MUTED)
+    ui.groupLabel:SetPoint("RIGHT", ui.group, "LEFT", -8, 0)
     ui.list = ns.SlotTab.CreateList(parent, function(key) ns.MainWindow.SetSort(key) end)
     ui.list:Place(-34, 0, 0, 0)
 end
@@ -134,6 +146,8 @@ local function refresh(ctx, kinds)
             return "e:" .. tostring(source.holiday or name), name, 3300
         end
         if source.kind == "world" then return "world", L["World drop"], 3400 end
+        if source.kind == "container" then return "container", L["Containers"], 3450 end
+        if source.chainPage then return "chain:" .. source.chainPage, ns.DungeonJournal.DungeonName(source.chainPage), 1900 end
         -- vendors and creatures go with their zone's quests
         if (source.kind == "vendor" or source.kind == "npcDrop") and not source.zoneKey then
             if source.kind == "vendor" then return "many:vendor", L["Sold by many vendors"], 3500 end
@@ -143,10 +157,18 @@ local function refresh(ctx, kinds)
         return "q:" .. (source.zoneName and ns.Util.Lower(source.zoneName) or tostring(source.zoneKey)),
                source.zoneName or L["Other quests"], 2000 + (source.reqLevel or source.levelMin or source.npcLevel or 0)
     end
+    local bySlot = ns.addon.db.profile.favouritesTab.group == "slot"
+    ui.group:SetValue(bySlot and "slot" or "place", true)
     local byTier = {}
     for _, row in ipairs(rows) do
-        local place, label, order = placeOf(row.sources[1])
-        if row.record.orphan then place, label, order = "orphan", L["No source listed"], 99999 end
+        local place, label, order
+        if bySlot then
+            local slot = row.info.slot
+            place, label, order = slot or "?", slot and ns.Labels.Slot(slot) or L["Other"], SLOT_ORDER[slot] or 99
+        else
+            place, label, order = placeOf(row.sources[1])
+            if row.record.orphan then place, label, order = "orphan", L["No source listed"], 99999 end
+        end
         for _, tier in ipairs(ns.Favourites.Keys(favourites[row.record.id])) do
             byTier[tier] = byTier[tier] or {order = {}, groups = {}}
             local entry = byTier[tier]

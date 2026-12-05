@@ -204,6 +204,7 @@ Index.SWITCH_KINDS = {
     vendors = {"vendor"},
     drops = {"npcDrop"},
     world = {"world"},
+    containers = {"container"},
     crafts = {"craft"},
     reputation = {"reputation"},
     pvp = {"pvp"},
@@ -362,6 +363,7 @@ local KIND_ORDER = {
     pvp = 3100,
     event = 3200,
     world = 3300,
+    container = 3400,
 }
 
 -- a creature drop inside a dungeon becomes its boss, rare or trash, to overlap with FDJ and AtlasLoot. a known boss
@@ -586,32 +588,38 @@ end
 
 -- what another addon lists beside a reward list is how you get it there: the PvP or faction vendor, the event's
 -- creatures, the quest the list already names (viaQuests). and a world drop's creatures are a few of the many that
--- drop it. one line, so the list's own switch decides. creature levels widen a world line's range but never start one
+-- drop it. one line, so the list's own switch decides. creature levels widen a world line's range but never start one.
+-- lockboxes and grab bags hold world drops: their lines go too, and a container line beside a line naming its box
 local REWARD_LISTS = {pvp = true, reputation = true, event = true}
 local function foldIntoLists(record, merged)
-    local list, world
+    local list, world, boxed
     for _, source in ipairs(record.sources) do
         if REWARD_LISTS[source.kind] then
             list = list or source
         elseif source.kind == "world" then
             world = world or source
         end
+        if source.box or source.chainPage then boxed = true end
     end
-    if not list and not world then return end
+    if not list and not world and not boxed then return end
     local kept = {}
     for _, source in ipairs(record.sources) do
         local kind = source.kind
-        if list and (kind == "vendor" or kind == "npcDrop" or Index.IsQuest(source)) then
+        if list and (kind == "vendor" or kind == "npcDrop" or kind == "container" or Index.IsQuest(source)) then
             merged[list.kind] = (merged[list.kind] or 0) + 1
             if kind == "vendor" then
                 if list.faction == nil and source.faction then list.faction = source.faction end
                 if list.price == nil and source.price then list.price = source.price end
             end
-        elseif world and (kind == "npcDrop" or (source.creature and Index.DROP_KINDS[kind])) then
+        elseif world
+          and (kind == "npcDrop" or kind == "container" or source.box and source.box.chance
+            or (source.creature and Index.DROP_KINDS[kind])) then
             merged.world = (merged.world or 0) + 1
             local low, high = source.levelMin, source.levelMax
             if world.levelMin and low and low < world.levelMin then world.levelMin = low end
             if world.levelMax and high and high > world.levelMax then world.levelMax = high end
+        elseif boxed and kind == "container" then
+            merged.container = (merged.container or 0) + 1
         else
             kept[#kept + 1] = source
         end

@@ -23,12 +23,36 @@ ns.Cards.Tab({
         local name = source.factionName or infoOf(row).reqReputation
         return name or source.factionID or "reputation", name or L["Reputation"]
     end,
-    group = function(source, _, row)
-        local standing = source.standing or infoOf(row).reqStanding
-        return standing or 0, standingLabel(standing), standing or 0
-    end,
+    groups = {
+        {
+            key = "standing",
+            label = L["Standing"],
+            group = function(source, _, row)
+                local standing = source.standing or infoOf(row).reqStanding
+                return standing or 0, standingLabel(standing), standing or 0
+            end,
+        },
+    },
     emptyHint = emptyHint,
 })
+
+-- a quest's rewards, a rank or a standing, per side
+local function pvpGroup(source, _, row)
+    local info = infoOf(row)
+    local rank = source.pvpRank or info.pvpRank
+    local standing = source.standing or info.reqStanding
+    local label, order
+    if source.fromQuest then
+        label, order = L["Quest rewards"], 9
+    elseif rank then
+        label, order = ns.Tooltip.RankName(rank, source.faction), 10 + rank
+    else
+        label, order = standingLabel(standing), standing or 0
+    end
+    local faction = source.faction == "Horde" and L["Horde"] or (source.faction == "Alliance" and L["Alliance"]) or nil
+    if faction then label = label ~= "" and (label .. " " .. ns.Labels.DOT .. " " .. faction) or faction end
+    return order .. tostring(source.faction), label, order * 10 + (source.faction == "Horde" and 1 or 0)
+end
 
 -- one card per battleground whoever lists it, then Honor & Ranks and the rest by their section
 ns.Cards.Tab({
@@ -42,22 +66,7 @@ ns.Cards.Tab({
         local name = ns.DungeonJournal.BattlegroundName(key) or source.section or info.reqReputation
         return key or source.section or "pvp", name or L["PvP"]
     end,
-    group = function(source, _, row)
-        local info = infoOf(row)
-        local rank = source.pvpRank or info.pvpRank
-        local standing = source.standing or info.reqStanding
-        local label, order
-        if source.fromQuest then
-            label, order = L["Quest rewards"], 9
-        elseif rank then
-            label, order = ns.Tooltip.RankName(rank, source.faction), 10 + rank
-        else
-            label, order = standingLabel(standing), standing or 0
-        end
-        local faction = source.faction == "Horde" and L["Horde"] or (source.faction == "Alliance" and L["Alliance"]) or nil
-        if faction then label = label ~= "" and (label .. " " .. ns.Labels.DOT .. " " .. faction) or faction end
-        return order .. tostring(source.faction), label, order * 10 + (source.faction == "Horde" and 1 or 0)
-    end,
+    groups = {{key = "standing", label = L["Rank and standing"], group = pvpGroup}},
     emptyHint = function()
         if ns.DungeonJournal.Installed() or not emptyHint() then return nil end
         return L["Needs DungeonJournal, AtlasLoot or ALL THE THINGS."]
@@ -74,5 +83,6 @@ ns.Cards.Tab({
         local name = ns.Holidays.EventName(source) or "?"
         return source.holiday or name, name
     end,
+    groups = {},
     emptyHint = function() return not ns.Questie.Installed() and emptyHint() or nil end,
 })

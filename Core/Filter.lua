@@ -32,6 +32,7 @@ function Filter.Defaults()
             pvp = true,
             event = true,
             world = true,
+            container = true,
             vendor = true,
             npcDrop = true,
             worldRare = true,
@@ -43,8 +44,9 @@ function Filter.Defaults()
         craftOwnBoE = false, -- those only from this character's professions
         craftOwnBoESkill = true, -- and up to its skill and specialisation
         craftKnown = false, -- only recipes the character has learned, and other professions' BoE
-        craftUnlearnedBoP = false, -- and its professions' BoP recipes it can learn now
-        craftUnlearnedBoE = false, -- and BoE ones
+        craftUnlearnedBoP = false, -- and its professions' recipes it can learn now from patterns that bind
+        craftUnlearnedBoE = false, -- from patterns that can be traded
+        craftUnlearnedTrainer = false, -- from trainers
         craftKnownOtherBoE = false, -- not other professions' BoE
         ownSkill = true, -- "Requires Engineering" only when the character has it
         ownSkillRank = true, -- and "Requires Engineering (225)" only at 225
@@ -187,6 +189,8 @@ function Filter.Context(state, character, opts)
         specs = character.specs,
         recipes = character.recipes,
         recipeLevel = opts.recipeLevel,
+        recipeBind = opts.recipeBind,
+        recipeItem = opts.recipeItem,
         pvpRank = character.pvpRank,
         standings = character.standings,
     }) do ctx[key] = value end
@@ -223,7 +227,7 @@ function Filter.ForOtherRace(info, ctx)
 end
 
 -- reputation, event and vendor gear often has no required level: item level minus this is close enough
-local NO_LEVEL_KINDS = {reputation = true, pvp = true, event = true, world = true, vendor = true}
+local NO_LEVEL_KINDS = {reputation = true, pvp = true, event = true, world = true, vendor = true, container = true}
 Filter.ILVL_MARGIN = 5
 
 function Filter.EstimatedLevel(source, info)
@@ -274,16 +278,25 @@ function Filter.Learned(source, ctx)
     return source.kind == "craft" and ctx.recipes ~= nil and source.spell ~= nil and ctx.recipes[source.spell] ~= nil
 end
 
--- whether the craft switches hide a craft line when its item is BoP, and when it's BoE or unbound. "Only what I
--- can craft" needs the character's learned recipes and replaces the other switches
+-- whether the craft switches hide a craft line when its item is BoP, and when it's BoE or unbound; third: it waits
+-- for the pattern's data. "Only what I can craft" needs the character's learned recipes and replaces the other
+-- switches. its unlearned boxes go by the pattern's own binding, a recipe with no pattern is a trainer's
 function Filter.CraftHidden(source, state, ctx)
     local professions = ctx.professions
     if state.craftKnown and ctx.recipes and professions then
         if not professions[source.profession] then return true, state.craftKnownOtherBoE == true end
         if source.spell and ctx.recipes[source.spell] then return false, false end
-        if not (state.craftUnlearnedBoP or state.craftUnlearnedBoE) then return true, true end
-        local learnable = source.spell ~= nil and Filter.CanLearn(ctx, source)
-        return not (learnable and state.craftUnlearnedBoP), not (learnable and state.craftUnlearnedBoE)
+        local bop, traded, trainer = state.craftUnlearnedBoP == true, state.craftUnlearnedBoE == true,
+                                     state.craftUnlearnedTrainer == true
+        if not (bop or traded or trainer) or not (source.spell and Filter.CanLearn(ctx, source)) then return true, true end
+        local recipe = source.recipe or ctx.recipeItem and ctx.recipeItem(source.spell)
+        if not recipe then return not trainer, not trainer end
+        if bop and traded then return false, false end
+        if not (bop or traded) then return true, true end
+        local bind = ctx.recipeBind and ctx.recipeBind(recipe)
+        if ctx.recipeBind and not bind then return false, false, true end
+        local hidden = not (bind == "BOP" and bop or bind ~= "BOP" and traded)
+        return hidden, hidden
     end
     local bop = professions ~= nil and state.craftOwnBoP ~= false
                   and not Filter.CanCraft(ctx, source, state.craftOwnSkill ~= false)
@@ -318,7 +331,7 @@ end
 
 -- an item that needs a PvP rank or a reputation is a PvP or reputation reward, whoever sells or gives it: without
 -- FDJ's or AtlasLoot's lists the item's own tooltip says so. a battleground's faction makes it PvP
-local BY_ITEM = {vendor = true, npcDrop = true, quest = true, zoneQuest = true}
+local BY_ITEM = {vendor = true, npcDrop = true, quest = true, zoneQuest = true, container = true}
 function Filter.KindOf(source, info)
     local kind = source.kind
     if info and BY_ITEM[kind] then
@@ -387,8 +400,10 @@ function Filter.Sources(record, state, ctx, info)
             ok = false
         end
         if ok and source.kind == "craft" and info then
-            local bopHidden, boeHidden = Filter.CraftHidden(source, state, ctx)
-            if bopHidden == boeHidden then
+            local bopHidden, boeHidden, waits = Filter.CraftHidden(source, state, ctx)
+            if waits then
+                unknown = true
+            elseif bopHidden == boeHidden then
                 if bopHidden then ok = false end
             elseif not info.loaded then
                 unknown = true

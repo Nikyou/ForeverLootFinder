@@ -38,6 +38,13 @@ function SlotTab.CreateList(parent, onSort)
         self.bar:SetPoint("BOTTOMLEFT", self.box, "BOTTOMRIGHT", 4, 0)
     end
 
+    function list:SetShown(on)
+        self.header:SetShown(on)
+        self.box:SetShown(on)
+        self.bar:SetShown(on)
+        if not on then self.empty:Hide() end
+    end
+
     function list:SetRows(rows, opts, emptyText, toTop)
         opts.width = self.box:GetWidth()
         opts.nameNeed = ns.Row.NameNeed(rows)

@@ -6,9 +6,12 @@ ns.ImportExport = ImportExport
 
 local PREFIX = "!FLF1!"
 local PAYLOAD_VERSION = 1
-local ENUMS = {mode = {off = true, chat = true, window = true}}
+local ENUMS = {
+    mode = {off = true, chat = true, window = true},
+    group = {none = true, slot = true, boss = true, quest = true, skill = true, standing = true, place = true},
+}
 local SECTIONS = {
-    "badges", "tooltip", "dungeonTab", "favourites", "reminder", "dropAlert", "tabs", "questTab", "craftTab", "questieKinds",
+    "badges", "tooltip", "dungeonTab", "cardView", "favourites", "reminder", "dropAlert", "tabs", "craftTab", "questieKinds",
     "columns", "iconCorners", "icons", "favouritesTab", "sourceKinds", "ownedTint", "scores",
 }
 local FLAGS = {"showUnknown", "showMissing", "randomPass", "stars", "syndicator", "questie", "atlasloot", "auctionator"}

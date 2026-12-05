@@ -35,7 +35,7 @@ ns.SOURCE_SWITCHES = {
     fdj = {"loot", "quests", "pvp"},
     atlasloot = {"loot", "quests", "vendors", "world", "crafts", "reputation", "pvp", "events"},
     att = {"loot", "quests", "vendors", "drops", "world", "crafts", "reputation", "pvp", "events"},
-    foreverdb = {"quests", "vendors", "drops", "world", "crafts", "chances"},
+    foreverdb = {"quests", "vendors", "drops", "world", "containers", "crafts", "chances"},
 }
 
 -- not written back, so an untouched profile follows a new default
@@ -67,6 +67,7 @@ local GIVERS = {
     vendor = {{"questie", "vendors"}, {"att", "vendors"}, {"foreverdb", "vendors"}, {"atlasloot", "vendors"}, {"visited"}},
     npcDrop = {{"questie", "drops"}, {"att", "drops"}, {"foreverdb", "drops"}, {"silverdragon"}},
     world = {{"atlasloot", "world"}, {"att", "world"}, {"foreverdb", "world"}, {"questie", "drops"}},
+    container = {{"foreverdb", "containers"}},
     event = {{"atlasloot", "events"}, {"att", "events"}, {"questie", "quests"}},
     chance = {{"atlasloot"}, {"foreverdb", "chances"}},
 }
@@ -358,6 +359,14 @@ local function recipeLevel(item)
     return type(level) == "number" and not Util.IsSecret(level) and level or nil
 end
 
+-- whether a pattern binds when picked up ("BOP") or can be traded ("TRADE"), once the client has it
+local function recipeBind(item)
+    local bindType = select(14, Util.SafeCall(C_Item.GetItemInfo, item))
+    if bindType == nil and C_Item.RequestLoadItemDataByID then Util.SafeCall(C_Item.RequestLoadItemDataByID, item) end
+    if type(bindType) ~= "number" or Util.IsSecret(bindType) then return nil end
+    return (bindType == 1 or bindType == 4) and "BOP" or "TRADE"
+end
+
 -- a new one per list pass
 function ns.FilterContext(charKey)
     local profile = ns.addon.db.profile
@@ -377,6 +386,8 @@ function ns.FilterContext(charKey)
         -- only the logged-in character's quest log is known
         completed = character.key == ns.charKey and ns.Questie.IsCompleted or nil,
         recipeLevel = recipeLevel,
+        recipeBind = recipeBind,
+        recipeItem = ns.ForeverDB.RecipeItem,
         pawnUpgrade = compare and function(record, info)
             if not info.loaded then return nil end
             -- asking queues it, the row stays greyed till then

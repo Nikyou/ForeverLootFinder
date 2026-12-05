@@ -66,18 +66,12 @@ local function placeSpec(key, label, raids)
         end,
         card = function(source) return source.dungeon end,
         own = {raids and "raid" or "dungeon"},
-        group = bossGroup,
+        groups = {{key = "boss", label = L["Boss"], group = bossGroup}},
         entries = placeEntries(raids),
     }
 end
 
-local dungeons = placeSpec("dungeon", L["Dungeons"], false)
-dungeons.grouping = {
-    label = L["Group by boss"],
-    get = function(profile) return profile.dungeonTab.byBoss end,
-    set = function(profile, on) profile.dungeonTab.byBoss = on end,
-}
-ns.Cards.Tab(dungeons)
+ns.Cards.Tab(placeSpec("dungeon", L["Dungeons"], false))
 
 local raids = placeSpec("raids", L["Raids"], true)
 raids.emptyHint = function(index)

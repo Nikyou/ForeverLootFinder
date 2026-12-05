@@ -49,7 +49,17 @@ local defaults = {
         },
         -- fromPawn: Pawn's own numbers for its scales instead of FLF's
         scores = {fromPawn = false},
-        dungeonTab = {hideEmpty = false, byBoss = false},
+        dungeonTab = {hideEmpty = false},
+        -- each card tab's groups ("none", "slot" or its own), one card for all (combine), rows instead of icons
+        cardView = {
+            dungeon = {group = "none", combine = false, list = false},
+            raids = {group = "boss", combine = false, list = false},
+            quests = {group = "quest", combine = false, list = false},
+            crafts = {group = "none", combine = false, list = false},
+            reputation = {group = "standing", combine = false, list = false},
+            pvp = {group = "standing", combine = false, list = false},
+            events = {group = "none", combine = false, list = false},
+        },
         -- the card tabs' icons, a corner's marks as "quest,chance": see UI/Marks.lua
         iconCorners = {TOPLEFT = "upgrade", TOPRIGHT = "star", BOTTOMLEFT = "quest,learned", BOTTOMRIGHT = "chance"},
         -- textSize 0: the game's size, grown with the icon
@@ -97,17 +107,24 @@ local defaults = {
                 pvp = true,
                 events = true,
             },
-            foreverdb = {quests = true, vendors = true, drops = true, world = true, crafts = true, chances = true},
+            foreverdb = {
+                quests = true,
+                vendors = true,
+                drops = true,
+                world = true,
+                containers = true,
+                crafts = true,
+                chances = true,
+            },
         },
         visited = true,
         auctionator = true,
         -- a column with no data hides whatever the choice
         columns = {upgrade = true, pawn = true, weapon = true, chance = true, source = true, price = false},
-        questTab = {byQuest = true},
         -- off: every favourite shows, only the search box narrows them
-        favouritesTab = {useFilters = false},
+        favouritesTab = {useFilters = false, group = "place"},
         tabs = {dungeon = true, raids = true, quests = true, crafts = true, reputation = true, pvp = true, events = true},
-        craftTab = {bySkill = false, learnedFirst = true},
+        craftTab = {learnedFirst = true},
         -- priority = {drops = "fdj>atlasloot", ...}, see Core/State.lua
     },
     char = {
@@ -136,7 +153,7 @@ local defaults = {
 ns.DEFAULTS = defaults
 
 -- MIGRATIONS[scope][n] upgrades from version n - 1
-local SCHEMA = {profile = 5, char = 1, global = 1}
+local SCHEMA = {profile = 6, char = 1, global = 1}
 local MIGRATIONS = {
     profile = {
         [1] = function() end,
@@ -168,6 +185,24 @@ local MIGRATIONS = {
         [5] = function(profile)
             if type(profile.iconCorners) == "table" and profile.iconCorners.BOTTOMLEFT == "quest,unlearned" then
                 profile.iconCorners.BOTTOMLEFT = "quest,learned"
+            end
+        end,
+        -- the "Group by boss/quest/skill" boxes became each card tab's group choice
+        [6] = function(profile)
+            local function pick(tab, group)
+                profile.cardView = profile.cardView or {}
+                profile.cardView[tab] = profile.cardView[tab] or {}
+                profile.cardView[tab].group = group
+            end
+            if type(profile.dungeonTab) == "table" then
+                if profile.dungeonTab.byBoss == true then pick("dungeon", "boss") end
+                profile.dungeonTab.byBoss = nil
+            end
+            if type(profile.questTab) == "table" and profile.questTab.byQuest == false then pick("quests", "none") end
+            profile.questTab = nil
+            if type(profile.craftTab) == "table" then
+                if profile.craftTab.bySkill == true then pick("crafts", "skill") end
+                profile.craftTab.bySkill = nil
             end
         end,
     },

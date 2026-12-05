@@ -253,7 +253,8 @@ function Marks.Env(ctx, tab, upgradesApply)
     -- with "Upgrades only" on, every item shown is one
     local upgradesOnly = upgradesApply and filters.pawnUpgradesOnly and not filters.pawnUpgradesSame
     -- "Only what I can craft" without its unlearned boxes: every craft shown is learned
-    local allLearned = filters.craftKnown and ctx.recipes ~= nil and not (filters.craftUnlearnedBoP or filters.craftUnlearnedBoE)
+    local allLearned = filters.craftKnown and ctx.recipes ~= nil
+                         and not (filters.craftUnlearnedBoP or filters.craftUnlearnedBoE or filters.craftUnlearnedTrainer)
     return {
         corners = Marks.Corners(profile),
         stars = profile.stars,

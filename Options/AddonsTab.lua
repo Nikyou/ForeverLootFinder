@@ -73,6 +73,7 @@ local SWITCH_LABELS = {
     vendors = L["Vendors"],
     drops = L["Creature drops"],
     world = L["World drops"],
+    containers = L["Containers"],
     crafts = L["Crafted items"],
     reputation = L["Reputation"],
     pvp = L["PvP rewards"],

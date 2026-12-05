@@ -67,14 +67,15 @@ ns.Cards.Tab({
         local title = source.professionName or (type(key) == "number" and ns.Crafts.Name(key)) or tostring(key)
         return key, title, profession and profession.order or 99
     end,
-    group = function(source)
-        local tier, label = tierOf(source.skill)
-        return tier, label, tier
-    end,
-    grouping = {
-        label = L["Group by skill"],
-        get = function(profile) return profile.craftTab.bySkill == true end,
-        set = function(profile, on) profile.craftTab.bySkill = on end,
+    groups = {
+        {
+            key = "skill",
+            label = L["Skill"],
+            group = function(source)
+                local tier, label = tierOf(source.skill)
+                return tier, label, tier
+            end,
+        },
     },
     entries = entries,
     emptyHint = function()

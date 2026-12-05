@@ -91,12 +91,28 @@ local function levelText(low, high)
     return format(L["level %d–%d"], low, high)
 end
 
+-- the client's name once it has the box, else the addon's English one
+local function boxName(box)
+    local name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(box.id)
+    if type(name) ~= "string" or isSecret(name) or name == "" then name = box.name end
+    return name or ("#" .. tostring(box.id))
+end
+
+-- "in Treat Bag, 2.4%"
+local function boxNote(box)
+    local text = format(L["in %s"], boxName(box))
+    return box.chance and (text .. ", " .. Tooltip.ChanceText(box.chance)) or text
+end
+
+local MAX_BOXES = 2
+
 local function npcText(source, withDungeon)
     local text, notes = nil, {}
     if source.kind == "vendor" then
         text = source.many and format(L["Sold by %d vendors"], source.count or 0)
                  or (source.npcName and format(L["Vendor: %s"], source.npcName)) or L["Vendor"]
         if source.faction then notes[#notes + 1] = source.faction == "Horde" and L["Horde"] or L["Alliance"] end
+        if source.box then notes[#notes + 1] = boxNote(source.box) end
     else
         text = source.many and format(L["Dropped by %d creatures"], source.count or 0)
                  or format(L["Drops from: %s"], source.npcName or "?")
@@ -111,10 +127,10 @@ local function npcText(source, withDungeon)
 end
 
 -- these say what they are, no "Drops from" label needed
-Tooltip.SELF_LABELLED = {vendor = true, npcDrop = true}
+Tooltip.SELF_LABELLED = {vendor = true, npcDrop = true, container = true}
 
 function Tooltip.SourceText(source, dungeonByKey, withDungeon)
-    if Tooltip.SELF_LABELLED[source.kind] then return npcText(source, withDungeon) end
+    if source.kind == "vendor" or source.kind == "npcDrop" then return npcText(source, withDungeon) end
     if source.kind == "craft" then
         local name, spec = source.professionName or tostring(source.profession), source.specName
         if spec and source.skill then return format(L["%s (skill %d, %s)"], name, source.skill, spec) end
@@ -149,10 +165,23 @@ function Tooltip.SourceText(source, dungeonByKey, withDungeon)
     end
     if source.kind == "zoneQuest" then
         local text = format(L["Quest: %s"], source.questName or "?")
-        local level = source.reqLevel and format(L["from level %d"], source.reqLevel)
-        if level then text = text .. " " .. MUTED .. "(" .. level .. ")|r" end
-        if withDungeon == false or not source.zoneName then return text end
-        return text .. " — " .. source.zoneName
+        local notes = {}
+        if source.reqLevel then notes[#notes + 1] = format(L["from level %d"], source.reqLevel) end
+        if source.box then notes[#notes + 1] = boxNote(source.box) end
+        if #notes > 0 then text = text .. " " .. MUTED .. "(" .. table.concat(notes, ", ") .. ")|r" end
+        local where = source.chainPage and ns.DungeonJournal.DungeonName(source.chainPage) or source.zoneName
+        if withDungeon == false or not where then return text end
+        return text .. " — " .. where
+    end
+    if source.kind == "container" then
+        local names = {}
+        for i = 1, math.min(#source.boxes, MAX_BOXES) do
+            local box = source.boxes[i]
+            names[i] = boxName(box) .. (box.chance and (" " .. MUTED .. "(" .. Tooltip.ChanceText(box.chance) .. ")|r") or "")
+        end
+        local text = format(L["Container: %s"], table.concat(names, ", "))
+        if #source.boxes > MAX_BOXES then text = text .. format(" +%d", #source.boxes - MAX_BOXES) end
+        return text
     end
     local where
     if source.kind == "combine" then
@@ -293,14 +322,14 @@ end
 function Tooltip.Lines(record, dungeonByKey, opts)
     local lines = {}
     local sources = opts.sources or record.sources
-    -- FDJ's line already covers its own loot and quests, not its PvP rewards
+    -- FDJ's line already covers its own loot and quests, not its PvP rewards or its Tier 0.5 page
     if opts.fdjLineOn then
         local rest = {}
         for _, source in ipairs(sources) do
             -- AtlasLoot's and ATT's own places aren't FDJ's
             local place = source.dungeon and tostring(source.dungeon)
             local fdjQuest = source.kind == "quest" and place and not place:find("^al:") and not place:find("^att:")
-            local fdjLoot = source.provider == "fdj" and source.kind ~= "pvp"
+            local fdjLoot = source.provider == "fdj" and source.kind ~= "pvp" and not source.chainPage
             if source.kind == "probable" or not (fdjLoot or fdjQuest) then rest[#rest + 1] = source end
         end
         sources = rest

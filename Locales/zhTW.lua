@@ -68,6 +68,8 @@ if not L then return end
 -- L["World event: %s"] = true -- Translation missing
 -- L["World drop: %s"] = true -- Translation missing
 -- L["World drop"] = true -- Translation missing
+-- L["Container: %s"] = true -- Translation missing
+-- L["in %s"] = true -- Translation missing
 -- L["quest: %s"] = true -- Translation missing
 -- L["level %d"] = true -- Translation missing
 -- L["level %d–%d"] = true -- Translation missing
@@ -371,11 +373,13 @@ if not L then return end
 -- L["PvP rewards"] = true -- Translation missing
 -- L["World events"] = true -- Translation missing
 -- L["World drops"] = true -- Translation missing
+-- L["Containers"] = true -- Translation missing
 -- L["no raids"] = true -- Translation missing
 -- L["no reputation"] = true -- Translation missing
 -- L["no PvP"] = true -- Translation missing
 -- L["no world events"] = true -- Translation missing
 -- L["no world drops"] = true -- Translation missing
+-- L["no containers"] = true -- Translation missing
 -- L["Hide items for other professions"] = true -- Translation missing
 -- L["Like engineering goggles: wearable only with the profession."] = true -- Translation missing
 -- L["with other professions' items"] = true -- Translation missing
@@ -426,6 +430,7 @@ if not L then return end
 -- L["only what I can craft"] = true -- Translation missing
 -- L["Unlearned BoP recipes I can learn"] = true -- Translation missing
 -- L["Unlearned BoE recipes I can learn"] = true -- Translation missing
+-- L["Unlearned trainer recipes I can learn"] = true -- Translation missing
 -- L["Hide other professions' BoE"] = true -- Translation missing
 -- L["Random bonus must fit"] = true -- Translation missing
 -- L["any random bonus"] = true -- Translation missing
@@ -492,11 +497,21 @@ if not L then return end
 -- L["All slots"] = true -- Translation missing
 -- L["Click: open in Dungeon Journal"] = true -- Translation missing
 -- L["Slot:"] = true -- Translation missing
+-- L["Group:"] = true -- Translation missing
+-- L["Slot"] = true -- Translation missing
+-- L["Boss"] = true -- Translation missing
+-- L["Skill"] = true -- Translation missing
+-- L["Standing"] = true -- Translation missing
+-- L["Rank and standing"] = true -- Translation missing
+-- L["Place"] = true -- Translation missing
+-- L["Combine"] = true -- Translation missing
+-- L["List view"] = true -- Translation missing
+-- L["One card for the whole tab, without the names it's split by."] = true -- Translation missing
+-- L["Rows with names, levels and scores instead of icons."] = true -- Translation missing
 -- L["loot list incomplete"] = true -- Translation missing
 -- L["Raid, from AtlasLoot"] = true -- Translation missing
 -- L["From AtlasLoot"] = true -- Translation missing
 -- L["Raids and world bosses need AtlasLoot."] = true -- Translation missing
--- L["Group by boss"] = true -- Translation missing
 -- L["Shift-click: waypoint to the entrance"] = true -- Translation missing
 -- L["Combined"] = true -- Translation missing
 
@@ -632,7 +647,6 @@ if not L then return end
 -- L["Reading Questie..."] = true -- Translation missing
 -- L["Quests"] = true -- Translation missing
 -- L["%s (done)"] = true -- Translation missing
--- L["Group by quest"] = true -- Translation missing
 
 -- UI/Tabs/CraftTab.lua
 -- L["Apprentice (1–74)"] = true -- Translation missing
@@ -645,7 +659,6 @@ if not L then return end
 -- L["Learned (skill %d)."] = true -- Translation missing
 -- L["Not learned: the filter hides its BoP items."] = true -- Translation missing
 -- L["Professions"] = true -- Translation missing
--- L["Group by skill"] = true -- Translation missing
 -- L["Install forever-db for all crafted items, or open your professions once."] = true -- Translation missing
 
 -- Options/AddonsTab.lua

@@ -221,14 +221,28 @@ local NO_SOURCE = {{}}
 -- folded into a PvP, reputation or event line, a quest leaves fromQuest or viaQuests on it
 local function fromQuest(source) return ns.Index.IsQuest(source) or source.fromQuest or source.viaQuests ~= nil end
 
--- an item counts once per card however many of its groups it's in
-local function collect(spec, rows, ctx, grouped)
+local SLOT_ORDER = {}
+for i, slot in ipairs(ns.Index.SLOTS) do SLOT_ORDER[slot] = i end
+
+local function slotGroup(_, _, row)
+    local slot = row.info.slot
+    if not slot then return "?", L["Other"], 99 end
+    return slot, Labels.Slot(slot), SLOT_ORDER[slot] or 98
+end
+
+-- an item counts once per card however many of its groups it's in. combine: one card for the whole tab
+local function collect(spec, rows, ctx, groupOf, combine)
     local cards, order, shown, counted = {}, {}, 0, {}
     for _, row in ipairs(rows) do
         local seen = {}
         for _, source in ipairs(row.record.noSource and NO_SOURCE or row.sources) do
             if spec.accept(source, ctx, row) then
-                local cardKey, title, cardOrder = spec.card(source, ctx, row)
+                local cardKey, title, cardOrder
+                if combine then
+                    cardKey, title, cardOrder = "all", spec.label, 0
+                else
+                    cardKey, title, cardOrder = spec.card(source, ctx, row)
+                end
                 local card = cards[cardKey]
                 if not card then
                     card = {key = cardKey, title = title, order = cardOrder or 0, groups = {}, list = {}, items = 0, has = {}}
@@ -237,7 +251,7 @@ local function collect(spec, rows, ctx, grouped)
                 end
                 if spec.onSource then spec.onSource(card, source, ctx, row) end
                 local groupKey, groupLabel, groupOrder = "", "", 0
-                if grouped then groupKey, groupLabel, groupOrder = spec.group(source, ctx, row) end
+                if groupOf then groupKey, groupLabel, groupOrder = groupOf(source, ctx, row) end
                 local seenKey = tostring(cardKey) .. "\001" .. tostring(groupKey)
                 if not seen[seenKey] then
                     seen[seenKey] = true
@@ -298,27 +312,88 @@ end
 -- the source switches a tab ignores, it lists those anyway: [tab key] = {"pvp"}
 Cards.OWN = {}
 
--- spec: key, label, accept, card, group?, grouping?, onSource?, entries?, emptyHint?, rows?, own?, wholeItems?. see
+-- the card and group headers over rows, as on the Favourites tab. a row in two groups is copied: the list binds by row
+local function listRows(list, combine)
+    local out = {}
+    for _, entry in ipairs(list) do
+        if entry.groups and #entry.groups > 0 then
+            if not combine then
+                local info = entry.info and entry.info ~= "" and ("   |cff9d9d9d" .. entry.info .. "|r") or ""
+                out[#out + 1] = {header = (entry.title or "?") .. info}
+            end
+            for _, group in ipairs(entry.groups) do
+                if group.label ~= "" then out[#out + 1] = {header = group.label, indent = combine and 0 or 1} end
+                for _, row in ipairs(group.rows) do
+                    local copy = {}
+                    for k, v in pairs(row) do copy[k] = v end
+                    out[#out + 1] = copy
+                end
+            end
+        end
+    end
+    return out
+end
+
+-- spec: key, label, accept, card, group?, groups?, onSource?, entries?, emptyHint?, rows?, own?, wholeItems?. see
 -- DungeonTab for a full one. rows(slot, ctx) -> rows, ctx replaces the filtered list. alsoLoad() -> records asked for
 -- after the shown ones. wholeItems: the tab shows items "Upgrades only" leaves out, so its icons keep the arrow
 -- each gets (source, ctx, row): a tab can go by the item itself, not its sources (SetsTab)
--- without spec.grouping a tab with group() always groups
+-- groups = {{key, label, group}}: the tab's own choices beside "None" and "Slot", saved in profile.cardView[key]. a
+-- tab without groups always groups by group() and has no view choices (SetsTab)
 function Cards.Tab(spec)
     local ui = {}
     Cards.OWN[spec.key] = spec.own
 
+    local function settings() return spec.groups and ns.addon.db.profile.cardView[spec.key] or nil end
+
+    local function groupItems()
+        local items = {{value = "none", text = L["None"]}}
+        for _, choice in ipairs(spec.groups) do items[#items + 1] = {value = choice.key, text = choice.label} end
+        items[#items + 1] = {value = "slot", text = L["Slot"]}
+        return items
+    end
+
+    local function viewBox(parent, label, tip, field)
+        local box = W.CheckBox(parent, "", function(on)
+            settings()[field] = on
+            ns.FireChange("view")
+        end)
+        box.Text:SetFontObject("GameFontHighlightSmall")
+        box:SetLabel(label)
+        W.AddTooltip(box, function(tooltip)
+            tooltip:AddLine(label)
+            tooltip:AddLine(tip, 1, 1, 1, true)
+        end)
+        return box
+    end
+
     local function create(parent)
         ui.slot = Cards.SlotDropdown(parent)
-        if spec.grouping then
-            ui.group = W.CheckBox(parent, "", function(on)
-                spec.grouping.set(ns.addon.db.profile, on)
+        if spec.groups then
+            ui.groupLabel = W.Label(parent, L["Group:"], 11, Style.MUTED)
+            ui.groupLabel:SetPoint("LEFT", ui.slot, "RIGHT", 14, 0)
+            ui.group = W.Dropdown(parent, 130, groupItems, function(value)
+                settings().group = value
                 ns.FireChange("view")
             end)
-            ui.group.Text:SetFontObject("GameFontHighlightSmall")
-            ui.group:SetLabel(spec.grouping.label)
-            ui.group:SetPoint("LEFT", ui.slot, "RIGHT", 14, 0)
+            ui.group:SetPoint("LEFT", ui.groupLabel, "RIGHT", 8, 0)
+            ui.combine = viewBox(parent, L["Combine"], L["One card for the whole tab, without the names it's split by."],
+                                 "combine")
+            ui.combine:SetPoint("LEFT", ui.group, "RIGHT", 14, 0)
+            ui.list = viewBox(parent, L["List view"], L["Rows with names, levels and scores instead of icons."], "list")
+            ui.list:SetPoint("LEFT", ui.combine, "RIGHT", ui.combine.Text:GetStringWidth() + 16, 0)
+            ui.rows = ns.SlotTab.CreateList(parent, function(key) ns.MainWindow.SetSort(key) end)
+            ui.rows:Place(-Cards.TOP, 0, 0, 0)
         end
         ui.view = Cards.Create(parent)
+    end
+
+    -- the saved choice's group function; one the tab doesn't have (an imported profile) is "None"
+    local function chosenGroup(view)
+        if not view then return spec.group end
+        if view.group == "slot" then return slotGroup end
+        for _, choice in ipairs(spec.groups) do if choice.key == view.group then return choice.group end end
+        return nil
     end
 
     local function refresh(ctx, kinds)
@@ -326,10 +401,12 @@ function Cards.Tab(spec)
         if not index then return end
         local slot = ns.Filters().dungeonSlot or "ALL"
         ui.slot:SetValue(slot)
-        local grouped = spec.group ~= nil
-        if spec.grouping then
-            grouped = spec.grouping.get(ns.addon.db.profile) and true or false
-            ui.group:SetChecked(grouped)
+        local view = settings()
+        local groupOf, combine, asList = chosenGroup(view), view and view.combine == true, view and view.list == true
+        if view then
+            ui.group:SetValue(groupOf and view.group or "none", true)
+            ui.combine:SetChecked(combine)
+            ui.list:SetChecked(asList)
         end
         local rows
         if spec.rows then
@@ -337,11 +414,32 @@ function Cards.Tab(spec)
         else
             rows, ctx = ns.MainWindow.Rows(nil, Cards.Slot(), nil, ctx, ns.MainWindow.Filters(spec.key))
         end
-        local cards, order, shown = collect(spec, rows, ctx, grouped)
-        local list = (spec.entries or plainEntries)(cards, order, ctx, index)
-        ui.view:Render(list, ns.MainWindow.RowOptions(nil, nil, ctx), ns.Marks.Env(ctx, spec.key, not spec.wholeItems))
-        -- new data keeps the scroll position
-        if (kinds and kinds.tab) or ui.shownSlot ~= slot then ui.view:ScrollToTop() end
+        local cards, order, shown = collect(spec, rows, ctx, groupOf, combine)
+        local list
+        if combine then
+            local all = order[1]
+            list = all and {{title = all.title, info = format(L["%d items"], all.items), groups = all.list}} or {}
+        else
+            list = (spec.entries or plainEntries)(cards, order, ctx, index)
+        end
+        local empty = L["No items match the filters."]
+        local hint = spec.emptyHint and spec.emptyHint(index)
+        if hint then empty = empty .. "\n" .. hint end
+        empty = ns.MainWindow.EmptyText(empty)
+        local toTop = (kinds and kinds.tab) or ui.shownSlot ~= slot or ui.shownAsList ~= asList
+        ui.view.scroll:SetShown(not asList)
+        if ui.rows then ui.rows:SetShown(asList) end
+        if asList then
+            ui.view.empty:Hide()
+            ui.rows:SetRows(listRows(list, combine), ns.MainWindow.RowOptions(nil, nil, ctx), empty, toTop)
+        else
+            ui.view:Render(list, ns.MainWindow.RowOptions(nil, nil, ctx), ns.Marks.Env(ctx, spec.key, not spec.wholeItems))
+            -- new data keeps the scroll position
+            if toTop then ui.view:ScrollToTop() end
+            ui.view.empty:SetText(empty)
+            ui.view.empty:SetShown(shown == 0)
+        end
+        ui.shownAsList = asList
         if (kinds and (kinds.tab or kinds.data or kinds.filters)) or ui.shownSlot ~= slot then
             -- only this tab's items are asked for, card by card, top first: the first dungeon (raid, zone) fills in
             -- before the next
@@ -356,11 +454,6 @@ function Cards.Tab(spec)
         end
         ui.shownSlot = slot
         ns.MainWindow.shownCount = shown
-        local empty = L["No items match the filters."]
-        local hint = spec.emptyHint and spec.emptyHint(index)
-        if hint then empty = empty .. "\n" .. hint end
-        ui.view.empty:SetText(ns.MainWindow.EmptyText(empty))
-        ui.view.empty:SetShown(shown == 0)
     end
 
     table.insert(ns.MainTabs, {key = spec.key, label = spec.label, Create = create, Refresh = refresh})

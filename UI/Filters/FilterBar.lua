@@ -200,6 +200,13 @@ local CHECKS = {
         indent = 40,
         parents = {"craftKnown"},
     },
+    craftUnlearnedTrainer = {
+        field = "craftUnlearnedTrainer",
+        default = false,
+        label = L["Unlearned trainer recipes I can learn"],
+        indent = 40,
+        parents = {"craftKnown"},
+    },
     craftKnownOtherBoE = {
         field = "craftKnownOtherBoE",
         default = false,
@@ -332,6 +339,15 @@ local CHECKS = {
         usable = function(_, env) return env.given.world, env.why.world end,
         summary = {[false] = L["no world drops"]},
     },
+    -- lockboxes, fish, gift bags: what a box gives that comes from no quest or vendor
+    container = {
+        field = "container",
+        group = "sources",
+        default = true,
+        label = L["Containers"],
+        usable = function(_, env) return env.given.container, env.why.container end,
+        summary = {[false] = L["no containers"]},
+    },
     faction = {field = "faction", default = false, label = L["Hide the other faction"], summary = {[false] = L["both factions"]}},
     chanceOn = {
         field = "on",
@@ -417,11 +433,11 @@ local CHECKS = {
 }
 FilterBar.CHECK_ORDER = {
     "randomRolls", "special", "dungeon", "raid", "rare", "trash", "shared", "probable", "quest", "zoneQuest", "hideCompleted",
-    "vendor", "npcDrop", "worldRare", "craft", "craftKnown", "craftUnlearnedBoP", "craftUnlearnedBoE", "craftKnownOtherBoE",
-    "craftOwnBoP", "craftOwnSkill", "craftBoE", "craftOwnBoE", "craftOwnBoESkill", "reputation", "repOwnStanding", "pvp",
-    "pvpOwnRank", "pvpOwnStanding", "event", "world", "faction", "chanceOn", "chanceUnknown", "priceOnly", "priceMaxOn",
-    "dungeonLevelOn", "levelOn", "speedOn", "setsOnly", "ownSkill", "ownSkillRank", "hideCosmetic", "upgradesOnly",
-    "upgradesSame", "hideOwned",
+    "vendor", "npcDrop", "worldRare", "craft", "craftKnown", "craftUnlearnedBoP", "craftUnlearnedBoE", "craftUnlearnedTrainer",
+    "craftKnownOtherBoE", "craftOwnBoP", "craftOwnSkill", "craftBoE", "craftOwnBoE", "craftOwnBoESkill", "reputation",
+    "repOwnStanding", "pvp", "pvpOwnRank", "pvpOwnStanding", "event", "world", "container", "faction", "chanceOn",
+    "chanceUnknown", "priceOnly", "priceMaxOn", "dungeonLevelOn", "levelOn", "speedOn", "setsOnly", "ownSkill", "ownSkillRank",
+    "hideCosmetic", "upgradesOnly", "upgradesSame", "hideOwned",
 }
 FilterBar.CHECKS = CHECKS
 
@@ -706,15 +722,16 @@ function FilterBar.Create(parent, width)
     check("craftKnown")
     check("craftUnlearnedBoP")
     check("craftUnlearnedBoE")
+    check("craftUnlearnedTrainer")
     check("craftKnownOtherBoE")
     check("craftOwnBoP")
     check("craftOwnSkill")
     check("craftBoE")
     check("craftOwnBoE")
     check("craftOwnBoESkill")
-    for _, key in ipairs({"reputation", "repOwnStanding", "pvp", "pvpOwnRank", "pvpOwnStanding", "event", "world", "faction"}) do
-        check(key)
-    end
+    for _, key in ipairs({
+        "reputation", "repOwnStanding", "pvp", "pvpOwnRank", "pvpOwnStanding", "event", "world", "container", "faction",
+    }) do check(key) end
 
     section("chance", L["Drop chance"])
     local function chanceState() return groupOf(filters(), "chance") end
@@ -853,7 +870,8 @@ local function environment(f)
     }
     env.given, env.why = {}, {}
     for _, kind in ipairs({
-        "dungeon", "raid", "shared", "probable", "quest", "zoneQuest", "vendor", "npcDrop", "world", "event", "craft",
+        "dungeon", "raid", "shared", "probable", "quest", "zoneQuest", "vendor", "npcDrop", "world", "container", "event",
+        "craft",
     }) do env.given[kind], env.why[kind] = ns.Givers(kind) end
     env.crafts = env.given.craft or craftWindows
     env.chanceWhy = select(2, ns.Row.ColumnStatus("chance"))

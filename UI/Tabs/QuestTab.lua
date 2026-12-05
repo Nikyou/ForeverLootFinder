@@ -53,17 +53,19 @@ end
 ns.Cards.Tab({
     key = "quests",
     label = L["Quests"],
-    accept = function(source) return ns.Index.IsQuest(source) end,
+    -- the Tier 0.5 chain shows with its set's pieces, not as quests
+    accept = function(source) return ns.Index.IsQuest(source) and not source.chainPage end,
     own = {"quest", "zoneQuest"},
     card = zoneOf,
-    group = function(source, ctx)
-        local done = source.questID and ctx.completed and ctx.completed(source.questID)
-        return questKey(source), questLabel(source, done), source.questLevel or source.reqLevel or 0
-    end,
-    grouping = {
-        label = L["Group by quest"],
-        get = function(profile) return profile.questTab.byQuest ~= false end,
-        set = function(profile, on) profile.questTab.byQuest = on end,
+    groups = {
+        {
+            key = "quest",
+            label = L["Quest"],
+            group = function(source, ctx)
+                local done = source.questID and ctx.completed and ctx.completed(source.questID)
+                return questKey(source), questLabel(source, done), source.questLevel or source.reqLevel or 0
+            end,
+        },
     },
     onSource = function(zone, source)
         zone.quests = zone.quests or {}
