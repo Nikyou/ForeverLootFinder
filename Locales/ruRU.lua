@@ -125,6 +125,8 @@ L["DungeonJournal isn't installed."] = "DungeonJournal не установлен
 L["Pawn dump"] = "Дамп Pawn"
 L["Status dump"] = "Дамп состояния"
 L["Sets dump"] = "Дамп комплектов"
+L["Asking the game for %d Tier 0.5 pieces, the dump opens when they're in."] =
+  "Запрашиваю у игры части Tier 0.5 (%d), дамп откроется, когда они загрузятся."
 L["Going through every item, the dump opens when it's done."] =
   "Проверяю все предметы, дамп откроется, когда всё будет готово."
 L["Scores dump"] = "Дамп оценок"

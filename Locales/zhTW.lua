@@ -117,6 +117,7 @@ if not L then return end
 -- L["Pawn dump"] = true -- Translation missing
 -- L["Status dump"] = true -- Translation missing
 -- L["Sets dump"] = true -- Translation missing
+-- L["Asking the game for %d Tier 0.5 pieces, the dump opens when they're in."] = true -- Translation missing
 -- L["Going through every item, the dump opens when it's done."] = true -- Translation missing
 -- L["Scores dump"] = true -- Translation missing
 -- L["Usage: /flf dump stats, fdj, questie, crafts, items, pawn, scores, status, sets or all"] = true -- Translation missing

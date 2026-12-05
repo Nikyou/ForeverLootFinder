@@ -882,10 +882,11 @@ function Dump.PawnText()
 end
 
 -- the sets with more pieces than the set has (Tier 0.5's role versions): every piece's raw stats, FLF's, the set's
--- floor and the role picked. pieces not loaded are asked for: run it again
-function Dump.SetsText()
+-- floor and the role picked. left: the Tier 0.5 pieces that never came in
+function Dump.SetsText(left)
     local lines = {}
     header(lines, "sets")
+    if left and left > 0 then lines[#lines + 1] = format("%d Tier 0.5 pieces not loaded after %d s", left, LOAD_TIMEOUT) end
     local index = ns.GetIndex()
     if not index then return lines end
     lines[#lines + 1] = "class: " .. tostring(select(2, UnitClass("player")))
@@ -901,7 +902,6 @@ function Dump.SetsText()
             table.insert(byBase[base], {record = record, info = info})
         end
     end
-    local waiting = 0
     for _, base in ipairs(order) do
         local pieces = byBase[base]
         local total = pieces[1].info.setTotal
@@ -922,18 +922,48 @@ function Dump.SetsText()
                 local info, id = piece.info, piece.record.id
                 local own = {}
                 for _, key in ipairs(sortedKeys(info.stats or {})) do own[#own + 1] = key .. "=" .. info.stats[key] end
-                if not info.stats then
-                    waiting = waiting + 1
-                    if C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, id) end
-                end
                 lines[#lines + 1] = format("%d;%s;%s;%s;%s;%s;%s", id, tostring(info.slot), tostring(ns.Sets.RoleOf(info, floor)),
                                            tostring(ns.Sets.KeyOf(info)), info.stats and table.concat(own, ",") or "not loaded",
                                            statsText(id), tostring(info.name or piece.record.name))
             end
         end
     end
-    if waiting > 0 then table.insert(lines, 2, format("%d pieces not loaded yet, asked for: run it again", waiting)) end
     return lines
+end
+
+-- other classes' pieces never load on their own (FLF shows only what the character can use): every Tier 0.5 piece is
+-- asked for first, and the dump opens once they're all in
+function Dump.Sets()
+    local index = ns.GetIndex()
+    if not index then return end
+    local wanted = {}
+    for _, record in ipairs(index.records) do
+        for _, source in ipairs(record.sources) do
+            if source.chainPage then
+                wanted[#wanted + 1] = record
+                break
+            end
+        end
+    end
+    local function waiting()
+        local left = 0
+        for _, record in ipairs(wanted) do
+            local info = ns.Items.Info(record)
+            if not (info.missing or info.loaded and info.tooltipLoaded) then left = left + 1 end
+        end
+        return left
+    end
+    ns.Items.Request(wanted, true)
+    ns.Print(format(L["Asking the game for %d Tier 0.5 pieces, the dump opens when they're in."], #wanted))
+    local started, ticker = GetTime(), nil
+    ticker = C_Timer.NewTicker(0.5, function()
+        ns.Guard(function()
+            local left = waiting()
+            if left > 0 and GetTime() - started < LOAD_TIMEOUT then return end
+            ticker:Cancel()
+            show(L["Sets dump"], Dump.SetsText(left))
+        end)
+    end)
 end
 
 function Dump.Start(arg)
@@ -952,7 +982,7 @@ function Dump.Start(arg)
     elseif arg == "status" then
         show(L["Status dump"], Dump.StatusText())
     elseif arg == "sets" then
-        show(L["Sets dump"], Dump.SetsText())
+        Dump.Sets()
     elseif arg == "items" or arg == "all" then
         local index = ns.GetIndex()
         if arg == "items" then
