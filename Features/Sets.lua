@@ -6,77 +6,85 @@ ns.Sets = Sets
 local L = ns.L
 local StatMap = ns.StatMap
 local SCHOOLS = {"SPELLDMG", "ARCANEDMG", "FIREDMG", "FROSTDMG", "HOLYDMG", "NATUREDMG", "SHADOWDMG"}
+local ROLE_STATS = {"DEFENSE", "HEAL", "SPELLDMG", "ARCANEDMG", "FIREDMG", "FROSTDMG", "HOLYDMG", "NATUREDMG", "SHADOWDMG"}
 
 -- Forever's Tier 0.5 comes in a version per role under one set. every piece of a version has its role's line
--- (checked on all 112 role pieces): Defense the tank's, healing alone the healer's, spell damage the caster's, none
--- of them melee. a damage-and-healing line is both damage and healing, so healing has to be more than damage
-local function roleOf(info)
+-- (Wowhead's tooltips of all 112 role pieces): Defense the tank's, healing alone the healer's, spell damage the
+-- caster's, none of them melee. a damage-and-healing line is both damage and healing, so healing has to be more than
+-- damage. floor: what every piece of the set has, taken off first. the set's own bonuses (Five Thunders: damage and
+-- healing alike) may count in GetItemStats and made melee pieces casters
+local function roleOf(info, floor)
     local stats = info.stats
     if type(stats) ~= "table" then return nil end
-    if (stats.DEFENSE or 0) > 0 then return "TANK" end
+    local function value(key) return (stats[key] or 0) - (floor and floor[key] or 0) end
+    if value("DEFENSE") > 0 then return "TANK" end
     local damage = 0
-    for _, key in ipairs(SCHOOLS) do damage = math.max(damage, stats[key] or 0) end
-    if (stats.HEAL or 0) > damage then return "HEALER" end
+    for _, key in ipairs(SCHOOLS) do damage = math.max(damage, value(key)) end
+    if value("HEAL") > damage then return "HEALER" end
     if damage > 0 then return "CASTER" end
     return "MELEE"
 end
 Sets.RoleOf = roleOf
 
--- the talent trees (or a form, for druids' two Feral versions) that stand for a role: the game names them and has
--- their icons in the client's language
+-- each class's roles: its talent trees (TalentTab IDs) and a spell whose icon stands in when the game gives none.
+-- druids' two Feral versions are told apart by the form and a role icon
 local SPECS = {
-    WARRIOR = {MELEE = {1, 2}, TANK = {3}},
-    PALADIN = {HEALER = {1}, TANK = {2}, MELEE = {3}},
-    PRIEST = {HEALER = {2}, CASTER = {3}},
-    SHAMAN = {CASTER = {1}, MELEE = {2}, HEALER = {3}},
-    DRUID = {CASTER = {1}, HEALER = {3}, MELEE = {spell = 768}, TANK = {spell = 5487}},
+    WARRIOR = {MELEE = {{161, 164}, 12294}, TANK = {{163}, 71}},
+    PALADIN = {HEALER = {{382}, 635}, TANK = {{383}, 25780}, MELEE = {{381}, 7294}},
+    PRIEST = {HEALER = {{202}, 2060}, CASTER = {{203}, 15473}},
+    SHAMAN = {CASTER = {{261}, 403}, MELEE = {{263}, 17364}, HEALER = {{262}, 331}},
+    DRUID = {
+        CASTER = {{283}, 24858},
+        HEALER = {{282}, 5185},
+        MELEE = {{281}, 768, hybrid = "roleicon-tiny-dps"},
+        TANK = {{281}, 5487, hybrid = "roleicon-tiny-tank"},
+    },
 }
-local ROLE_NAMES = {TANK = L["Tank"], HEALER = L["Healer"], CASTER = L["Caster"], MELEE = L["Melee"]}
+local CLIENT_LOCALE = {enGB = "enUS"}
 
--- the client's tab info comes in two orders (classic: name, icon, points; newer: id, name, description, icon...).
--- the name is the first string, the icon a file ID or a texture path
-local tabs = {}
-local function talentTab(tab)
-    if tabs[tab] then return tabs[tab] end
-    local get = rawget(_G, "GetTalentTabInfo")
-    local values = get and {pcall(get, tab)} or {}
-    local name, icon
-    for i = 2, values[1] and #values or 0 do
-        local value = values[i]
-        local path = type(value) == "string" and value:find("[\\/]") ~= nil
-        if not ns.Util.IsSecret(value) then
-            if not name and type(value) == "string" and value ~= "" and not path then name = value end
-            if not icon and (path or type(value) == "number" and value > 100000) then icon = value end
+-- a talent tree's name and icon from the game where it knows the tree (C_SpecializationInfo, by its tab, the same ID
+-- back); Forever 1.60.1 answers with the class itself (1489 "Shaman"), so Data/Specs.lua's name in the client's
+-- language
+local function tree(id)
+    local data = ns.TALENT_TREES and ns.TALENT_TREES[id]
+    if not data then return nil end
+    local info = rawget(_G, "C_SpecializationInfo")
+    local get = type(info) == "table" and info.GetSpecializationInfo
+    if get and data.tab then
+        local ok, found, name, _, icon = pcall(get, data.tab)
+        if ok and found == id and type(name) == "string" and name ~= "" and not ns.Util.IsSecret(name) then
+            return name, not ns.Util.IsSecret(icon) and icon or nil
         end
     end
-    -- not kept when missing: the talents may not be in yet
-    if name then tabs[tab] = {name = name, icon = icon} end
-    return tabs[tab]
+    local locale = GetLocale()
+    return data[CLIENT_LOCALE[locale] or locale] or data.enUS, nil
 end
+local ROLE_NAMES = {TANK = L["Tank"], HEALER = L["Healer"], CASTER = L["Caster"], MELEE = L["Melee"]}
 
--- name and icon of a role for the logged-in character's class; the plain role word when the game won't say
+-- name and icon of a role for the logged-in character's class, and the game's role icon (an atlas) where one tree has
+-- two roles; the plain role word for a class with one version
 function Sets.RoleLabel(role)
     local spec = SPECS[select(2, UnitClass("player")) or ""]
     spec = spec and spec[role]
-    if spec and spec.spell then
-        local name = ns.Crafts.SpellName(spec.spell)
-        local icon = C_Spell and C_Spell.GetSpellTexture and ns.Util.SafeCall(C_Spell.GetSpellTexture, spec.spell)
-        if name then return name, not ns.Util.IsSecret(icon) and icon or nil end
-    elseif spec then
-        local names, icon = {}, nil
-        for _, tab in ipairs(spec) do
-            local info = talentTab(tab)
-            if info then
-                names[#names + 1] = info.name
-                icon = icon or info.icon
-            end
-        end
-        if #names == #spec then return table.concat(names, " / "), icon end
+    if not spec then return ROLE_NAMES[role], nil end
+    local names, icon = {}, nil
+    for _, id in ipairs(spec[1]) do
+        local name, treeIcon = tree(id)
+        names[#names + 1] = name
+        icon = icon or treeIcon
     end
-    return ROLE_NAMES[role], nil
+    if #names < #spec[1] then return ROLE_NAMES[role], nil end
+    if not icon and C_Spell and C_Spell.GetSpellTexture then
+        icon = ns.Util.SafeCall(C_Spell.GetSpellTexture, spec[2])
+        if ns.Util.IsSecret(icon) then icon = nil end
+    end
+    local name = table.concat(names, " / ")
+    local form = spec.hybrid and ns.Crafts.SpellName(spec[2])
+    if form then name = format("%s (%s)", name, form) end
+    return name, icon, spec.hybrid
 end
 
--- [set] = true: more pieces than the set has, in more than one role. set by Group
+-- [set] = what all its pieces have when it's more pieces than the set has, in more than one role. set by Group
 local split = {}
 
 -- Forever's client has no piece list for a set, only the setID and the "Name (0/8)" tooltip line
@@ -91,7 +99,7 @@ function Sets.KeyOf(info)
     local base = baseKey(info)
     if not base then return nil end
     if not cached then Sets.All() end
-    local role = split[base] and roleOf(info)
+    local role = split[base] and roleOf(info, split[base])
     return role and (base .. "|" .. role) or base
 end
 
@@ -110,18 +118,25 @@ function Sets.Group(records, infoOf)
     end
     local sets = {}
     for _, base in ipairs(order) do
-        local pieces, roles, count = byBase[base], {}, 0
+        local pieces, roles, count, floor = byBase[base], {}, 0, nil
         local total = pieces[1].info.setTotal
         for _, piece in ipairs(pieces) do
-            local role = roleOf(piece.info)
+            local stats = piece.info.stats
+            if type(stats) == "table" then
+                floor = floor or {}
+                for _, key in ipairs(ROLE_STATS) do floor[key] = math.min(floor[key] or math.huge, stats[key] or 0) end
+            end
+        end
+        for _, piece in ipairs(pieces) do
+            local role = roleOf(piece.info, floor)
             if role and not roles[role] then
                 roles[role] = true
                 count = count + 1
             end
         end
-        split[base] = total and #pieces > total and count > 1 or nil
+        split[base] = total and #pieces > total and count > 1 and floor or nil
         for _, piece in ipairs(pieces) do
-            local info, role = piece.info, split[base] and roleOf(piece.info) or nil
+            local info, role = piece.info, split[base] and roleOf(piece.info, split[base]) or nil
             local key = role and (base .. "|" .. role) or base
             local set = sets[key]
             if not set then

@@ -18,6 +18,7 @@ Locales.xml
 
 Data\Classes.lua
 Data\StatMap.lua
+Data\Specs.lua
 Modules\DungeonJournal.lua
 Core\Index.lua
 Core\Restrictions.lua
