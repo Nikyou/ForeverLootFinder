@@ -258,7 +258,7 @@ end
 
 local QUEST_MERGE_FIELDS = {
     "dungeon", "questID", "questName", "questLevel", "reqLevel", "zoneKey", "zoneName", "raceMask", "classMask", "faction",
-    "classOnly", "areas",
+    "classOnly", "areas", "chainPage", "box",
 }
 -- what the entry that stays takes from the one that goes, where it has none
 local MERGE_FIELDS = {
