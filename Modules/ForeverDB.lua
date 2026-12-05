@@ -37,6 +37,7 @@ local status = Util.NewStatus("foreverdb", {
     implausible = 0,
     sod = 0,
     unused = 0,
+    containers = 0,
     pruned = 0,
     ms = 0,
 })
@@ -186,6 +187,7 @@ function ForeverDB.Read(D, opt)
         implausible = 0,
         sod = 0,
         unused = 0,
+        containers = 0,
     }
     local checkpoint = opt.checkpoint or function() end
     local areas, instances = {}, {}
@@ -301,6 +303,51 @@ function ForeverDB.Read(D, opt)
         return false
     end
 
+    local function boxName(box)
+        local row = D.item[box]
+        return opt.localItems and opt.localItems[box] or type(row) == "table" and row[1] or nil
+    end
+    -- idrop: [item] = {box, chance, ...}. a box a quest gives makes the item that quest's reward, one a vendor sells
+    -- that vendor's, both naming the box. the rest (lockboxes, fish, gift bags) are one container line
+    local function containers(id, sodItem)
+        local row = list(D.idrop and D.idrop[id])
+        local boxes = {}
+        for i = 1, #row - 1, 2 do
+            local box, rate = row[i], row[i + 1]
+            local boxRow = type(box) == "number" and D.item[box]
+            if type(boxRow) == "table" and not (opt.testItem and opt.testItem(boxRow[1])) then
+                local named = {id = box, name = boxName(box), chance = type(rate) == "number" and rate > 0 and rate / 100 or nil}
+                local given = false
+                for _, questID in ipairs(list(D.rew[box])) do
+                    local sodQuest = type(questID) == "number" and questID >= SOD_QUEST_FIRST and questID < FOREVER_QUEST_FIRST
+                    local quest = type(questID) == "number" and not (sodItem and sodQuest) and questOf(questID)
+                    if quest then
+                        local entry = {id = id, kind = "zoneQuest", box = named}
+                        for key, value in pairs(quest) do entry[key] = value end
+                        out[#out + 1] = entry
+                        given = true
+                    end
+                end
+                local vendors = {}
+                for _, npcID in ipairs(list(D.vend[box])) do
+                    if type(npcID) == "number" and keepNpc(npcID, sodItem) then vendors[#vendors + 1] = npcID end
+                end
+                local first = #out + 1
+                if npcEntries(out, id, "vendor", vendors, nil, npcOf, zoneName) > 0 then given = true end
+                for j = first, #out do out[j].box = named end
+                if given then
+                    counts.containers = counts.containers + 1
+                else
+                    boxes[#boxes + 1] = named
+                end
+            end
+        end
+        if #boxes == 0 then return end
+        table.sort(boxes, function(a, b) return (a.chance or 0) > (b.chance or 0) end)
+        out[#out + 1] = {id = id, kind = "container", boxes = boxes}
+        counts.containers = counts.containers + 1
+    end
+
     local byName = {} -- English, lowercased: gear only
     local gear = {}
     local recipes = {} -- [spell] = recipe item
@@ -360,6 +407,7 @@ function ForeverDB.Read(D, opt)
                     out[#out + 1] = {id = id, kind = "world", worldDrop = true, levelMin = level > 0 and level or nil}
                     counts.world = counts.world + 1
                 end
+                containers(id, sodItem)
             end
         end
         checkpoint()

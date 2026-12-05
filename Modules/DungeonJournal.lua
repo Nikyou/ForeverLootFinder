@@ -271,6 +271,76 @@ local function readPvP(fdj, add)
     end
 end
 
+-- FDJ 3.0's Tier 0.5 page isn't in ORDER: its quests are each class's and side's last step, QUEST_PREREQ_CHAINS has
+-- the steps before it, their rewards are in PREREQ_REWARD_ITEMS_FALLBACK and a box's pieces in BOX_CONTENTS. a step
+-- every class shares gets no class. chainPage keeps the lines off the Quests tab
+local function readChain(fdj, add)
+    local pageKey = fdj.TIER05_PAGE
+    local page = type(pageKey) == "string" and fdj.DB[pageKey]
+    if type(page) ~= "table" or type(page.quests) ~= "table" then return end
+    local chains = type(fdj.QUEST_PREREQ_CHAINS) == "table" and fdj.QUEST_PREREQ_CHAINS or {}
+    local details = type(fdj.QUEST_PREREQ_DETAILS) == "table" and fdj.QUEST_PREREQ_DETAILS or {}
+    local fallback = type(fdj.PREREQ_REWARD_ITEMS_FALLBACK) == "table" and fdj.PREREQ_REWARD_ITEMS_FALLBACK or {}
+    local boxes = type(fdj.BOX_CONTENTS) == "table" and fdj.BOX_CONTENTS or {}
+    local steps, order = {}, {}
+    local function step(id, name, rewards, faction, class, quest)
+        local found = steps[id]
+        if not found then
+            found = {id = id, name = name, rewards = rewards, quest = quest, factions = {}, classes = {}}
+            steps[id], order[#order + 1] = found, found
+        end
+        found.name, found.rewards = found.name or name, found.rewards or rewards
+        if faction then found.factions[faction] = true end
+        if class then found.classes[class] = true end
+    end
+    for _, quest in ipairs(page.quests) do
+        local id = type(quest) == "table" and tonumber(quest.id)
+        if id then
+            local faction = (quest.faction == "Horde" or quest.faction == "Alliance") and quest.faction or nil
+            local class = type(quest.classOnly) == "string" and quest.classOnly:upper() or nil
+            for _, s in ipairs(type(chains[id]) == "table" and chains[id] or {}) do
+                local stepID = type(s) == "table" and tonumber(s.id)
+                if stepID then
+                    local rewards = type(fallback[stepID]) == "table" and fallback[stepID].items
+                    step(stepID, type(s.name) == "string" and s.name or nil, rewards, faction, class)
+                end
+            end
+            step(id, type(quest.name) == "string" and quest.name or nil, quest.rewardItems, faction, class, quest)
+        end
+    end
+    local function only(set)
+        local one = next(set)
+        return one ~= nil and next(set, one) == nil and one or nil
+    end
+    for _, s in ipairs(order) do
+        local info = s.quest or type(details[s.id]) == "table" and details[s.id] or {}
+        local base = {
+            kind = "zoneQuest",
+            chainPage = pageKey,
+            questID = s.id,
+            questName = s.name or "?",
+            questLevel = tonumber(info.level),
+            reqLevel = tonumber(info.requires),
+            faction = only(s.factions),
+            classOnly = only(s.classes),
+        }
+        for _, item in ipairs(type(s.rewards) == "table" and s.rewards or {}) do
+            local id = type(item) == "table" and tonumber(item[1])
+            local pieces = id and boxes[id]
+            if type(pieces) == "table" then
+                local box = {id = id, name = type(item[2]) == "string" and item[2] or nil}
+                for _, piece in ipairs(pieces) do
+                    local entry = rewardEntry({piece}, base)
+                    entry.box = box
+                    add(entry)
+                end
+            elseif id then
+                add(rewardEntry(item, base))
+            end
+        end
+    end
+end
+
 local function unknownKeys(tbl, kind, unknown)
     for key in pairs(tbl) do
         if type(key) == "string" and not knownSets[kind][key] and not key:match("^fdj") then
@@ -420,6 +490,7 @@ function DungeonJournal.ReadData(fdj)
         end
     end
     readPvP(fdj, add)
+    readChain(fdj, add)
     return data
 end
 
