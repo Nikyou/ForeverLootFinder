@@ -4,23 +4,20 @@ local Sets = {}
 ns.Sets = Sets
 
 local L = ns.L
-local StatMap = ns.StatMap
 local SCHOOLS = {"SPELLDMG", "ARCANEDMG", "FIREDMG", "FROSTDMG", "HOLYDMG", "NATUREDMG", "SHADOWDMG"}
-local ROLE_STATS = {"DEFENSE", "HEAL", "SPELLDMG", "ARCANEDMG", "FIREDMG", "FROSTDMG", "HOLYDMG", "NATUREDMG", "SHADOWDMG"}
 
--- Forever's Tier 0.5 comes in a version per role under one set. every piece of a version has its role's line
--- (Wowhead's tooltips of all 112 role pieces): Defense the tank's, healing alone the healer's, spell damage the
--- caster's, none of them melee. a damage-and-healing line is both damage and healing, so healing has to be more than
--- damage. floor: what every piece of the set has, taken off first. the set's own bonuses (Five Thunders: damage and
--- healing alike) may count in GetItemStats and made melee pieces casters
-local function roleOf(info, floor)
+-- Forever's Tier 0.5 comes in a version per role under one set, told apart by what every piece of a version has
+-- (the game's stats of all 112 role pieces, /flf dump sets 2026-12-06): Defense the tank's, healing above damage the
+-- healer's (a damage-and-healing line is both), Strength, Agility or attack power melee's even beside spell power
+-- (Enhancement and Retribution have both), spell damage alone the caster's
+local function roleOf(info)
     local stats = info.stats
     if type(stats) ~= "table" then return nil end
-    local function value(key) return (stats[key] or 0) - (floor and floor[key] or 0) end
-    if value("DEFENSE") > 0 then return "TANK" end
+    if (stats.DEFENSE or 0) > 0 then return "TANK" end
     local damage = 0
-    for _, key in ipairs(SCHOOLS) do damage = math.max(damage, value(key)) end
-    if value("HEAL") > damage then return "HEALER" end
+    for _, key in ipairs(SCHOOLS) do damage = math.max(damage, stats[key] or 0) end
+    if (stats.HEAL or 0) > damage then return "HEALER" end
+    if (stats.STR or 0) > 0 or (stats.AGI or 0) > 0 or (stats.AP or 0) > 0 then return "MELEE" end
     if damage > 0 then return "CASTER" end
     return "MELEE"
 end
@@ -84,8 +81,33 @@ function Sets.RoleLabel(role)
     return name, icon, spec.hybrid
 end
 
--- [set] = what all its pieces have when it's more pieces than the set has, in more than one role. set by Group
+-- [set] = true when it comes in versions: an armour slot twice, more than one role. set by Group. not by the
+-- tooltip's "(0/8)": its count isn't the set's size on Forever
 local split = {}
+local SINGLE = {
+    HEAD = true,
+    NECK = true,
+    SHOULDER = true,
+    BACK = true,
+    CHEST = true,
+    WRIST = true,
+    HANDS = true,
+    WAIST = true,
+    LEGS = true,
+    FEET = true,
+}
+
+-- an armour slot more than once: the set comes in versions
+function Sets.Versions(infos)
+    local seen = {}
+    for _, info in ipairs(infos) do
+        if SINGLE[info.slot] then
+            if seen[info.slot] then return true end
+            seen[info.slot] = true
+        end
+    end
+    return false
+end
 
 -- Forever's client has no piece list for a set, only the setID and the "Name (0/8)" tooltip line
 local function baseKey(info)
@@ -96,25 +118,12 @@ end
 
 Sets.BaseKey = baseKey
 
--- what every loaded piece has: the lowest of each role stat. nil with none loaded
-function Sets.Floor(infos)
-    local floor
-    for _, info in ipairs(infos) do
-        local stats = info.stats
-        if type(stats) == "table" then
-            floor = floor or {}
-            for _, key in ipairs(ROLE_STATS) do floor[key] = math.min(floor[key] or math.huge, stats[key] or 0) end
-        end
-    end
-    return floor
-end
-
 local cached
 function Sets.KeyOf(info)
     local base = baseKey(info)
     if not base then return nil end
     if not cached then Sets.All() end
-    local role = split[base] and roleOf(info, split[base])
+    local role = split[base] and roleOf(info)
     return role and (base .. "|" .. role) or base
 end
 
@@ -134,19 +143,17 @@ function Sets.Group(records, infoOf)
     local sets = {}
     for _, base in ipairs(order) do
         local pieces, roles, count, infos = byBase[base], {}, 0, {}
-        local total = pieces[1].info.setTotal
         for i, piece in ipairs(pieces) do infos[i] = piece.info end
-        local floor = Sets.Floor(infos)
         for _, piece in ipairs(pieces) do
-            local role = roleOf(piece.info, floor)
+            local role = roleOf(piece.info)
             if role and not roles[role] then
                 roles[role] = true
                 count = count + 1
             end
         end
-        split[base] = total and #pieces > total and count > 1 and floor or nil
+        split[base] = count > 1 and Sets.Versions(infos) or nil
         for _, piece in ipairs(pieces) do
-            local info, role = piece.info, split[base] and roleOf(piece.info, split[base]) or nil
+            local info, role = piece.info, split[base] and roleOf(piece.info) or nil
             local key = role and (base .. "|" .. role) or base
             local set = sets[key]
             if not set then

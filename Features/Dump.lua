@@ -881,8 +881,19 @@ function Dump.PawnText()
     return lines
 end
 
--- the sets with more pieces than the set has (Tier 0.5's role versions): every piece's raw stats, FLF's, the set's
--- floor and the role picked. left: the Tier 0.5 pieces that never came in
+-- the sets that come in versions (an armour slot twice: Tier 0.5's roles): every piece's raw stats, FLF's, the role
+-- picked and the tooltip's set line. left: the Tier 0.5 pieces that never came in
+-- the tooltip line naming the set, as the client gives it
+local function setLine(id, name)
+    if not (name and C_TooltipInfo and C_TooltipInfo.GetItemByID) then return "" end
+    local ok, data = pcall(C_TooltipInfo.GetItemByID, id)
+    for _, line in ipairs(ok and type(data) == "table" and data.lines or {}) do
+        local text = line.leftText
+        if type(text) == "string" and not ns.Util.IsSecret(text) and text:find(name, 1, true) then return text end
+    end
+    return ""
+end
+
 function Dump.SetsText(left)
     local lines = {}
     header(lines, "sets")
@@ -903,28 +914,21 @@ function Dump.SetsText(left)
         end
     end
     for _, base in ipairs(order) do
-        local pieces = byBase[base]
-        local total = pieces[1].info.setTotal
-        if total and #pieces > total then
-            local infos = {}
-            for i, piece in ipairs(pieces) do infos[i] = piece.info end
-            local floor = ns.Sets.Floor(infos)
-            local floorText = {}
-            for _, key in ipairs(sortedKeys(floor or {})) do
-                if floor[key] ~= 0 then floorText[#floorText + 1] = key .. "=" .. floor[key] end
-            end
+        local pieces, infos = byBase[base], {}
+        for i, piece in ipairs(pieces) do infos[i] = piece.info end
+        if ns.Sets.Versions(infos) then
             lines[#lines + 1] = ""
-            lines[#lines + 1] = format("## %s (%s): %d pieces of %d; floor %s", tostring(pieces[1].info.setName), tostring(base),
-                                       #pieces, total, #floorText > 0 and table.concat(floorText, ",") or "none")
-            lines[#lines + 1] = "id;slot;role;key;FLF stats;client stats;name"
+            lines[#lines + 1] = format("## %s (%s): %d pieces", tostring(pieces[1].info.setName), tostring(base), #pieces)
+            lines[#lines + 1] = "id;slot;role;key;set total read;tooltip set line;FLF stats;client stats;name"
             table.sort(pieces, function(a, b) return a.record.id < b.record.id end)
             for _, piece in ipairs(pieces) do
                 local info, id = piece.info, piece.record.id
                 local own = {}
                 for _, key in ipairs(sortedKeys(info.stats or {})) do own[#own + 1] = key .. "=" .. info.stats[key] end
-                lines[#lines + 1] = format("%d;%s;%s;%s;%s;%s;%s", id, tostring(info.slot), tostring(ns.Sets.RoleOf(info, floor)),
-                                           tostring(ns.Sets.KeyOf(info)), info.stats and table.concat(own, ",") or "not loaded",
-                                           statsText(id), tostring(info.name or piece.record.name))
+                lines[#lines + 1] = format("%d;%s;%s;%s;%s;%s;%s;%s;%s", id, tostring(info.slot), tostring(ns.Sets.RoleOf(info)),
+                                           tostring(ns.Sets.KeyOf(info)), tostring(info.setTotal), setLine(id, info.setName),
+                                           info.stats and table.concat(own, ",") or "not loaded", statsText(id),
+                                           tostring(info.name or piece.record.name))
             end
         end
     end
