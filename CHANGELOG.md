@@ -1,11 +1,12 @@
 #### 1.6.2
 ##### New
-* Tier 0.5 pieces show which step of DungeonJournal's Tier 0.5 quest chain gives them, and the box they come in.
+* Tier 0.5 pieces show which step of DungeonJournal's Tier 0.5 quest chain gives them, and the box they come in. On the Sets tab each role's version is its own set, with its talent tree's name and icon.
 * Gear from containers: a quest or vendor that gives a box says so, and gear found only in boxes like gift bags or fish is listed, with a "Containers" filter.
 * The card tabs can group items by slot, put a whole tab on one card ("Combine") and show rows instead of icons ("List view"). Favourites can go by slot under each tier.
 
 ##### Fixed
 * "Unlearned BoP/BoE recipes I can learn" go by the recipe itself: patterns you can trade under BoE, patterns that bind under BoP. Trainer recipes have their own box.
+* Resizing the window could suddenly make it very wide.
 
 #### 1.6.1
 ##### New
