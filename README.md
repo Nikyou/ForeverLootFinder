@@ -69,10 +69,10 @@ Type `/flf dump all`, copy the text and send it to me on Discord with what you d
 
 Forever LootFinder reads its data from these addons. Thanks to their authors.
 
-* [DungeonJournal](https://www.curseforge.com/wow/addons/dungeonjournal) by Exehn
+* [DungeonJournal](https://www.curseforge.com/wow/addons/dungeonjournal) by ExehnTV
 * [QuestieDB](https://www.curseforge.com/wow/addons/questiedb) and [Questie](https://www.curseforge.com/wow/addons/questie) by the Questie team
-* [AtlasLoot Classic Forever](https://www.curseforge.com/wow/addons/atlasloot-forever) by sliccer
-* [Pawn](https://www.curseforge.com/wow/addons/pawn) by Vger
+* [AtlasLoot Classic Forever](https://www.curseforge.com/wow/addons/atlasloot-forever) by Sliccer
+* [Pawn](https://www.curseforge.com/wow/addons/pawn) by TravisSpomer
 * [Syndicator](https://www.curseforge.com/wow/addons/syndicator) and [Baganator](https://www.curseforge.com/wow/addons/baganator) by plusmouse
 * [Auctionator](https://www.curseforge.com/wow/addons/auctionator) by plusmouse and Borjamacare
 * [Attune](https://www.curseforge.com/wow/addons/attune) by CixiDelmont
