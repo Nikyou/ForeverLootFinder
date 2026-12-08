@@ -114,6 +114,7 @@ local defaults = {
                 world = true,
                 containers = true,
                 crafts = true,
+                reputation = true,
                 chances = true,
             },
         },

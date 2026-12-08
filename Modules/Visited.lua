@@ -55,7 +55,7 @@ function Visited.Read(vendors, opt)
                     counts.gear = counts.gear + 1
                 elseif opt.isRecipe(item) then
                     recipes[item] = recipes[item] or {}
-                    table.insert(recipes[item], {name = vendor.name, zone = zoneName, faction = vendor.faction})
+                    table.insert(recipes[item], {name = vendor.name, zone = zoneName, faction = vendor.faction, npcID = npcID})
                     counts.recipes = counts.recipes + 1
                 end
             end

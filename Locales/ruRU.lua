@@ -101,6 +101,7 @@ L["No addon lists where the recipe comes from."] = "Ни один аддон н�
 L["+%d%% upgrade"] = "+%d%% улучшение"
 L["With: %s"] = "Вместе с: %s"
 L["(bank)"] = "(банк)"
+L["limited, every %s"] = "ограничено, раз в %s"
 
 -- Features/Reminder.lua
 L["Favourites in this dungeon"] = "Избранное в этом подземелье"

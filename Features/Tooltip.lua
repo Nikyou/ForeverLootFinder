@@ -104,6 +104,43 @@ local function boxNote(box)
     return box.chance and (text .. ", " .. Tooltip.ChanceText(box.chance)) or text
 end
 
+-- "4 h", "2 h 30 m", "7 d" in the client's own short units
+local function duration(seconds)
+    local function unit(name, fallback, value)
+        local text = rawget(_G, name)
+        return format(type(text) == "string" and text or fallback, value)
+    end
+    if seconds % 86400 == 0 then return unit("DAY_ONELETTER_ABBR", "%d d", seconds / 86400) end
+    local hours, minutes = math.floor(seconds / 3600), math.floor(seconds % 3600 / 60)
+    if hours == 0 then return unit("MINUTE_ONELETTER_ABBR", "%d m", minutes) end
+    local text = unit("HOUR_ONELETTER_ABBR", "%d h", hours)
+    if minutes > 0 then text = text .. " " .. unit("MINUTE_ONELETTER_ABBR", "%d m", minutes) end
+    return text
+end
+
+-- a vendor that has only a few, one more back every so often
+function Tooltip.StockNote(restock) return format(L["limited, every %s"], duration(restock)) end
+
+local function stockText(row)
+    if not row.restock then return "" end
+    return " " .. MUTED .. "(" .. Tooltip.StockNote(row.restock) .. ")|r"
+end
+
+-- the trainer rank that teaches a recipe, the client's word for it: up to skill 75 Apprentice, 150 Journeyman, 225
+-- Expert, then Artisan (so for every gear trainer recipe forever-db knows a rank for, 169 of them, 2026-12-08). the
+-- skill a trainer asks, else the recipe's
+local RANKS = {{75, "APPRENTICE"}, {150, "JOURNEYMAN"}, {225, "EXPERT"}, {math.huge, "ARTISAN"}}
+local function trainerRank(source)
+    local skill = source.trainerSkill or source.skill
+    if not skill then return nil end
+    for _, rank in ipairs(RANKS) do
+        if skill <= rank[1] then
+            local word = rawget(_G, rank[2])
+            return type(word) == "string" and word ~= "" and word or nil
+        end
+    end
+end
+
 local MAX_BOXES = 2
 
 local function npcText(source, withDungeon)
@@ -113,6 +150,7 @@ local function npcText(source, withDungeon)
                  or (source.npcName and format(L["Vendor: %s"], source.npcName)) or L["Vendor"]
         if source.faction then notes[#notes + 1] = source.faction == "Horde" and L["Horde"] or L["Alliance"] end
         if source.box then notes[#notes + 1] = boxNote(source.box) end
+        if source.restock then notes[#notes + 1] = Tooltip.StockNote(source.restock) end
     else
         text = source.many and format(L["Dropped by %d creatures"], source.count or 0)
                  or format(L["Drops from: %s"], source.npcName or "?")
@@ -133,6 +171,7 @@ function Tooltip.SourceText(source, dungeonByKey, withDungeon)
     if source.kind == "vendor" or source.kind == "npcDrop" then return npcText(source, withDungeon) end
     if source.kind == "craft" then
         local name, spec = source.professionName or tostring(source.profession), source.specName
+        if not spec and source.trainer then spec = trainerRank(source) end
         if spec and source.skill then return format(L["%s (skill %d, %s)"], name, source.skill, spec) end
         if spec then return format("%s (%s)", name, spec) end
         return source.skill and format(L["%s (skill %d)"], name, source.skill) or name
@@ -238,7 +277,7 @@ end
 function Tooltip.RecipeText(found)
     if type(found) ~= "table" then return nil end
     local vendor = usable(found.vendors, "name")[1]
-    if vendor then return withZone(format(L["Recipe: sold by %s"], vendor.name), vendor) end
+    if vendor then return withZone(format(L["Recipe: sold by %s"], vendor.name) .. stockText(vendor), vendor) end
     local quest = usable(found.quests, "title")[1]
     if quest then return format(L["Recipe: from quest %s"], quest.title) end
     local best
@@ -263,7 +302,8 @@ function Tooltip.RecipeLines(found, craft)
         for i, row in ipairs(list) do if i <= MAX_RECIPE_LINES then lines[#lines + 1] = text(row) end end
     end
     if type(found) == "table" then
-        add(usable(found.vendors, "name"), function(vendor) return withZone(format(L["Sold by %s"], vendor.name), vendor) end)
+        add(usable(found.vendors, "name"),
+            function(vendor) return withZone(format(L["Sold by %s"], vendor.name) .. stockText(vendor), vendor) end)
         add(usable(found.quests, "title"), function(quest) return format(L["Quest: %s"], quest.title) end)
         local drops = usable(found.drops, "name")
         table.sort(drops, function(a, b) return (tonumber(a.chance) or 0) > (tonumber(b.chance) or 0) end)

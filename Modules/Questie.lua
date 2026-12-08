@@ -425,8 +425,12 @@ function Questie.RecipeSources(item)
     for _, npcID in ipairs(ids(get("Item", item, "vendors"))) do
         local info = keptNpc(npcID) and npc(npcID)
         if info then
-            found.vendors[#found.vendors + 1] =
-              {name = info.name, zone = info.zone and zoneName(info.zone), faction = info.faction}
+            found.vendors[#found.vendors + 1] = {
+                name = info.name,
+                zone = info.zone and zoneName(info.zone),
+                faction = info.faction,
+                npcID = npcID,
+            }
         end
     end
     for _, questID in ipairs(ids(get("Item", item, "questRewards"))) do

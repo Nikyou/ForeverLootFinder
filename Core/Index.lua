@@ -172,7 +172,7 @@ Index.DEFAULT_PRIORITY = {
     crafts = {"skillup", "foreverdb", "atlasloot", "att", "tradeskill"},
     vendors = {"visited", "questie", "foreverdb", "att"},
     creatures = {"questie", "foreverdb", "att"},
-    lists = {"fdj", "atlasloot", "att"},
+    lists = {"fdj", "atlasloot", "att", "foreverdb"},
 }
 
 -- Forever has no raids open yet: what the addons list for raids and world bosses is classic's. off, their places go and
@@ -262,9 +262,9 @@ local QUEST_MERGE_FIELDS = {
 }
 -- what the entry that stays takes from the one that goes, where it has none
 local MERGE_FIELDS = {
-    crafts = {"skill", "spell", "recipe", "spec", "specName", "trainer"},
+    crafts = {"skill", "spell", "recipe", "spec", "specName", "trainer", "trainerSkill"},
     creatures = {"chance", "zone", "zoneKey", "zoneName", "levelMin", "levelMax"},
-    vendors = {"faction", "zone", "zoneKey", "zoneName", "price"},
+    vendors = {"faction", "zone", "zoneKey", "zoneName", "price", "restock"},
     lists = {"standing", "factionID", "factionName", "section", "pvpKey", "pvpRank", "eventName", "holiday", "price"},
 }
 

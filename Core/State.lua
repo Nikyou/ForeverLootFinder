@@ -35,7 +35,7 @@ ns.SOURCE_SWITCHES = {
     fdj = {"loot", "quests", "pvp"},
     atlasloot = {"loot", "quests", "vendors", "world", "crafts", "reputation", "pvp", "events"},
     att = {"loot", "quests", "vendors", "drops", "world", "crafts", "reputation", "pvp", "events"},
-    foreverdb = {"quests", "vendors", "drops", "world", "containers", "crafts", "chances"},
+    foreverdb = {"quests", "vendors", "drops", "world", "containers", "crafts", "reputation", "chances"},
 }
 
 -- not written back, so an untouched profile follows a new default
@@ -336,7 +336,17 @@ function ns.RecipeSources(craft, charKey)
         end
         return out
     end
-    return {vendors = doable(found.vendors), quests = doable(found.quests), drops = doable(found.drops), world = found.world}
+    -- forever-db knows which vendors have only a few, the other addons' rows name the creature
+    local vendors = doable(found.vendors)
+    for i, row in ipairs(vendors) do
+        local restock = row.restock == nil and row.npcID and ns.ForeverDB.Restock(row.npcID, item)
+        if restock then
+            local copy = {}
+            for key, value in pairs(row) do copy[key] = value end
+            copy.restock, vendors[i] = restock, copy
+        end
+    end
+    return {vendors = vendors, quests = doable(found.quests), drops = doable(found.drops), world = found.world}
 end
 
 local activeScale, scaleKnown = nil, false

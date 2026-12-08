@@ -94,6 +94,7 @@ if not L then return end
 -- L["+%d%% upgrade"] = true -- Translation missing
 -- L["With: %s"] = true -- Translation missing
 -- L["(bank)"] = true -- Translation missing
+-- L["limited, every %s"] = true -- Translation missing
 
 -- Features/Reminder.lua
 -- L["Favourites in this dungeon"] = true -- Translation missing

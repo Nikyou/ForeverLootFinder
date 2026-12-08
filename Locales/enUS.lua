@@ -94,6 +94,7 @@ L["No addon lists where the recipe comes from."] = true
 L["+%d%% upgrade"] = true
 L["With: %s"] = true
 L["(bank)"] = true
+L["limited, every %s"] = true
 
 -- Features/Reminder.lua
 L["Favourites in this dungeon"] = true

@@ -23,6 +23,7 @@ local DUNGEON_MAP = 4
 local CONTINENTS = {[0] = true, [1] = true} -- Eastern Kingdoms and Kalimdor, every other spawn map is an instance
 local RARE_RANKS = {[2] = true, [4] = true}
 local FACTIONS = {A = "Alliance", H = "Horde"}
+local SIDES = {a = "Alliance", h = "Horde"} -- a reputation faction's
 local ENGLISH = {enUS = true, enGB = true}
 
 local status = Util.NewStatus("foreverdb", {
@@ -38,6 +39,7 @@ local status = Util.NewStatus("foreverdb", {
     sod = 0,
     unused = 0,
     containers = 0,
+    reputation = 0,
     pruned = 0,
     ms = 0,
 })
@@ -78,6 +80,42 @@ function ForeverDB.LeftOut(id)
     local sold, rewarded, world = D.vend and D.vend[id], D.rew and D.rew[id], D.world and D.world[id]
     return type(row) == "table" and not (D.drop[id] or sold or rewarded or world) or false
 end
+
+-- the client's ItemSet table: [set] = its items, [item] = its set. Tier 0.5's role pieces and Forever's newer sets
+-- aren't in their own set's list (it has Season of Discovery's copies or items the server doesn't know)
+local setItems, setOfItem
+local function sets()
+    local D = ForeverDB.Enabled() and data()
+    if not D then return nil end
+    if not setItems then
+        setItems, setOfItem = {}, {}
+        for id, row in pairs(type(D.iset) == "table" and D.iset or {}) do
+            local items = type(row) == "table" and row.items
+            if type(id) == "number" and type(items) == "table" and #items > 0 then
+                setItems[id] = items
+                for _, item in ipairs(items) do if type(item) == "number" then setOfItem[item] = id end end
+            end
+        end
+    end
+    return setItems, setOfItem
+end
+
+-- the set's size, only when one of ids is in its list: the game's own count once every piece has loaded
+function ForeverDB.SetSize(setID, ids)
+    local list, setOf = sets()
+    if not (list and list[setID]) then return nil end
+    for _, id in ipairs(ids) do if setOf[id] == setID then return #list[setID] end end
+    return nil
+end
+
+function ForeverDB.SetPieces(itemID)
+    local list, setOf = sets()
+    local items = list and setOf[itemID] and list[setOf[itemID]]
+    local first = items and tonumber(items[1])
+    if not first or (first >= SOD_ITEM_FIRST and first <= SOD_ITEM_LAST) then return nil end
+    return items
+end
+
 function ForeverDB.RecipeSources(item)
     local found = ForeverDB.Enabled() and item and recipeItems[item] or nil
     if not found or ns.SourceSwitch("foreverdb", "chances") then return found end
@@ -89,6 +127,19 @@ end
 local function list(value)
     if type(value) == "table" then return value end
     return {}
+end
+
+-- vlim: [npc] = {[item] = {how many it has, seconds until one more comes back}}. only the time is shown
+local function restockOf(D, npcID, item)
+    local row = type(D.vlim) == "table" and D.vlim[npcID]
+    local limit = type(row) == "table" and row[item]
+    local seconds = type(limit) == "table" and tonumber(limit[2])
+    return seconds and seconds > 0 and seconds or nil
+end
+
+function ForeverDB.Restock(npcID, item)
+    local D = ForeverDB.Enabled() and npcID and data()
+    return D and restockOf(D, npcID, item) or nil
 end
 
 local function npcEntries(out, id, kind, npcIDs, chances, npcOf, zoneName)
@@ -188,6 +239,7 @@ function ForeverDB.Read(D, opt)
         sod = 0,
         unused = 0,
         containers = 0,
+        reputation = 0,
     }
     local checkpoint = opt.checkpoint or function() end
     local areas, instances = {}, {}
@@ -348,6 +400,32 @@ function ForeverDB.Read(D, opt)
         counts.containers = counts.containers + 1
     end
 
+    -- repitem: [faction] = {[standing] = items}, standings from 0 (Hated). the battlegrounds' are PvP rewards, the
+    -- PvP readers have those
+    local needs = {}
+    for factionID, standings in pairs(D.repitem or {}) do
+        if type(factionID) == "number" and type(standings) == "table" and not ns.Index.PVP_FACTIONS[factionID] then
+            for standing, items in pairs(standings) do
+                for _, item in ipairs(type(standing) == "number" and list(items) or {}) do
+                    needs[item] = {factionID, standing + 1}
+                end
+            end
+        end
+    end
+    local function reputation(id)
+        local need = needs[id]
+        if not need then return end
+        local info = D.rfaci and D.rfaci[need[1]]
+        out[#out + 1] = {
+            id = id,
+            kind = "reputation",
+            factionID = need[1],
+            standing = need[2],
+            faction = type(info) == "table" and SIDES[info[1]] or nil,
+        }
+        counts.reputation = counts.reputation + 1
+    end
+
     local byName = {} -- English, lowercased: gear only
     local gear = {}
     local recipes = {} -- [spell] = recipe item
@@ -383,7 +461,9 @@ function ForeverDB.Read(D, opt)
                 for _, npcID in ipairs(list(D.vend[id])) do
                     if type(npcID) == "number" and keepNpc(npcID, sodItem) then vendors[#vendors + 1] = npcID end
                 end
+                local first = #out + 1
                 counts.vendors = counts.vendors + npcEntries(out, id, "vendor", vendors, nil, npcOf, zoneName)
+                for i = first, #out do if out[i].npcID then out[i].restock = restockOf(D, out[i].npcID, id) end end
                 local drops, chances = {}, {}
                 local dropRow = list(D.drop[id])
                 for i = 1, #dropRow - 1, 2 do
@@ -408,14 +488,42 @@ function ForeverDB.Read(D, opt)
                     counts.world = counts.world + 1
                 end
                 containers(id, sodItem)
+                if not sodItem then reputation(id) end
             end
         end
         checkpoint()
     end
 
+    -- trainer: [npc] = {t = 2 for professions, need = a specialisation, s = {[spell] = {cost, skill, skill value, level}}}.
+    -- a spell there may be the one that teaches the recipe (tspell's learn). the lowest skill any trainer asks, and
+    -- the specialisation when every trainer of it needs one
+    local trained
+    local function trainedFor(spell)
+        if not trained then
+            trained = {}
+            for _, row in pairs(D.trainer or {}) do
+                if type(row) == "table" and row.t == 2 and type(row.s) == "table" then
+                    local need = opt.isSpec and opt.isSpec(row.need) and row.need or false
+                    for teach, info in pairs(row.s) do
+                        local taught = D.tspell and type(D.tspell[teach]) == "table" and D.tspell[teach].learn or teach
+                        local value = type(info) == "table" and tonumber(info[3])
+                        local seen = trained[taught]
+                        if not seen then
+                            trained[taught] = {value = value, need = need}
+                        else
+                            if value and (not seen.value or value < seen.value) then seen.value = value end
+                            if seen.need ~= need then seen.need = false end
+                        end
+                    end
+                end
+            end
+        end
+        return trained[spell]
+    end
+
     local function craft(spell, id, recipe)
         local skillRow = list(list(D.sla[spell])[1])
-        out[#out + 1] = {
+        local entry = {
             id = id,
             kind = "craft",
             profession = skillRow[1],
@@ -425,6 +533,9 @@ function ForeverDB.Read(D, opt)
             -- no recipe item teaches it
             trainer = not recipe or nil,
         }
+        local taught = not recipe and trainedFor(spell)
+        if taught then entry.trainerSkill, entry.spec = taught.value, taught.need or nil end
+        out[#out + 1] = entry
         counts.crafts = counts.crafts + 1
     end
     local function craftable(spell)
@@ -445,7 +556,12 @@ function ForeverDB.Read(D, opt)
             if type(npcID) == "number" and keepNpc(npcID, sodItem) then
                 local info = npcOf(npcID)
                 sold[npcID] = true
-                found.vendors[#found.vendors + 1] = {name = info.name, zone = placeOf(info), faction = info.faction}
+                found.vendors[#found.vendors + 1] = {
+                    name = info.name,
+                    zone = placeOf(info),
+                    faction = info.faction,
+                    restock = restockOf(D, npcID, item),
+                }
             end
         end
         for _, questID in ipairs(list(D.rew[item])) do
@@ -543,6 +659,14 @@ function ForeverDB.FactionName(id)
     return type(name) == "string" and name or nil
 end
 
+-- the client's name, else its own in the client's language; its English table only on an English client
+local function factionName(D, id)
+    local name = Util.FactionName(id) or ForeverDB.FactionName(id)
+    if name then return name end
+    name = ENGLISH[GetLocale()] and type(D.rfac) == "table" and D.rfac[id]
+    return type(name) == "string" and name or nil
+end
+
 local zoneNames = {}
 local function zoneName(zone)
     if not zone then return nil end
@@ -620,6 +744,7 @@ local function read()
             localItems = loc and type(loc.item) == "table" and loc.item or nil,
             lower = Util.Lower,
             professions = professions,
+            isSpec = function(spell) return ns.Crafts.SPECS[spell] ~= nil end,
             testItem = ns.Index.TestItem,
             implausible = ns.Questie.ImplausibleDrop,
             checkpoint = checkpoint,
@@ -633,8 +758,16 @@ local function read()
         if found then
             for key, value in pairs(counts) do stats[key] = value end
             stats.pruned, prunedFor = 0, nil
+            local factions = {}
             for _, entry in ipairs(found) do
                 if entry.profession then entry.professionName = ns.Crafts.Name(entry.profession) end
+                if entry.spec then entry.specName = ns.Crafts.SpellName(entry.spec) end
+                if entry.factionID then
+                    if factions[entry.factionID] == nil then
+                        factions[entry.factionID] = factionName(db, entry.factionID) or false
+                    end
+                    entry.factionName = factions[entry.factionID] or nil
+                end
             end
             extra = {provider = "foreverdb", entries = found, areas = areas, instances = instances}
             recipeItems, recipeOf = items or {}, spells or {}
@@ -646,7 +779,7 @@ local function read()
 end
 
 -- its copy of QuestieDB would lose every overlap to QuestieDB itself, so those entries go once QuestieDB's are in. a
--- creature drop with a chance stays: QuestieDB's entry takes the chance from it
+-- creature drop with a chance stays: QuestieDB's entry takes the chance from it, a vendor's limited stock the same
 local load
 local function key(entry)
     if entry.kind == "zoneQuest" then return entry.questID and (entry.id .. "q" .. entry.questID) end
@@ -676,7 +809,7 @@ function ForeverDB.Prune()
     end
     local kept = {}
     for _, entry in ipairs(extra.entries) do
-        local k = not entry.chance and key(entry)
+        local k = not (entry.chance or entry.restock) and key(entry)
         if k and have[k] then
             stats.pruned = stats.pruned + 1
         else
