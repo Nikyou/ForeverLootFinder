@@ -230,13 +230,21 @@ end
 local NO_LEVEL_KINDS = {reputation = true, pvp = true, event = true, world = true, vendor = true, container = true}
 Filter.ILVL_MARGIN = 5
 
-function Filter.EstimatedLevel(source, info)
+-- a vendor that also gives the item for a quest sells it from the quest's level when that's higher (Mokvar's Tier 0.5
+-- gloves: item level 55, Just Compensation needs 58)
+function Filter.EstimatedLevel(source, info, record)
     -- also a quest reward: Index gave it the quest's level
     if source.reqLevel then return nil end
     if not (NO_LEVEL_KINDS[source.kind] and info and info.loaded) then return nil end
     if (info.minLevel or 1) > 1 or type(info.ilvl) ~= "number" then return nil end
     local level = math.min(Filter.MAX_LEVEL, info.ilvl - Filter.ILVL_MARGIN)
-    return level > 1 and level or nil
+    if level <= 1 then return nil end
+    local quest
+    for _, other in ipairs(record and record.sources or {}) do
+        if Index.IsQuest(other) and other.reqLevel and (not quest or other.reqLevel < quest) then quest = other.reqLevel end
+    end
+    if quest and quest > level then level = quest end
+    return level
 end
 
 local function dungeonFits(dungeon, range)
@@ -379,7 +387,7 @@ function Filter.Sources(record, state, ctx, info)
           > ctx.maxLevel then ok = false end
         if ok and ctx.maxLevel and source.reqLevel and source.reqLevel > ctx.maxLevel then ok = false end
         if ok and ctx.maxLevel then
-            local estimate = Filter.EstimatedLevel(source, info)
+            local estimate = Filter.EstimatedLevel(source, info, record)
             if estimate and estimate > ctx.maxLevel then ok = false end
         end
         if ok and state.hideCompleted ~= false and source.questID and ctx.completed and ctx.completed(source.questID)

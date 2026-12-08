@@ -327,7 +327,7 @@ function Dump.CraftsText()
               and (source.kind == "reputation" or source.kind == "pvp" or source.kind == "event" or source.kind == "world") then
                 listed = listed + 1
                 local info = ns.Items.Info(record)
-                local estimate = ns.Filter.EstimatedLevel(source, info)
+                local estimate = ns.Filter.EstimatedLevel(source, info, record)
                 if estimate then
                     noLevel[#noLevel + 1] = format("%d %s (%s, item level %d): counts as level %d", record.id,
                                                    info.name or record.name or "?", source.kind, info.ilvl, estimate)
