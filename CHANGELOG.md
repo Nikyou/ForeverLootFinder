@@ -4,6 +4,9 @@
 * Vendors that have only a few of an item say so in the tooltip, with how often one comes back: "limited, every 4 h". Recipe vendors too.
 * Trainer recipes show which trainer rank teaches them, like "skill 165, Expert", or the specialisation they need.
 
+##### Fixed
+* Quest rewards that a vendor also sells, like Tier 0.5 gloves, no longer get past the level limit before you can do the quest.
+
 #### 1.6.2
 ##### New
 * Tier 0.5 pieces show which step of DungeonJournal's Tier 0.5 quest chain gives them, and the box they come in. On the Sets tab each role's version is its own set, with its talent tree's name and icon.
