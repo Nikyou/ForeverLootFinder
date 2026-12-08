@@ -1,6 +1,7 @@
 -- one card per item set with pieces the character can use, like the Dungeon Journal's tier pages. the game has no
--- piece list for a set: DungeonJournal's and AtlasLoot's set lists add the pieces no addon gives a source for, marked.
--- the "of N" is the game's own count. the filters choose the sets, a chosen set shows all its pieces
+-- piece list for a set: DungeonJournal's, AtlasLoot's and ForeverDB's set lists add the pieces no addon gives a source
+-- for, marked. the "of N" is the game's own count, or ForeverDB's copy of it before every piece has loaded. the filters
+-- choose the sets, a chosen set shows all its pieces
 local _, ns = ...
 local L = ns.L
 
@@ -100,8 +101,9 @@ local function onSource(card, _, _, row)
     if card.pieces[row] then return end
     card.pieces[row] = true
     card.count = (card.count or 0) + 1
-    local total = row.info.setTotal
-    if total and total > 0 and total > (card.total or 0) then card.total = total end
+    local set = ns.Sets.For(row.record)
+    local total = math.max(row.info.setTotal or 0, set and set.total or 0)
+    if total > (card.total or 0) then card.total = total end
     card.setID = card.setID or row.info.setID
     local level = row.info.minLevel or 0
     if not card.level or level < card.level then card.level = level end

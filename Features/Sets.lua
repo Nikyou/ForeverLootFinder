@@ -127,7 +127,8 @@ function Sets.KeyOf(info)
     return role and (base .. "|" .. role) or base
 end
 
-function Sets.Group(records, infoOf)
+-- sizeOf(set, item IDs): the set's size from another addon, else nil
+function Sets.Group(records, infoOf, sizeOf)
     local byBase, order = {}, {}
     for _, record in ipairs(records) do
         local info = infoOf(record)
@@ -152,6 +153,12 @@ function Sets.Group(records, infoOf)
             end
         end
         split[base] = count > 1 and Sets.Versions(infos) or nil
+        local size
+        if sizeOf and not split[base] and type(base) == "number" then
+            local ids = {}
+            for i, piece in ipairs(pieces) do ids[i] = piece.record.id end
+            size = sizeOf(base, ids)
+        end
         for _, piece in ipairs(pieces) do
             local info, role = piece.info, split[base] and roleOf(piece.info) or nil
             local key = role and (base .. "|" .. role) or base
@@ -164,6 +171,7 @@ function Sets.Group(records, infoOf)
             -- the tooltip's "(0/y)" counts the pieces the client has loaded so far, a piece read early gives too
             -- few: the largest any piece gives, and never fewer than the pieces listed
             if info.setTotal and info.setTotal > (set.total or 0) then set.total = info.setTotal end
+            if size and size > (set.total or 0) then set.total = size end
             if not set.bonuses and info.setBonuses and #info.setBonuses > 0 then set.bonuses = info.setBonuses end
             set.pieces[#set.pieces + 1] = piece.record
             if set.total and #set.pieces > set.total then set.total = #set.pieces end
@@ -183,8 +191,11 @@ function Sets.Name(set)
     return name
 end
 
--- the whole set an item is in: DungeonJournal's lists have Forever's sets, AtlasLoot's classic's
-function Sets.PieceIDs(itemID) return ns.DungeonJournal.SetPieces(itemID) or ns.AtlasLoot.SetPieces(itemID) end
+-- the whole set an item is in: DungeonJournal's lists have Forever's sets, AtlasLoot's classic's, ForeverDB's the
+-- client's table
+function Sets.PieceIDs(itemID)
+    return ns.DungeonJournal.SetPieces(itemID) or ns.AtlasLoot.SetPieces(itemID) or ns.ForeverDB.SetPieces(itemID)
+end
 
 -- kept, so their item data stays put between refreshes
 local sourceless = {}
@@ -218,7 +229,7 @@ end
 function Sets.All()
     if not cached then
         local index = ns.GetIndex()
-        cached = index and Sets.Group(index.records, ns.Items.Info) or {}
+        cached = index and Sets.Group(index.records, ns.Items.Info, ns.ForeverDB.SetSize) or {}
     end
     return cached
 end
