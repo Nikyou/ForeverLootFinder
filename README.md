@@ -45,7 +45,7 @@ You can also click the minimap button for the window (right-click for the settin
 
 ## Features
 
-The **By slot** tab shows every slot on the left with how many items match. Click a column header to sort, right-click it to choose which columns to show. **Dungeons** shows a card per place with its items, and places for your level are highlighted. Raids and world bosses stay hidden until Forever opens its raids. **Quests**, **Professions**, **Reputation**, **PvP** and **World events** use the same cards for quest rewards, crafted gear and other rewards. **Sets** shows a card per item set your character can wear, its pieces by slot and where each one comes from.
+The **By slot** tab shows every slot on the left with how many items match. Click a column header to sort, right-click it to choose which columns to show. **Dungeons** shows a card per place with its items, and places for your level are highlighted. **Raids** does the same for Forever's raids: Barrow Deeps, Hyjal Summit and Onyxia's Lair. **Quests**, **Professions**, **Reputation**, **PvP** and **World events** use the same cards for quest rewards, crafted gear and other rewards. **Sets** shows a card per item set your character can wear, its pieces by slot and where each one comes from.
 
 You can filter by armor and weapon type, stats, sources, drop chance, price, dungeons, required level, quality, binding, weapon speed, set pieces and more. Items another class or race can't use never show. Right-click an item to favourite it, open it in DungeonJournal, AtlasLoot or Questie, set a waypoint, search it in Auctionator, see its set or a crafted item's recipe, or link it in chat.
 

@@ -1,11 +1,19 @@
-#### 1.6.3
+#### 1.7.0
 ##### New
+* Raids are back with Forever's own: Barrow Deeps, Hyjal Summit and Onyxia's Lair, with their loot from DungeonJournal, AtlasLoot and forever-db. Classic's raids and world bosses stay hidden.
 * Reputation rewards from forever-db with the standing they need, Forever's new faction vendors included.
 * Vendors that have only a few of an item say so in the tooltip, with how often one comes back: "limited, every 4 h". Recipe vendors too.
 * Trainer recipes show which trainer rank teaches them, like "skill 165, Expert", or the specialisation they need.
+* "Strongholds and Cities" in the Area list, for gear that does more there.
+
+##### Changed
+* Grouped by boss, the Dungeons and Raids tabs list the bosses in DungeonJournal's order, with trash and quests after them.
 
 ##### Fixed
 * Quest rewards that a vendor also sells, like Tier 0.5 gloves, no longer get past the level limit before you can do the quest.
+* With the latest AtlasLoot, its dungeon loot and drop chances were missing and its new raids showed up as dungeons.
+* Trash drops only AtlasLoot or forever-db know now go in the same Trash group as DungeonJournal's, not a second one.
+* With a creature type or area picked, items whose effect only happens sometimes, like Soulrip Staff, no longer score it as extra spell damage.
 
 #### 1.6.2
 ##### New
