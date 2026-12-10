@@ -34,7 +34,7 @@ Restrictions.BONUS_WORDS = {
         areas = {
             "forest", "FOREST", "grassland", "GRASSLAND", "snowy", "SNOWY", "mountainous", "MOUNTAINOUS", "desert", "DESERT",
             "wasteland", "WASTELAND", "haunted", "HAUNTED", "volcanic", "VOLCANIC", "swamp", "SWAMP", "marsh", "MARSH",
-            "cavernous", "CAVERNOUS", "underground", "UNDERGROUND",
+            "cavernous", "CAVERNOUS", "underground", "UNDERGROUND", "stronghold", "STRONGHOLDS",
         },
         creatures = {
             "undead", "UNDEAD", "demon", "DEMON", "beast", "BEAST", "dragonkin", "DRAGONKIN", "elemental", "ELEMENTAL",
@@ -43,6 +43,8 @@ Restrictions.BONUS_WORDS = {
         twice = {"doubled"},
         thrice = {"tripled"},
         more = {" additional "},
+        notStat = {"sometimes", "as often"},
+        notCreature = {"chance", "physical"},
         per5 = {"per 5 sec"},
         stats = {
             {{"damage", "healing"}, "SPELLDMG", "HEAL"}, {"damage", "SPELLDMG"}, {"healing", "HEAL"},
@@ -54,7 +56,7 @@ Restrictions.BONUS_WORDS = {
         areas = {
             "wäld", "FOREST", "grünland", "GRASSLAND", "schneereich", "SNOWY", "berg", "MOUNTAINOUS", "wüste", "DESERT",
             "Ödland", "WASTELAND", "heimgesucht", "HAUNTED", "vulkanisch", "VOLCANIC", "sumpf", "SWAMP", "marsch", "MARSH",
-            "höhle", "CAVERNOUS", "untergrund", "UNDERGROUND",
+            "höhle", "CAVERNOUS", "untergrund", "UNDERGROUND", "festung", "STRONGHOLDS",
         },
         creatures = {
             "untot", "UNDEAD", "dämon", "DEMON", "wildtier", "BEAST", "drachkin", "DRAGONKIN", "elementar", "ELEMENTAL",
@@ -63,6 +65,8 @@ Restrictions.BONUS_WORDS = {
         twice = {"verdoppelt"},
         thrice = {"verdreifacht"},
         more = {"zusätzlich"},
+        notStat = {"häufig"},
+        notCreature = {"chance", "körperlich"},
         per5 = {"alle 5 sek."},
         stats = {
             {{"schaden", "heilung"}, "SPELLDMG", "HEAL"}, {"schaden", "SPELLDMG"}, {"heilung", "HEAL"},
@@ -75,7 +79,7 @@ Restrictions.BONUS_WORDS = {
             "forêt", "FOREST", "prairie", "GRASSLAND", "enneigée", "SNOWY", "montagneuse", "MOUNTAINOUS", "de désert",
             "DESERT", "zones désertiques", "DESERT", "déserts", "DESERT", "terres désertiques", "WASTELAND", "hantée",
             "HAUNTED", "volcanique", "VOLCANIC", "marécageuse", "SWAMP", "marécageuse", "MARSH", "caverneuse", "CAVERNOUS",
-            "souterraine", "UNDERGROUND",
+            "souterraine", "UNDERGROUND", "bastions", "STRONGHOLDS",
         },
         creatures = {
             "morts-vivants", "UNDEAD", "démon", "DEMON", "bête", "BEAST", "draconien", "DRAGONKIN", "élémentaire",
@@ -84,6 +88,8 @@ Restrictions.BONUS_WORDS = {
         twice = {"doublé"},
         thrice = {"triplé"},
         more = {", plus "},
+        notStat = {"souvent"},
+        notCreature = {"chance", "physique"},
         per5 = {"toutes les 5 s"},
         stats = {
             {{"dégâts", "soins"}, "SPELLDMG", "HEAL"}, {"dégâts", "SPELLDMG"}, {"soins", "HEAL"},
@@ -95,7 +101,8 @@ Restrictions.BONUS_WORDS = {
         areas = {
             "bosque", "FOREST", "pradera", "GRASSLAND", "nevada", "SNOWY", "montañosa", "MOUNTAINOUS", "desértic", "DESERT",
             "desierto", "DESERT", "páramo", "WASTELAND", "encantad", "HAUNTED", "embrujad", "HAUNTED", "volcánica", "VOLCANIC",
-            "pantano", "SWAMP", "marisma", "MARSH", "cavern", "CAVERNOUS", "subterráne", "UNDERGROUND",
+            "pantano", "SWAMP", "marisma", "MARSH", "cavern", "CAVERNOUS", "subterráne", "UNDERGROUND", "bastiones",
+            "STRONGHOLDS", "fortalezas y ciudades", "STRONGHOLDS",
         },
         creatures = {
             "no-muerto", "UNDEAD", "demonio", "DEMON", "bestia", "BEAST", "dragonante", "DRAGONKIN", "elemental", "ELEMENTAL",
@@ -104,6 +111,8 @@ Restrictions.BONUS_WORDS = {
         twice = {"duplica"},
         thrice = {"triplica"},
         more = {" más"},
+        notStat = {"a veces", "doble de veces"},
+        notCreature = {"posibilidad", "probabilidad", "físic"},
         per5 = {"cada 5 s"},
         stats = {
             {{"daño", "sanación"}, "SPELLDMG", "HEAL"}, {"daño", "SPELLDMG"}, {"sanación", "HEAL"},
@@ -115,7 +124,8 @@ Restrictions.BONUS_WORDS = {
         areas = {
             "floresta", "FOREST", "campina", "GRASSLAND", "nevada", "SNOWY", "montanhosa", "MOUNTAINOUS", "desértic", "DESERT",
             "deserto", "DESERT", "ermas", "WASTELAND", "assombrad", "HAUNTED", "vulcânica", "VOLCANIC", "pântano", "SWAMP",
-            "brejo", "MARSH", "cavernosa", "CAVERNOUS", "subterrânea", "UNDERGROUND",
+            "brejo", "MARSH", "cavernosa", "CAVERNOUS", "subterrânea", "UNDERGROUND", "fortalezas", "STRONGHOLDS", "baluartes",
+            "STRONGHOLDS",
         },
         creatures = {
             "mortos-vivos", "UNDEAD", "demônio", "DEMON", "fera", "BEAST", "draconiano", "DRAGONKIN", "elementa", "ELEMENTAL",
@@ -124,6 +134,8 @@ Restrictions.BONUS_WORDS = {
         twice = {"dobra"},
         thrice = {"triplica"},
         more = {" mais "},
+        notStat = {"às vezes", "frequência"},
+        notCreature = {"chance", "físic"},
         per5 = {"a cada 5 s", "por 5 s"},
         stats = {
             {{"dano", "cura"}, "SPELLDMG", "HEAL"}, {"dano", "SPELLDMG"}, {"cura", "HEAL"}, {"poder de ataque", "AP", "RAP"},
@@ -135,7 +147,8 @@ Restrictions.BONUS_WORDS = {
         areas = {
             "лес", "FOREST", "поля", "GRASSLAND", "заснежен", "SNOWY", "горн", "MOUNTAINOUS", "пустын",
             "DESERT", "пустош", "WASTELAND", "проклят", "HAUNTED", "вулканич", "VOLCANIC", "болот",
-            "SWAMP", "топях", "MARSH", "пещер", "CAVERNOUS", "подземел", "UNDERGROUND",
+            "SWAMP", "топях", "MARSH", "пещер", "CAVERNOUS", "подземел", "UNDERGROUND", "крепост",
+            "STRONGHOLDS",
         },
         creatures = {
             "нежит", "UNDEAD", "демон", "DEMON", "животн", "BEAST", "дракон", "DRAGONKIN",
@@ -145,6 +158,8 @@ Restrictions.BONUS_WORDS = {
         twice = {"удваивается"},
         thrice = {"утраивается"},
         more = {" еще ", " ещё "},
+        notStat = {"иногда", "чаще"},
+        notCreature = {"вероятност", "физическ"},
         per5 = {"раз в 5 сек"},
         stats = {
             {{"урон", "исцелен"}, "SPELLDMG", "HEAL"}, {"урон", "SPELLDMG"}, {"исцелен", "HEAL"},
@@ -158,7 +173,7 @@ Restrictions.BONUS_WORDS = {
         areas = {
             "숲", "FOREST", "초원", "GRASSLAND", "설원", "SNOWY", "산악", "MOUNTAINOUS", "사막", "DESERT", "황무지",
             "WASTELAND", "원혼", "HAUNTED", "화산", "VOLCANIC", "늪", "SWAMP", "습지", "MARSH", "동굴", "CAVERNOUS",
-            "지하", "UNDERGROUND",
+            "지하", "UNDERGROUND", "요새", "STRONGHOLDS",
         },
         creatures = {
             "언데드", "UNDEAD", "악마", "DEMON", "야수", "BEAST", "용족", "DRAGONKIN", "정령", "ELEMENTAL",
@@ -167,6 +182,8 @@ Restrictions.BONUS_WORDS = {
         twice = {"2배"},
         thrice = {"3배"},
         more = {"추가로"},
+        notStat = {"자주"},
+        notCreature = {"확률", "물리"},
         per5 = {"5초마다"},
         stats = {
             {{"피해", "치유량"}, "SPELLDMG", "HEAL"}, {{"공격력", "치유량"}, "SPELLDMG", "HEAL"},
@@ -179,7 +196,7 @@ Restrictions.BONUS_WORDS = {
         areas = {
             "森林", "FOREST", "草地", "GRASSLAND", "雪地", "SNOWY", "山地", "MOUNTAINOUS", "山区", "MOUNTAINOUS",
             "沙漠", "DESERT", "废土", "WASTELAND", "闹鬼", "HAUNTED", "魂萦", "HAUNTED", "火山", "VOLCANIC", "沼泽",
-            "SWAMP", "泥沼", "MARSH", "洞穴", "CAVERNOUS", "地下", "UNDERGROUND",
+            "SWAMP", "泥沼", "MARSH", "洞穴", "CAVERNOUS", "地下", "UNDERGROUND", "据点", "STRONGHOLDS",
         },
         creatures = {
             "亡灵", "UNDEAD", "恶魔", "DEMON", "野兽", "BEAST", "龙类", "DRAGONKIN", "元素生物", "ELEMENTAL",
@@ -188,6 +205,8 @@ Restrictions.BONUS_WORDS = {
         twice = {"翻倍"},
         thrice = {"三倍"},
         more = {"额外"},
+        notStat = {"触发"},
+        notCreature = {"几率", "物理"},
         per5 = {"每5秒"},
         stats = {
             {{"伤害", "治疗"}, "SPELLDMG", "HEAL"}, {"伤害", "SPELLDMG"}, {"治疗", "HEAL"}, {"攻击强度", "AP", "RAP"},
@@ -199,7 +218,7 @@ Restrictions.BONUS_WORDS = {
         areas = {
             "森林", "FOREST", "草地", "GRASSLAND", "雪地", "SNOWY", "山區", "MOUNTAINOUS", "山巒", "MOUNTAINOUS",
             "沙漠", "DESERT", "廢土", "WASTELAND", "鬧鬼", "HAUNTED", "火山", "VOLCANIC", "沼澤", "SWAMP", "沼地",
-            "MARSH", "洞穴", "CAVERNOUS", "地底", "UNDERGROUND",
+            "MARSH", "洞穴", "CAVERNOUS", "地底", "UNDERGROUND", "要塞", "STRONGHOLDS",
         },
         creatures = {
             "不死", "UNDEAD", "惡魔", "DEMON", "野獸", "BEAST", "龍類", "DRAGONKIN", "元素生物", "ELEMENTAL",
@@ -208,6 +227,8 @@ Restrictions.BONUS_WORDS = {
         twice = {"加倍"},
         thrice = {"三倍"},
         more = {"額外"},
+        notStat = {"觸發"},
+        notCreature = {"機率", "物理"},
         per5 = {"每5秒"},
         stats = {
             {{"傷害", "治療"}, "SPELLDMG", "HEAL"}, {"傷害", "SPELLDMG"}, {"治療", "HEAL"}, {"攻擊強度", "AP", "RAP"},
@@ -423,8 +444,13 @@ function Restrictions.BonusLine(left, p)
     local text = Util.Lower(left:sub(#equip + 1))
     local kind, keys = "area", found(text, words.areas)
     if not keys then kind, keys = "creature", found(text, words.creatures) end
-    if not keys then return nil end
+    if not keys or anyOf(text, words.notStat or {}) then return nil end
     local stats = {}
+    -- a creature named in a proc ("a chance to deal 392 Shadowflame damage against Demons"), with physical attacks or a
+    -- percent isn't a stat. area lines keep "chance": crit and block lines say it
+    if kind == "creature" and (anyOf(text, words.notCreature or {}) or text:find("%d%s*%%") or text:find("%d\194\160%%")) then
+        return nil
+    end
     local more = anyOf(text, words.more)
     if more then
         -- the sentence with the extra says what it is: "Grants an additional 18 spell damage against Demons."
@@ -438,8 +464,9 @@ function Restrictions.BonusLine(left, p)
     local times = anyOf(text, words.thrice) and 2 or anyOf(text, words.twice) and 1 or nil
     local statKeys, all = statsIn(text, words), numbers(text, words)
     if not statKeys or #all == 0 then return nil end
-    if statKeys[1] == "SPELLDMG" and statKeys[2] == "HEAL" and #all == 2 and not times then
-        stats.HEAL, stats.SPELLDMG = all[1], all[2]
+    -- "healing by up to 11 and damage by up to 4", doubled or not
+    if statKeys[1] == "SPELLDMG" and statKeys[2] == "HEAL" and #all == 2 then
+        stats.HEAL, stats.SPELLDMG = all[1] * (times or 1), all[2] * (times or 1)
     else
         for _, key in ipairs(statKeys) do stats[key] = all[1] * (times or 1) end
     end
