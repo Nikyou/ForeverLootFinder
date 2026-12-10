@@ -762,7 +762,7 @@ function Dump.StatusText()
     end
     add(format("Addons tab boxes off: %s; lines left out: %d", #boxesOff > 0 and table.concat(boxesOff, ", ") or "none",
                index.switchedOff or 0))
-    add(format("raids: %s, raid and world boss lines left out: %d", ns.Index.RAIDS_OPEN and "open" or "closed",
+    add(format("classic raids: %s, their and world boss lines left out: %d", ns.Index.CLASSIC_RAIDS and "open" or "closed",
                index.raidLines or 0))
     local named, holidays = ns.Holidays.Named()
     add(format("holidays: calendar %s, %d months read, %d of %d named by the game", ns.Holidays.stats.state,

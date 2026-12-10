@@ -175,14 +175,15 @@ Index.DEFAULT_PRIORITY = {
     lists = {"fdj", "atlasloot", "att", "foreverdb"},
 }
 
--- Forever has no raids open yet: what the addons list for raids and world bosses is classic's. off, their places go and
--- so does every line tied to one
-Index.RAIDS_OPEN = false
+-- Forever's own raids are places with open = true (FDJ's raid pages, AtlasLoot's "Forever Raids"). classic's raids and
+-- world bosses aren't on Forever: off, their places go and so does every line tied to one
+Index.CLASSIC_RAIDS = false
 -- for creature drops no raid place took: the classic raids' instances and areas and the world bosses (AtlasLoot's raid
 -- lists; Naxxramas's instance from forever-db's spawns)
 local RAID_INSTANCES = {[409] = true, [249] = true, [309] = true, [469] = true, [509] = true, [531] = true, [533] = true}
 local RAID_AREAS = {[2717] = true, [2159] = true, [1977] = true, [2677] = true, [3429] = true, [3428] = true, [3456] = true}
 local WORLD_BOSSES = {[6109] = true, [12397] = true, [14887] = true, [14888] = true, [14889] = true, [14890] = true}
+local FOREVER_ITEM_FIRST = 245000
 
 -- the battlegrounds' factions, to FDJ's battleground keys: their rewards are PvP rewards, not reputation ones.
 -- Darkspear Islands is Forever's own
@@ -313,6 +314,8 @@ local function resolveOverlaps(record, priority, dungeonByKey)
                     winner, loser = b, a
                 end
                 removed[loser] = true
+                -- a creature drop a dungeon list also has, whichever wins
+                if winner.creature and not loser.creature and group == "drops" then winner.listed = true end
                 for _, field in ipairs(MERGE_FIELDS[group] or {}) do
                     if winner[field] == nil and loser[field] ~= nil then
                         winner[field] = loser[field]
@@ -669,21 +672,30 @@ local function holidayLine(record, holiday, merged)
     merged.holiday = (merged.holiday or 0) + 1
 end
 
--- a line in a raid or world boss place, a quest tied to one, or a creature in a raid's instance or area or a world boss
+-- a line in a classic raid or world boss place, a quest tied to one, or a creature in a classic raid's instance or
+-- area or a world boss. Forever's Onyxia's Lair is classic's instance: its lines are tied to the open place first
 local function inRaid(source, dungeonByKey)
     local key = source.dungeon or source.tiedTo
     local place = key and dungeonByKey[key]
-    if place and place.raid then return true end
+    if place and place.raid then return not place.open end
     if RAID_INSTANCES[source.instance or 0] or RAID_AREAS[source.zone or 0] or WORLD_BOSSES[source.npcID or 0] then return true end
     if source.many or not source.npcs or #source.npcs == 0 then return false end
     for _, id in ipairs(source.npcs) do if not WORLD_BOSSES[id] then return false end end
     return true
 end
 
+-- forever-db and QuestieDB still have classic's Onyxia drops (Tier 2 helms, Ring of Binding) beside Forever's: in an
+-- open raid, an older item a creature drops stays only when FDJ or AtlasLoot lists it there too (merged by then)
+local function unconfirmed(record, source, dungeonByKey)
+    if not source.creature or source.listed or record.id >= FOREVER_ITEM_FIRST then return false end
+    local place = source.dungeon and dungeonByKey[source.dungeon]
+    return place and place.open or false
+end
+
 local function dropRaids(record, index)
     local kept = {}
     for _, source in ipairs(record.sources) do
-        if inRaid(source, index.dungeonByKey) then
+        if inRaid(source, index.dungeonByKey) or unconfirmed(record, source, index.dungeonByKey) then
             index.raidLines = index.raidLines + 1
         else
             kept[#kept + 1] = source
@@ -798,14 +810,14 @@ function Index.Build(data, extras, priority, quests, use)
         mergeWorld(record)
         dropRepeatedRares(record)
         for _, source in ipairs(record.sources) do tieToPlace(source, index.placeByArea, index.dungeonByKey) end
-        if not Index.RAIDS_OPEN then dropRaids(record, index) end
+        if not Index.CLASSIC_RAIDS then dropRaids(record, index) end
         crossCheckQuests(record)
         holidayLine(record, holiday, index.merged)
         foldIntoLists(record, index.merged)
         if #record.sources > 1 then table.sort(record.sources, sourceOrder) end
         record.order = record.sources[1] and record.sources[1].order or 999
     end
-    if not Index.RAIDS_OPEN then
+    if not Index.CLASSIC_RAIDS then
         local records, dungeons = {}, {}
         for _, record in ipairs(index.records) do
             if #record.sources > 0 then
@@ -815,7 +827,7 @@ function Index.Build(data, extras, priority, quests, use)
             end
         end
         for _, dungeon in ipairs(index.dungeons) do
-            if dungeon.raid then
+            if dungeon.raid and not dungeon.open then
                 index.dungeonByKey[dungeon.key] = nil
             else
                 dungeons[#dungeons + 1] = dungeon

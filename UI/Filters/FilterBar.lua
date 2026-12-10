@@ -46,7 +46,7 @@ local function craftCovered(f, env)
     if f.craftKnown and env.recipes then return {reason = format(L["\"%s\" covers this."], LABELS.craftKnown)} end
 end
 
-local function dropsOn(f) return f.sources.dungeon ~= false or (ns.Index.RAIDS_OPEN and f.sources.raid ~= false) end
+local function dropsOn(f) return f.sources.dungeon ~= false or f.sources.raid ~= false end
 
 local function dropPart(field, label, summary)
     return {
@@ -94,7 +94,6 @@ local CHECKS = {
         label = LABELS.raid,
         usable = function(_, env) return env.given.raid and env.hasRaids, env.why.raid end,
         summary = {[false] = L["no raids"]},
-        shown = function() return ns.Index.RAIDS_OPEN end,
     },
     rare = dropPart("rare", L["Rare spawns"], {[false] = L["no rares"]}),
     trash = dropPart("trash", L["Trash drops"], {[false] = L["no trash"]}),
@@ -769,13 +768,11 @@ function FilterBar.Create(parent, width)
     col.label(L["Dungeons"])
     controls.dungeons = ns.PlacesDropdown.Create(body, inner, "dungeons")
     col.place(controls.dungeons, 30)
-    if ns.Index.RAIDS_OPEN then
-        controls.raidsLabel = col.label(L["Raids"])
-        controls.raids = ns.PlacesDropdown.Create(body, inner, "raids")
-        addWhyTooltip(controls.raids, L["Raids"])
-        col.place(controls.raids, 30)
-        col.help(L["Quests tied to a raid go with it."], 0)
-    end
+    controls.raidsLabel = col.label(L["Raids"])
+    controls.raids = ns.PlacesDropdown.Create(body, inner, "raids")
+    addWhyTooltip(controls.raids, L["Raids"])
+    col.place(controls.raids, 30)
+    col.help(L["Quests tied to a raid go with it."], 0)
     check("dungeonLevelOn")
     controls.dungeonMin, controls.dungeonMax = rangeBoxes("dungeonLevel", 1, ns.Filter.MAX_LEVEL)
 
@@ -875,8 +872,7 @@ local function environment(f)
     }) do env.given[kind], env.why[kind] = ns.Givers(kind) end
     env.crafts = env.given.craft or craftWindows
     env.chanceWhy = select(2, ns.Row.ColumnStatus("chance"))
-    env.drops = (env.given.dungeon and f.sources.dungeon ~= false)
-                  or (env.given.raid and ns.Index.RAIDS_OPEN and f.sources.raid ~= false)
+    env.drops = (env.given.dungeon and f.sources.dungeon ~= false) or (env.given.raid and f.sources.raid ~= false)
     return env
 end
 

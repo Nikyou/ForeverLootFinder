@@ -202,6 +202,7 @@ local AREA_NAMES = {
     MARSH = L["Marsh"],
     CAVERNOUS = L["Cavernous"],
     UNDERGROUND = L["Underground"],
+    STRONGHOLDS = L["Strongholds and Cities"],
 }
 MainWindow.CREATURE_NAMES, MainWindow.AREA_NAMES = CREATURE_NAMES, AREA_NAMES
 
@@ -232,7 +233,6 @@ MainWindow.OPTIONAL_TABS = {
 
 function MainWindow.TabShown(key)
     if not MainWindow.OPTIONAL_TABS[key] then return true end
-    if key == "raids" and not ns.Index.RAIDS_OPEN then return false end
     local tabs = ns.addon.db.profile.tabs
     return not (tabs and tabs[key] == false)
 end

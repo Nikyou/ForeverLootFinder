@@ -58,7 +58,7 @@ end
 -- the addons behind each filter and the chance column, with the Addons tab box for it
 local GIVERS = {
     dungeon = {{"fdj", "loot"}, {"att", "loot"}, {"atlasloot", "loot"}},
-    raid = {{"atlasloot", "loot"}, {"att", "loot"}},
+    raid = {{"fdj", "loot"}, {"atlasloot", "loot"}, {"att", "loot"}},
     shared = {{"fdj", "loot"}},
     probable = {{"fdj", "loot"}},
     quest = {{"fdj", "quests"}, {"att", "quests"}, {"atlasloot", "quests"}},

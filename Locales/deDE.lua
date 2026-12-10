@@ -488,6 +488,7 @@ if not L then return end
 -- L["Marsh"] = true -- Translation missing
 -- L["Cavernous"] = true -- Translation missing
 -- L["Underground"] = true -- Translation missing
+-- L["Strongholds and Cities"] = true -- Translation missing
 
 -- the creature and area dropdowns' first entry: "None", its own key for the translations
 -- L["None (no creature or area)"] = true -- Translation missing
@@ -521,9 +522,9 @@ if not L then return end
 -- L["loot list incomplete"] = true -- Translation missing
 -- L["Raid, from AtlasLoot"] = true -- Translation missing
 -- L["From AtlasLoot"] = true -- Translation missing
--- L["Raids and world bosses need AtlasLoot."] = true -- Translation missing
 -- L["Shift-click: waypoint to the entrance"] = true -- Translation missing
 -- L["Combined"] = true -- Translation missing
+-- L["Raids need DungeonJournal or AtlasLoot."] = true -- Translation missing
 
 -- UI/Tabs/FavouritesTab.lua
 -- L["Character:"] = true -- Translation missing

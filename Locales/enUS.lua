@@ -488,6 +488,7 @@ L["Swamp"] = true
 L["Marsh"] = true
 L["Cavernous"] = true
 L["Underground"] = true
+L["Strongholds and Cities"] = true
 -- the creature and area dropdowns' first entry: "None", its own key for the translations
 L["None (no creature or area)"] = "None"
 
@@ -520,9 +521,9 @@ L["Rows with names, levels and scores instead of icons."] = true
 L["loot list incomplete"] = true
 L["Raid, from AtlasLoot"] = true
 L["From AtlasLoot"] = true
-L["Raids and world bosses need AtlasLoot."] = true
 L["Shift-click: waypoint to the entrance"] = true
 L["Combined"] = true
+L["Raids need DungeonJournal or AtlasLoot."] = true
 
 -- UI/Tabs/FavouritesTab.lua
 L["Character:"] = true

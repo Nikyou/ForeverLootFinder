@@ -59,7 +59,7 @@ function FilterBar.Summary(f, ctx)
         add(format(L["auction price up to %s"], ns.Util.Money((f.price.max or 0) * 10000)))
     end
     if (f.minQuality or 0) > 0 then add(format(L["%s or better"], Labels.Quality(f.minQuality))) end
-    local raids = ns.Index.RAIDS_OPEN and ns.PlacesDropdown.Count(f.raids) or nil
+    local raids = ns.PlacesDropdown.Count(f.raids)
     local dungeons = ns.PlacesDropdown.Count(f.dungeons)
     if raids then add(format(L["%d raids"], raids)) end
     if dungeons then add(format(L["%d dungeons"], dungeons)) end

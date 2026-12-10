@@ -165,7 +165,7 @@ local function card(parent, spec)
     c.kinds = {}
     for _, key in ipairs(spec.switches or {}) do
         local label = SWITCH_LABELS[key]
-        if key == "loot" then label = ns.Index.RAIDS_OPEN and L["Dungeon and raid drops"] or L["Dungeon drops"] end
+        if key == "loot" then label = L["Dungeon and raid drops"] end
         local box = W.CheckBox(c, label, function(value) ns.SetSourceSwitch(spec.key, key, value) end)
         box.key = key
         c.kinds[#c.kinds + 1] = box

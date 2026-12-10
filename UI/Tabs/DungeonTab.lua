@@ -2,12 +2,33 @@
 local _, ns = ...
 local L = ns.L
 
-local function bossGroup(source)
-    if source.kind == "combine" then return L["Combined"], L["Combined"] end
-    local label = source.kind == "quest" and format(L["Quest: %s"], source.questName or source.section or "?")
-                    or ns.DungeonJournal
-                      .BossName(source.bossName or source.section or (source.kind == "trash" and L["Trash"]) or "?")
-    return label, label
+-- FDJ's bosses first, in its order; then AtlasLoot's sections it doesn't have, in AtlasLoot's; then the rest
+local AFTER_FDJ, UNNAMED, QUESTS, COMBINED = 1000, 2000, 3000, 4000
+
+-- FDJ's own trash section, not a chest
+local function trashName(place)
+    for _, boss in ipairs(place and place.bosses or {}) do if boss.kind == "trash" and not boss.chest then return boss.name end end
+    return nil
+end
+
+local function bossOrder(place, name, source)
+    for _, boss in ipairs(place and place.bosses or {}) do if boss.name == name then return boss.index end end
+    local index = source.provider == "atlasloot" and (source.bossIndex or source.alBoss) or nil
+    return index and AFTER_FDJ + index or UNNAMED
+end
+
+-- trash with no name of its own (AtlasLoot's trash list, creatures) joins FDJ's trash section
+local function bossGroup(source, ctx)
+    if source.kind == "combine" then return L["Combined"], L["Combined"], COMBINED end
+    if source.kind == "quest" then
+        local label = format(L["Quest: %s"], source.questName or source.section or "?")
+        return label, label, QUESTS
+    end
+    local place = source.dungeon and ctx and ctx.dungeonByKey and ctx.dungeonByKey[source.dungeon]
+    local name = source.bossName or source.section
+    if not name and source.kind == "trash" then name = trashName(place) or L["Trash"] end
+    local label = ns.DungeonJournal.BossName(name or "?")
+    return label, label, bossOrder(place, name, source)
 end
 
 local function placeEntries(raids)
@@ -76,6 +97,6 @@ ns.Cards.Tab(placeSpec("dungeon", L["Dungeons"], false))
 local raids = placeSpec("raids", L["Raids"], true)
 raids.emptyHint = function(index)
     for _, dungeon in ipairs(index.dungeons) do if dungeon.raid then return nil end end
-    return L["Raids and world bosses need AtlasLoot."]
+    return L["Raids need DungeonJournal or AtlasLoot."]
 end
 ns.Cards.Tab(raids)

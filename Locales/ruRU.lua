@@ -521,6 +521,7 @@ L["Swamp"] = "Болота"
 L["Marsh"] = "Топи"
 L["Cavernous"] = "Пещеры"
 L["Underground"] = "Подземелья"
+L["Strongholds and Cities"] = "Крепости и города"
 
 -- the creature and area dropdowns' first entry: "None", its own key for the translations
 L["None (no creature or area)"] = "Не выбрано"
@@ -558,9 +559,9 @@ L["Rows with names, levels and scores instead of icons."] =
 L["loot list incomplete"] = "список добычи неполный"
 L["Raid, from AtlasLoot"] = "Рейд, из AtlasLoot"
 L["From AtlasLoot"] = "Из AtlasLoot"
-L["Raids and world bosses need AtlasLoot."] = "Для рейдов и мировых боссов нужен AtlasLoot."
 L["Shift-click: waypoint to the entrance"] = "Shift+щелчок: путевая точка ко входу"
 L["Combined"] = "Сборные"
+L["Raids need DungeonJournal or AtlasLoot."] = "Для рейдов нужен DungeonJournal или AtlasLoot."
 
 -- UI/Tabs/FavouritesTab.lua
 L["Character:"] = "Персонаж:"

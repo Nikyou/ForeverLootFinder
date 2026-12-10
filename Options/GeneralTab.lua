@@ -39,12 +39,10 @@ local function create(parent)
         {key = "crafts", label = L["Professions"]}, {key = "reputation", label = L["Reputation"]},
         {key = "pvp", label = L["PvP"]}, {key = "events", label = L["World events"]}, {key = "sets", label = L["Sets"]},
     }) do
-        if tab.key ~= "raids" or ns.Index.RAIDS_OPEN then
-            controls.tabs[tab.key] = left.check(format(L["Show the %s tab"], tab.label), function(value)
-                profile().tabs[tab.key] = value
-                ns.FireChange("profile")
-            end)
-        end
+        controls.tabs[tab.key] = left.check(format(L["Show the %s tab"], tab.label), function(value)
+            profile().tabs[tab.key] = value
+            ns.FireChange("profile")
+        end)
     end
 
     local right = W.Column(parent, Options.RIGHT, Options.COLUMN)

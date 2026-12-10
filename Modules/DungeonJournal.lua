@@ -10,7 +10,7 @@ local FDJ_ADDON = "ForeverDungeonJournal"
 local KNOWN = {
     dungeon = {
         "level", "location", "icon", "bosses", "quests", "fullItemsTBD", "description", "entrance", "fullQuestsTBD", "noArrow",
-        "parentBoss", "parentDungeon", "questChainPage", "routeGuide",
+        "parentBoss", "parentDungeon", "questChainPage", "routeGuide", "raidPage", "raidKey",
     },
     boss = {
         "name", "loot", "aliases", "npcID", "description", "trash", "rare", "recipeTab", "trackerHidden", "childOf", "fightGroup",
@@ -18,7 +18,7 @@ local KNOWN = {
         "customIcon", "factionOnly", "lootNote", "rareLabel", "chestLabel", "children", "displayID", "killedBefore",
         "runLogHidden", "spawnQuest", "summonChain", "trackerOnlyIfKilled", "questLink", "pairNpcID", "deadWith", "rareSig",
     },
-    loot = {"allTrash", "tip", "dropNote", "makes", "sourceTip", "lootFirst"},
+    loot = {"allTrash", "tip", "dropNote", "makes", "sourceTip", "lootFirst", "byFaction"},
 }
 -- a stand-in for FDJ's "extremely rare" note when it has no number (Spellshock Leggings was 1/440, Bloodletter
 -- Scalpel 1/611 in its notes)
@@ -372,7 +372,16 @@ function DungeonJournal.ReadData(fdj)
     -- FDJ 2.1.8 keeps fullItemsTBD but stopped showing its note, so its own answer counts when it has one
     local showsTBD = type(fdj.ShowsItemsTBD) == "function" and fdj.ShowsItemsTBD
 
-    for order, key in ipairs(fdj.ORDER) do
+    -- FDJ 3.0's raid pages aren't in ORDER: its Raids tab lists them
+    local keys, raids = {}, {}
+    for _, key in ipairs(fdj.ORDER) do keys[#keys + 1] = key end
+    for key, page in pairs(fdj.DB) do
+        if type(key) == "string" and type(page) == "table" and page.raidPage == true then raids[#raids + 1] = key end
+    end
+    table.sort(raids)
+    for _, key in ipairs(raids) do keys[#keys + 1] = key end
+
+    for order, key in ipairs(keys) do
         local dungeon = type(key) == "string" and fdj.DB[key]
         if type(dungeon) ~= "table" then
             skip(tostring(key), nil, "not in the database")
@@ -388,6 +397,8 @@ function DungeonJournal.ReadData(fdj)
                 location = type(dungeon.location) == "string" and dungeon.location or nil,
                 icon = dungeon.icon,
                 incomplete = showsTBD and select(2, pcall(showsTBD, key)) == true or not showsTBD and dungeon.fullItemsTBD == true,
+                raid = dungeon.raidPage == true or nil,
+                open = dungeon.raidPage == true or nil,
                 bosses = {},
             }
             -- from FDJ's DungeonEntrances.lua
@@ -417,6 +428,7 @@ function DungeonJournal.ReadData(fdj)
                             name = type(boss.name) == "string" and boss.name or "?",
                             npcID = tonumber(boss.npcID),
                             kind = kind,
+                            chest = boss.lootChest == true or nil,
                             faction = faction,
                             lootNote = type(boss.lootNote) == "string" and boss.lootNote or nil,
                         }

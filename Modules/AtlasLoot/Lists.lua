@@ -10,14 +10,15 @@ local MODULES = {
 }
 local LOAD_DELAY, LOAD_GAP = 4, 1 -- AtlasLoot collects garbage after each module
 
--- numbered per module in the order its data.lua adds them
-local DR_RAID_TYPES = {[3] = true, [4] = true, [5] = true} -- Forever Raids, 20 Raids, 40 Raids
 local SKIP_CONTENT = {Mounts = true, Companions = true, Tabards = true, Legendarys = true}
 
 local ALIAS = {
     Ragefire = {"Ragefire Chasm"},
     ["TheTempleOfAtal'Hakkar"] = {"Sunken Temple"},
     Stratholme = {"Stratholme: Living", "Stratholme: Undead"},
+    MountHyjal = {"Hyjal Summit"},
+    BarrowDeepsRaid = {"Barrow Deeps"},
+    OnyxiasLairNew = {"Onyxia's Lair"},
 }
 
 local function newExtra()
@@ -216,8 +217,8 @@ local function readModule(module, storage, classify, out, byName, checkpoint)
             local how = classify(content, typeIndex, key, typeName)
             if how then
                 stats.places = stats.places + 1
-                -- FDJ has no raids
-                local matched = how.place == "dungeon" and not how.raid and matchDungeons(key, name, byName) or nil
+                -- FDJ has Forever's raids only: classic's Onyxia's Lair stays apart from Forever's
+                local matched = how.place == "dungeon" and (how.open or not how.raid) and matchDungeons(key, name, byName) or nil
                 local ownKey
                 if how.place == "dungeon" and not matched then
                     ownKey = "al:" .. key
@@ -230,6 +231,7 @@ local function readModule(module, storage, classify, out, byName, checkpoint)
                         key = ownKey,
                         name = name,
                         raid = how.raid,
+                        open = how.open,
                         levelMin = low,
                         levelMax = high,
                         levelText = low and (low == high and tostring(low) or format("%d-%d", low, high or low)) or nil,
@@ -367,6 +369,10 @@ local function dungeonSection(sectionName, section)
             -- no quest ids, so it overlaps with any quest of that dungeon
             return {kind = "quest", section = text, faction = faction}
         end
+        -- a plain trash list goes with the place's other trash, a named one (Tribute, Keys) stays apart
+        for _, word in ipairs({"Trash", "Trash Mobs"}) do
+            if text == word or text == localeText(word) then return {kind = "trash"} end
+        end
         return {kind = "trash", section = text}
     end
     return {kind = section.specialType == "rare" and "rare" or "boss", bossName = text}
@@ -374,11 +380,15 @@ end
 Lists.DungeonSection = dungeonSection
 
 local CLASSIFY = {
-    AtlasLootClassic_DungeonsAndRaids = function(content, typeIndex, key)
-        local raid = key == "WorldBosses" or DR_RAID_TYPES[typeIndex] == true
+    -- by the type's name: AtlasLoot Forever moved "Forever Raids" in front of "Dungeons", shifting the numbers.
+    -- "Forever Raids" isn't translated
+    AtlasLootClassic_DungeonsAndRaids = function(content, typeIndex, key, typeName)
+        local open = typeName == "Forever Raids"
+        local raid = open or key == "WorldBosses" or typeName == localeText("20 Raids") or typeName == localeText("40 Raids")
         return {
             place = "dungeon",
             raid = raid,
+            open = open or nil,
             base = function(sectionName, section) return dungeonSection(sectionName, section) end,
         }
     end,
@@ -418,7 +428,7 @@ local CLASSIFY = {
     end,
 }
 
--- Forever's raids only have "loot will be updated" rows so far
+-- a place with nothing FLF keeps: AtlasLoot lists a new place before its loot
 local function dropEmptyPlaces(out)
     local used, kept = {}, {}
     for _, entry in ipairs(out.entries) do if entry.dungeon then used[entry.dungeon] = true end end
