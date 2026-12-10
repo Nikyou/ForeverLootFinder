@@ -857,3 +857,163 @@ function ForeverDB.SetEnabled(value)
 end
 
 function ForeverDB.Loaded() return data() ~= nil end
+
+-- places for waypoints when QuestieDB has none: spm in map units of 0-1000, else spw's world spots placed with umaa
+-- (the client's UiMapAssignment: map, continent, area, the 0-1 corners, then world x, y, z low and high)
+local MAX_SPOTS = 50
+local CONTINENT_MAP, ZONE_MAP = 2, 3
+local mapRects
+local function rects(D)
+    if mapRects then return mapRects end
+    mapRects = {}
+    for _, row in pairs(list(D.umaa)) do
+        row = list(row)
+        local map = row[1]
+        local info = type(map) == "number" and D.umap and D.umap[map]
+        local whole = type(info) == "table" and row[4] == 0 and row[5] == 0 and row[6] == 1 and row[7] == 1
+        local minX, minY, maxX, maxY = tonumber(row[8]), tonumber(row[9]), tonumber(row[11]), tonumber(row[12])
+        if whole and not mapRects[map] and minX and minY and maxX and maxY and maxX > minX and maxY > minY then
+            mapRects[map] = {continent = row[2], kind = info[3], minX = minX, minY = minY, maxX = maxX, maxY = maxY}
+        end
+    end
+    return mapRects
+end
+
+-- world x runs north, y west: map x is from the east edge, map y from the north edge
+local function onMap(rect, wx, wy) return (rect.maxY - wy) / (rect.maxY - rect.minY), (rect.maxX - wx) / (rect.maxX - rect.minX) end
+local function inside(rect, wx, wy) return rect and wx >= rect.minX and wx <= rect.maxX and wy >= rect.minY and wy <= rect.maxY end
+
+-- zone rectangles overlap at the borders: the client says whose ground it is, else the smallest one
+local function worldSpot(D, continent, wx, wy)
+    local all = rects(D)
+    local whole, zone, size
+    for map, rect in pairs(all) do
+        if rect.continent == continent and inside(rect, wx, wy) then
+            if rect.kind == CONTINENT_MAP then
+                whole = map
+            elseif rect.kind == ZONE_MAP then
+                local area = (rect.maxX - rect.minX) * (rect.maxY - rect.minY)
+                if not size or area < size then zone, size = map, area end
+            end
+        end
+    end
+    if whole and C_Map and C_Map.GetMapInfoAtPosition then
+        local found = Util.SafeCall(C_Map.GetMapInfoAtPosition, whole, onMap(all[whole], wx, wy))
+        local id = type(found) == "table" and found.mapID
+        if type(id) == "number" and not Util.IsSecret(id) and all[id] and all[id].continent == continent
+          and inside(all[id], wx, wy) then zone = id end
+    end
+    if not zone then return nil end
+    local x, y = onMap(all[zone], wx, wy)
+    return zone, x, y
+end
+
+local function entrancesOf(D, area)
+    local row = D.dng and D.dng[area]
+    if type(row) ~= "table" then return nil end
+    local out = {}
+    for i = 3, #row do
+        local spots = list(row[i])
+        for j = 1, #spots - 2, 3 do
+            local map, x, y = spots[j], spots[j + 1], spots[j + 2]
+            if type(map) == "number" and type(x) == "number" and type(y) == "number" then
+                out[#out + 1] = {mapID = map, x = x / 1000, y = y / 1000}
+            end
+        end
+    end
+    if #out == 0 then return nil end
+    return out, type(row[1]) == "string" and row[1] or nil
+end
+
+function ForeverDB.DungeonEntrances(area)
+    local D = ForeverDB.Enabled() and data()
+    if not D then return nil end
+    return entrancesOf(D, area)
+end
+
+-- a place's entrance by its name, the client's zone name or forever-db's English one
+local entranceNames
+function ForeverDB.EntrancesNamed(name)
+    local D = ForeverDB.Enabled() and data()
+    local squash = ns.AtlasLootLists and ns.AtlasLootLists.Squash
+    local wanted = D and squash and squash(name)
+    if not wanted then return nil end
+    if not entranceNames then
+        entranceNames = {}
+        for area, row in pairs(list(D.dng)) do
+            for _, text in ipairs({zoneName(area) or "", type(row) == "table" and row[1] or ""}) do
+                local k = squash(text)
+                if k then
+                    entranceNames[k] = entranceNames[k] or {}
+                    table.insert(entranceNames[k], area)
+                end
+            end
+        end
+    end
+    local out = {}
+    for _, area in ipairs(entranceNames[wanted] or {}) do
+        for _, point in ipairs(entrancesOf(D, area) or {}) do out[#out + 1] = point end
+    end
+    return #out > 0 and out or nil
+end
+
+function ForeverDB.Starters(questID)
+    local D = ForeverDB.Enabled() and data()
+    local out = {}
+    for _, ref in ipairs(list(D and D.qg and D.qg[questID])) do
+        local kind, id
+        if type(ref) == "string" then kind, id = ref:match("^([co])(%d+)$") end
+        if kind then out[#out + 1] = {kind = kind == "o" and "Object" or "Npc", id = tonumber(id)} end
+    end
+    return out
+end
+
+-- like QuestieDB's: map points with the name, one inside a dungeon its entrance
+local locations = {}
+function ForeverDB.Locations(kind, id)
+    local D = ForeverDB.Enabled() and type(id) == "number" and data()
+    if not D then return {} end
+    local ref = (kind == "Object" and "o" or "c") .. id
+    if locations[ref] then return locations[ref] end
+    local field = kind == "Object" and "obj" or "npc"
+    local loc = localeTable()
+    local row = D[field] and D[field][id]
+    local name = loc and type(loc[field]) == "table" and loc[field][id] or type(row) == "table" and row[1]
+    name = type(name) == "string" and name or ("#" .. id)
+    local out = {}
+    for _, area in ipairs(list(D.ind and D.ind[ref])) do
+        local points, dungeon = entrancesOf(D, area)
+        local label = format(ns.L["%s (entrance)"], zoneName(area) or dungeon or "?")
+        for _, point in ipairs(points or {}) do
+            out[#out + 1] = {mapID = point.mapID, x = point.x, y = point.y, name = label}
+        end
+    end
+    if #out == 0 then
+        for map, spots in pairs(list(D.spm and D.spm[ref])) do
+            spots = list(spots)
+            for i = 1, #spots - 1, 2 do
+                local x, y = spots[i], spots[i + 1]
+                if #out < MAX_SPOTS and type(map) == "number" and type(x) == "number" and type(y) == "number" then
+                    out[#out + 1] = {mapID = map, x = x / 1000, y = y / 1000, name = name}
+                end
+            end
+        end
+    end
+    if #out == 0 then
+        -- {continent, x, y, x, y...}; an instance's spawns are no help outside
+        for _, spawn in ipairs(list(D.spw and D.spw[ref])) do
+            spawn = list(spawn)
+            if CONTINENTS[spawn[1]] then
+                for i = 2, #spawn - 1, 2 do
+                    local map, x, y
+                    if #out < MAX_SPOTS and type(spawn[i]) == "number" and type(spawn[i + 1]) == "number" then
+                        map, x, y = worldSpot(D, spawn[1], spawn[i], spawn[i + 1])
+                    end
+                    if map then out[#out + 1] = {mapID = map, x = x, y = y, name = name} end
+                end
+            end
+        end
+    end
+    locations[ref] = out
+    return out
+end
