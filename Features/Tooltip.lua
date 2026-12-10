@@ -15,11 +15,12 @@ Tooltip.STAR = "|T" .. Tooltip.STAR_TEXTURE .. ":12:12|t"
 
 local isSecret = ns.Util.IsSecret
 
--- "21%", "0.1%", "<0.1%"
+-- "21%", "0.1%", "0.05%", "<0.01%"
 function Tooltip.ChanceText(chance)
     if chance >= 10 then return format("%d%%", math.floor(chance + 0.5)) end
     if chance >= 0.1 then return (format("%.1f", chance):gsub("%.0$", "")) .. "%" end
-    return "<0.1%"
+    if chance >= 0.01 then return (format("%.2f", chance):gsub("0$", "")) .. "%" end
+    return "<0.01%"
 end
 
 function Tooltip.DungeonLabel(key, dungeonByKey)
