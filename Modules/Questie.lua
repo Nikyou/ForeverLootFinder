@@ -1,5 +1,5 @@
 -- the only file that reads Questie/QuestieDB. read-only. waits for Questie's corrections when Questie is loaded
-local _, ns = ...
+local ADDON_NAME, ns = ...
 
 local Questie = {}
 ns.Questie = Questie
@@ -76,9 +76,21 @@ local scanToken = 0
 
 local isSecret = Util.IsSecret
 
+local QUESTIEDB_CONTRACT = 6
+local library
+
+-- QuestieDB 1.1.12 hands itself out by contract; the global is only for older ones and is going away
 local function db()
-    local lib = rawget(_G, "LibQuestieDB")
+    if library then return library end
+    local get = rawget(_G, "GetLibQuestieDB")
+    local lib
+    if type(get) == "function" then
+        lib = Util.SafeCall(get, QUESTIEDB_CONTRACT, ADDON_NAME)
+    else
+        lib = rawget(_G, "LibQuestieDB")
+    end
     if type(lib) ~= "table" or type(lib.Item) ~= "table" or type(lib.Quest) ~= "table" then return nil end
+    library = lib
     return lib
 end
 
@@ -603,8 +615,8 @@ end
 
 -- the same tables Questie's ZoneDB decodes at start
 local function supportZones()
-    local lib = rawget(_G, "LibQuestieDB")
-    local support = type(lib) == "table" and type(lib.Support) == "table" and lib.Support or nil
+    local lib = db()
+    local support = lib and type(lib.Support) == "table" and lib.Support or nil
     local zones = support and Util.SafeCall(support.Get, "ZoneDB")
     return type(zones) == "table" and type(zones.private) == "table" and zones.private or nil
 end

@@ -189,7 +189,8 @@ function Dump.QuestieText()
     local Questie = ns.Questie
     add(format("Questie installed: %s, on: %s, state: %s", tostring(Questie.Installed()), tostring(Questie.Enabled()),
                Questie.State()))
-    add(format("LibQuestieDB: %s", tostring(type(rawget(_G, "LibQuestieDB")) == "table")))
+    add(format("GetLibQuestieDB: %s, LibQuestieDB: %s", tostring(type(rawget(_G, "GetLibQuestieDB")) == "function"),
+               tostring(type(rawget(_G, "LibQuestieDB")) == "table")))
     add(statusLine(Questie.Status()))
     local stats = Questie.Stats()
     add(format("items in QuestieDB: %d, equippable: %d, quest rewards: %d, quests: %d, hidden quests skipped: %d, errors: %d",
