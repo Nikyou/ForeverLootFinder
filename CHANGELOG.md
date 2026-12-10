@@ -5,6 +5,9 @@
 ##### Changed
 * Very rare drop chances show down to 0.01%, like "0.05%", instead of "<0.1%".
 
+##### Fixed
+* Some items' extra stats in an area or against a creature type, like doubled spell power in Snowy areas, count in their score again.
+
 #### 1.7.0
 ##### New
 * Raids are back with Forever's own: Barrow Deeps, Hyjal Summit and Onyxia's Lair, with their loot from DungeonJournal, AtlasLoot and forever-db. Classic's raids and world bosses stay hidden.

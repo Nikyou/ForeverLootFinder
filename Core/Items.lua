@@ -17,6 +17,8 @@ local BURST_BUILD_MS = 10
 local REDRAW_DELAY = 0.4
 local REDRAW_MAX_WAIT = 2 -- during a long burst
 local TOOLTIP_RETRIES, TOOLTIP_RETRY_DELAY = 5, 1
+-- seconds a tooltip read waits for the client to fill it in, and re-reads per item a session
+local TOOLTIP_WATCH, TOOLTIP_UPDATES = 5, 3
 -- the server answers in well under a second, or never (an item it won't talk about). one that never answers holds a
 -- place among the requests in flight, so it's given up soon
 local ANSWER_TIMEOUT, ANSWER_TRIES, CHECK_EVERY = 5, 2, 1
@@ -210,10 +212,45 @@ local function markDirty(id)
     scheduleBuild()
 end
 
+-- a tooltip can be read before the client has an equip spell's text: it fills the data in later and says so with
+-- TOOLTIP_DATA_UPDATE. [dataInstanceID] = item id, in two generations so the old ones go
+local tipWatch, tipWatchOld, tipWatchSince = {}, {}, 0
+local tipUpdates = {}
+
+local function watchTooltip(instance, id)
+    if type(instance) ~= "number" or isSecret(instance) or (tipUpdates[id] or 0) >= TOOLTIP_UPDATES then return end
+    local now = GetTime()
+    if now - tipWatchSince > TOOLTIP_WATCH then tipWatchOld, tipWatch, tipWatchSince = tipWatch, wipe(tipWatchOld), now end
+    tipWatch[instance] = id
+end
+
+local function tooltipUpdated(id)
+    tipUpdates[id] = (tipUpdates[id] or 0) + 1
+    markDirty(id)
+end
+
+-- no instance: every tooltip read lately may have changed
+function Items.OnTooltipData(instance)
+    if instance == nil then
+        for _, watched in ipairs({tipWatch, tipWatchOld}) do
+            for _, id in pairs(watched) do tooltipUpdated(id) end
+            wipe(watched)
+        end
+        return scheduleChange()
+    end
+    if isSecret(instance) then return end
+    local id = tipWatch[instance] or tipWatchOld[instance]
+    if not id then return end
+    tipWatch[instance], tipWatchOld[instance] = nil, nil
+    tooltipUpdated(id)
+    scheduleChange()
+end
+
 local function tooltipLines(id)
     if not (C_TooltipInfo and C_TooltipInfo.GetItemByID) then return nil end
     local ok, data = pcall(C_TooltipInfo.GetItemByID, id)
     if not ok or type(data) ~= "table" or isSecret(data) or type(data.lines) ~= "table" then return nil end
+    watchTooltip(data.dataInstanceID, id)
     local lines = {}
     for _, line in ipairs(data.lines) do
         local left, right = line.leftText, line.rightText
@@ -842,7 +879,11 @@ function Items.Init()
     end
     wake()
     frame:RegisterEvent("GET_ITEM_INFO_RECEIVED")
-    frame:SetScript("OnEvent", function(_, _, id, success) ns.Guard(Items.OnItemInfo, id, success) end)
+    pcall(frame.RegisterEvent, frame, "TOOLTIP_DATA_UPDATE")
+    frame:SetScript("OnEvent", function(_, event, id, success)
+        if event == "TOOLTIP_DATA_UPDATE" then return ns.Guard(Items.OnTooltipData, id) end
+        ns.Guard(Items.OnItemInfo, id, success)
+    end)
     Items.frame = frame
 end
 
