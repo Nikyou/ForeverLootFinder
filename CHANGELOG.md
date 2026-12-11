@@ -1,3 +1,7 @@
+#### 1.7.2
+##### Fixed
+* Raid items that DungeonJournal lists without an item ID no longer show twice when another addon knows them.
+
 #### 1.7.1
 ##### New
 * Waypoints to quest givers, vendors and dungeon entrances work without Questie, from forever-db.
