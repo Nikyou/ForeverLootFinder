@@ -183,7 +183,9 @@
         "ITEM_UNIQUE",
         "ITEM_UNIQUE_EQUIPPABLE",
         "ITEM_BIND_QUEST",
-        "SELL_PRICE"
+        "SELL_PRICE",
+        "NUM_TOTAL_EQUIPPED_BAG_SLOTS",
+        "NUM_BAG_SLOTS"
     ],
     "Lua.type.weakUnionCheck": true
 }
