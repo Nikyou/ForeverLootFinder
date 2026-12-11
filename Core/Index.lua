@@ -494,6 +494,86 @@ local function tieToWing(record, index)
     end
 end
 
+-- FDJ names some items it has no ID for (Forever's raids) that other addons list by ID. FDJ's names are English, so
+-- they're matched on what holds in every language: the place, the boss as AtlasLoot or a tied creature names it, and
+-- slot and type from GetItemInfoInstant. only one item on each side, or both rows stay. ATT's boss is the client's
+-- translated encounter name
+local function foldNamed(index, instant)
+    local function bossOf(source)
+        if source.kind == "trash" then return "trash" end
+        return source.bossName
+    end
+    local function key(dungeon, boss, slot) return dungeon .. "\0" .. boss .. "\0" .. slot end
+    local named, wanted = {}, {}
+    for _, record in ipairs(index.records) do
+        if record.id == 0 and #record.sources == 1 then
+            local source = record.sources[1]
+            local boss = source.dungeon and Index.DROP_KINDS[source.kind] and bossOf(source)
+            local slot, itemType = Index.FromSlotText(record.slotText)
+            if boss and slot then
+                local k = key(source.dungeon, boss, slot)
+                named[#named + 1] = {record = record, key = k, itemType = itemType}
+                wanted[k] = true
+            end
+        end
+    end
+    if #named == 0 then return end
+    local candidates = {}
+    for _, record in ipairs(index.records) do
+        if record.id > 0 then
+            local fdj, keys = false, nil
+            for _, source in ipairs(record.sources) do
+                if source.provider == "fdj" then fdj = true end
+                local boss = source.dungeon and source.provider ~= "att" and Index.DROP_KINDS[source.kind] and bossOf(source)
+                if boss then
+                    keys = keys or {}
+                    keys[#keys + 1] = {source.dungeon, boss}
+                end
+            end
+            if keys and not fdj then
+                local slot, itemType = instant(record.id)
+                local seen = {}
+                for _, place in ipairs(slot and keys or {}) do
+                    local k = key(place[1], place[2], slot)
+                    if wanted[k] and not seen[k] then
+                        seen[k] = true
+                        candidates[k] = candidates[k] or {}
+                        table.insert(candidates[k], {record = record, itemType = itemType})
+                    end
+                end
+            end
+        end
+    end
+    local picks, pickedBy = {}, {}
+    for i, row in ipairs(named) do
+        local found
+        for _, candidate in ipairs(candidates[row.key] or {}) do
+            if row.itemType == nil or row.itemType == candidate.itemType then
+                found = found == nil and candidate.record or false
+            end
+        end
+        if found then
+            picks[i] = found
+            pickedBy[found] = (pickedBy[found] or 0) + 1
+        end
+    end
+    local gone = {}
+    for i, row in ipairs(named) do
+        local target = picks[i]
+        if target and pickedBy[target] == 1 then
+            for _, source in ipairs(row.record.sources) do target.sources[#target.sources + 1] = source end
+            if not target.tip and row.record.tip then target.tip = row.record.tip end
+            gone[row.record] = true
+            index.byKey[row.record.key] = nil
+            index.merged.byName = (index.merged.byName or 0) + 1
+        end
+    end
+    if next(gone) == nil then return end
+    local kept = {}
+    for _, record in ipairs(index.records) do if not gone[record] then kept[#kept + 1] = record end end
+    index.records = kept
+end
+
 -- a source keeps its addon's entry in [1] and reads through to it, holding only what the index sets on it: a build
 -- copies nothing and the entries stay as their addon made them. a field on the entry itself would often double its size
 local SOURCE = {__index = function(source, key) return rawget(source, 1)[key] end}
@@ -805,6 +885,9 @@ function Index.Build(data, extras, priority, quests, use)
     for _, record in ipairs(index.records) do
         tieByCreature(record, index)
         tieToWing(record, index)
+    end
+    if use and use.instant then foldNamed(index, use.instant) end
+    for _, record in ipairs(index.records) do
         shareChances(record)
         resolveOverlaps(record, priority, index.dungeonByKey)
         mergeWorld(record)

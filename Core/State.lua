@@ -120,11 +120,18 @@ local function neverImplemented(id, provider)
     return provider == "questie" and ns.ForeverDB.LeftOut(id) == true
 end
 
+local function instantSlot(id)
+    local ok, itemID, _, _, equipLoc, _, classID, subclassID = pcall(C_Item.GetItemInfoInstant, id)
+    if not (ok and itemID) then return nil end
+    return ns.Index.SlotFromEquipLoc(equipLoc), ns.Index.TypeFromClass(classID, subclassID, equipLoc)
+end
+
 local function switchesOff()
     local use = {
         off = {},
         noChance = {foreverdb = not ns.SourceSwitch("foreverdb", "chances") or nil},
         unobtainable = neverImplemented,
+        instant = instantSlot,
     }
     for provider, keys in pairs(ns.SOURCE_SWITCHES) do
         for _, key in ipairs(keys) do
