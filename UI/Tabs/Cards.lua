@@ -73,7 +73,6 @@ function Cards.Create(parent, top)
         local b = view.icons[i]
         if b then return b end
         b = CreateFrame("Button", nil, view.scroll.content)
-        b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         b.icon = b:CreateTexture(nil, "ARTWORK")
         b.icon:SetAllPoints()
         b.border = b:CreateTexture(nil, "OVERLAY")
@@ -85,9 +84,7 @@ function Cards.Create(parent, top)
         ns.Marks.Attach(b)
         b.star, b.chance = b.marks.star, b.marks.chance
         b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
-        b:SetScript("OnEnter", function(self) ns.Guard(ns.Row.ShowTooltip, self) end)
-        b:SetScript("OnLeave", function() ns.Row.HideTooltip() end)
-        b:SetScript("OnClick", function(self, mouse) ns.Guard(ns.Row.OnClick, self, mouse) end)
+        ns.Row.Interactive(b)
         view.icons[i] = b
         return b
     end
@@ -221,8 +218,7 @@ local NO_SOURCE = {{}}
 -- folded into a PvP, reputation or event line, a quest leaves fromQuest or viaQuests on it
 local function fromQuest(source) return ns.Index.IsQuest(source) or source.fromQuest or source.viaQuests ~= nil end
 
-local SLOT_ORDER = {}
-for i, slot in ipairs(ns.Index.SLOTS) do SLOT_ORDER[slot] = i end
+local SLOT_ORDER = ns.Index.SLOT_ORDER
 
 local function slotGroup(_, _, row)
     local slot = row.info.slot
@@ -297,7 +293,7 @@ local function collect(spec, rows, ctx, groupOf, combine)
     return cards, order, shown
 end
 
-local function plainEntries(_, order, _, _)
+local function plainEntries(_, order)
     table.sort(order, function(a, b)
         if a.order ~= b.order then return a.order < b.order end
         return a.title < b.title
@@ -354,17 +350,10 @@ function Cards.Tab(spec)
     end
 
     local function viewBox(parent, label, tip, field)
-        local box = W.CheckBox(parent, "", function(on)
+        return W.SmallCheck(parent, label, tip, function(on)
             settings()[field] = on
             ns.FireChange("view")
         end)
-        box.Text:SetFontObject("GameFontHighlightSmall")
-        box:SetLabel(label)
-        W.AddTooltip(box, function(tooltip)
-            tooltip:AddLine(label)
-            tooltip:AddLine(tip, 1, 1, 1, true)
-        end)
-        return box
     end
 
     local function create(parent)

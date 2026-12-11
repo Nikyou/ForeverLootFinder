@@ -168,32 +168,30 @@ end
 function Filter.Context(state, character, opts)
     opts = opts or {}
     local ctx = Filter.CharacterContext(character)
-    for key, value in pairs({
-        race = character.race,
-        level = character.level or 1,
-        classNames = Restrictions.NameSet(character.classNames or {}),
-        raceNames = Restrictions.NameSet(character.raceNames or {}),
-        showUnknown = opts.showUnknown ~= false,
-        showMissing = opts.showMissing == true,
-        randomPass = opts.randomPass ~= false,
-        owned = opts.owned or {},
-        hidden = opts.hidden or {},
-        dungeonByKey = opts.dungeonByKey or {},
-        pawnUpgrade = opts.pawnUpgrade,
-        pawnUpgradePeek = opts.pawnUpgradePeek,
-        auctionPrice = opts.auctionPrice,
-        rollsOf = opts.rollsOf,
-        rollCatalogue = opts.rollCatalogue,
-        completed = opts.completed,
-        professions = character.professions,
-        specs = character.specs,
-        recipes = character.recipes,
-        recipeLevel = opts.recipeLevel,
-        recipeBind = opts.recipeBind,
-        recipeItem = opts.recipeItem,
-        pvpRank = character.pvpRank,
-        standings = character.standings,
-    }) do ctx[key] = value end
+    ctx.race = character.race
+    ctx.level = character.level or 1
+    ctx.classNames = Restrictions.NameSet(character.classNames or {})
+    ctx.raceNames = Restrictions.NameSet(character.raceNames or {})
+    ctx.showUnknown = opts.showUnknown ~= false
+    ctx.showMissing = opts.showMissing == true
+    ctx.randomPass = opts.randomPass ~= false
+    ctx.owned = opts.owned or {}
+    ctx.hidden = opts.hidden or {}
+    ctx.dungeonByKey = opts.dungeonByKey or {}
+    ctx.pawnUpgrade = opts.pawnUpgrade
+    ctx.pawnUpgradePeek = opts.pawnUpgradePeek
+    ctx.auctionPrice = opts.auctionPrice
+    ctx.rollsOf = opts.rollsOf
+    ctx.rollCatalogue = opts.rollCatalogue
+    ctx.completed = opts.completed
+    ctx.professions = character.professions
+    ctx.specs = character.specs
+    ctx.recipes = character.recipes
+    ctx.recipeLevel = opts.recipeLevel
+    ctx.recipeBind = opts.recipeBind
+    ctx.recipeItem = opts.recipeItem
+    ctx.pvpRank = character.pvpRank
+    ctx.standings = character.standings
     ctx.armor = state.armor or Classes.ArmorPreselect(ctx.class, ctx.level)
     ctx.weapons = state.weapons or Classes.WeaponPreselect(ctx.class)
     ctx.maxLevel = Filter.MaxLevel(state, ctx.level)

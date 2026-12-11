@@ -25,9 +25,7 @@ end
 -- nil for all
 function PlacesDropdown.Count(set)
     if set == nil then return nil end
-    local count = 0
-    for _ in pairs(set) do count = count + 1 end
-    return count
+    return ns.Util.Count(set)
 end
 
 function PlacesDropdown.Text(field)

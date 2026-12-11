@@ -88,6 +88,8 @@ function Scoring.UsesPawn(scale)
     return scores ~= nil and scores.fromPawn == true
 end
 
+local function usesOwn(scale) return not isGearQuest(scale) and not Scoring.UsesPawn(scale) end
+
 -- the creature type and area picked beside the scale, nil for none
 function Scoring.Target()
     local target = ns.addon and ns.addon.db.char.target
@@ -191,7 +193,7 @@ end
 function Scoring.Compute(id, scale)
     if not Scoring.Exists(scale) then return nil end
     -- FLF's own needs only what FLF keeps, the client may have dropped the item
-    if not isGearQuest(scale) and not Scoring.UsesPawn(scale) then
+    if usesOwn(scale) then
         local value, why = ownValue(id, scale)
         if value ~= nil then return value end
         if why == "wait" then return nil, "uncached" end
@@ -241,7 +243,7 @@ local function scaleValues(scale)
     if byScale then return byScale end
     local signature = Scoring.Signature(scale)
     byScale = ns.Cache and ns.Cache.ScaleValues(scale, signature) or {}
-    for _ in pairs(byScale) do Scoring.timing.fromCache = Scoring.timing.fromCache + 1 end
+    Scoring.timing.fromCache = Scoring.timing.fromCache + Util.Count(byScale)
     values[scale], signatures[scale] = byScale, signature
     return byScale
 end
@@ -291,7 +293,7 @@ function Scoring.Lookup(id, scale)
     if not id or id <= 0 or not scale then return nil end
     local byScale = scaleValues(scale)
     local value = byScale[id]
-    if value == nil and not isGearQuest(scale) and not Scoring.UsesPawn(scale) then
+    if value == nil and usesOwn(scale) then
         local own, why = ownValue(id, scale)
         if own ~= nil then
             byScale[id] = round(own)
@@ -319,8 +321,8 @@ function Scoring.LinkValue(id, link, scale)
     else
         if not Scoring.UsesPawn(scale) then
             local info, scaleWeights = infoOf(id), weightsOf(scale)
-            local ok, raw = pcall(C_Item.GetItemStats, link)
-            if info and info.loaded and scaleWeights and ok and type(raw) == "table" then
+            local raw = Util.SafeCall(C_Item.GetItemStats, link)
+            if info and info.loaded and scaleWeights and type(raw) == "table" then
                 local item = scoreItem(id, info)
                 item.stats = ns.StatMap.Convert(raw)
                 local stats = Score.PawnStats(item)
@@ -341,7 +343,7 @@ function Scoring.ScoreNow(id, scale)
     local byScale = scaleValues(scale)
     if byScale[id] ~= nil then return byScale[id] end
     local value
-    if not isGearQuest(scale) and not Scoring.UsesPawn(scale) then value = ownValue(id, scale, true) end
+    if usesOwn(scale) then value = ownValue(id, scale, true) end
     if value == nil then value = Scoring.Compute(id, scale) end
     if value ~= nil then byScale[id] = round(value) end
     return byScale[id]
@@ -563,21 +565,25 @@ local function cleared()
     if ns.InvalidateScale then ns.InvalidateScale() end
 end
 
+local function dropDerived()
+    wipe(ownWeights)
+    wipe(linkValues)
+    wipe(laterTries)
+    wipe(noValue)
+    wipe(waiting)
+    cleared()
+end
+
 function Scoring.ClearValues()
     wipe(values)
     wipe(signatures)
-    wipe(ownWeights)
-    wipe(linkValues)
     if ns.Cache then ns.Cache.ClearScores() end
     wipe(queue)
     wipe(position)
     wipe(later)
     wipe(inLater)
-    wipe(laterTries)
-    wipe(noValue)
-    wipe(waiting)
     live, laterHead = 0, 1
-    cleared()
+    dropDerived()
 end
 
 function Scoring.ClearEquipped()
@@ -594,23 +600,14 @@ function Scoring.CheckScales()
             changed = true
         end
     end
-    if changed then
-        wipe(ownWeights)
-        wipe(linkValues)
-        wipe(laterTries)
-        wipe(noValue)
-        wipe(waiting)
-        cleared()
-    end
+    if changed then dropDerived() end
     return changed
 end
 
 function Scoring.ScalesInUse()
     local list = {}
     for scale, byScale in pairs(values) do
-        local count = 0
-        for _ in pairs(byScale) do count = count + 1 end
-        list[#list + 1] = {scale = scale, signature = signatures[scale], values = count}
+        list[#list + 1] = {scale = scale, signature = signatures[scale], values = Util.Count(byScale)}
     end
     table.sort(list, function(a, b) return a.scale < b.scale end)
     return list
@@ -619,5 +616,4 @@ end
 function Scoring.Init()
     local frame = CreateFrame("Frame")
     frame:SetScript("OnUpdate", function() if pending() then ns.Guard(Scoring.Step) end end)
-    Scoring.frame = frame
 end

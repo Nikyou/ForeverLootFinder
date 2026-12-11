@@ -2,7 +2,7 @@
 -- icons' tooltips added
 local _, ns = ...
 local L = ns.L
-local W = ns.Widgets
+local W, Util = ns.Widgets, ns.Util
 
 local IconPicker = {}
 ns.IconPicker = IconPicker
@@ -28,10 +28,7 @@ local function gameIcons()
     for _, source in ipairs({
         {"GetLooseMacroIcons", "spell"}, {"GetMacroIcons", "spell"}, {"GetLooseMacroItemIcons", "item"},
         {"GetMacroItemIcons", "item"},
-    }) do
-        local fn = rawget(_G, source[1])
-        if fn then pcall(fn, lists[source[2]]) end
-    end
+    }) do Util.SafeCall(rawget(_G, source[1]), lists[source[2]]) end
     return lists
 end
 
@@ -40,14 +37,11 @@ local function iconNames()
     if names ~= nil then return names or nil end
     for _, addon in ipairs({"IconFileNames", "LargerMacroIconSelectionData"}) do
         -- a missing one only fails to load
-        if not C_AddOns.IsAddOnLoaded(addon) then pcall(C_AddOns.LoadAddOn, addon) end
+        if not Util.AddOnLoaded(addon) then Util.SafeCall(C_AddOns.LoadAddOn, addon) end
     end
     names = rawget(_G, "ICON_FILE_NAMES")
     local data = rawget(_G, "LargerMacroIconSelectionData")
-    if type(names) ~= "table" and type(data) == "table" and data.GetFileData then
-        local ok, found = pcall(data.GetFileData, data)
-        names = ok and type(found) == "table" and found or nil
-    end
+    if type(names) ~= "table" and type(data) == "table" and data.GetFileData then names = Util.SafeCall(data.GetFileData, data) end
     names = type(names) == "table" and names or false
     return names or nil
 end
@@ -104,7 +98,7 @@ local function itemsNamed(text, add)
         for _, record in ipairs(index and index.records or {}) do
             local name = record.id > 0 and (ns.Items.Info(record).name or record.name)
             local icon = name and select(5, C_Item.GetItemInfoInstant(record.id))
-            if icon then itemIcons[#itemIcons + 1] = {name = ns.Util.Lower(name), icon = icon} end
+            if icon then itemIcons[#itemIcons + 1] = {name = Util.Lower(name), icon = icon} end
         end
     end
     for _, item in ipairs(itemIcons) do if item.name:find(text, 1, true) then add(item.icon) end end
@@ -132,7 +126,7 @@ local function search(text)
         local spellTexture = rawget(_G, "C_Spell") and C_Spell.GetSpellTexture or rawget(_G, "GetSpellTexture")
         if spellTexture then add(spellTexture(tonumber(id))) end
     else
-        local lower = ns.Util.Lower(text)
+        local lower = Util.Lower(text)
         for fileID, name in pairs(iconNames() or {}) do if name:find(lower, 1, true) then add(fileID) end end
         itemsNamed(lower, add)
     end
@@ -292,18 +286,5 @@ end
 
 -- id: an item to put in it once it's made (the right-click menu)
 function IconPicker.NewTier(charKey, id)
-    local F = ns.Favourites
-    open({
-        label = "",
-        renamable = true,
-        done = function(name, icon)
-            local key = F.CreateTier(name, charKey)
-            if not key then
-                return ns.Options:ShowMessage(format(L["Couldn't make it: the name is empty or taken, or there are %d already."],
-                                                     F.MAX_OWN))
-            end
-            if icon then F.SetTierIcon(key, icon) end
-            if id then F.SetTier(id, key, true, charKey) end
-        end,
-    })
+    open({label = "", renamable = true, done = function(name, icon) ns.Options:MakeTier(name, charKey, id, icon) end})
 end

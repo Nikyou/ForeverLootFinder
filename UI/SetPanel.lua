@@ -9,27 +9,7 @@ local WIDTH = 520
 local frame, current
 
 local function create()
-    frame = CreateFrame("Frame", "ForeverLootFinderSet", UIParent, "ButtonFrameTemplate")
-    ButtonFrameTemplate_HidePortrait(frame)
-    frame:SetSize(WIDTH, 420)
-    frame:SetPoint("CENTER", 200, 0)
-    frame:SetFrameStrata("DIALOG")
-    frame:SetToplevel(true)
-    frame:SetMovable(true)
-    frame:EnableMouse(true)
-    frame:RegisterForDrag("LeftButton")
-    frame:SetScript("OnDragStart", frame.StartMoving)
-    frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
-    tinsert(UISpecialFrames, "ForeverLootFinderSet")
-    frame.Inset:ClearAllPoints()
-    frame.Inset:SetPoint("TOPLEFT", 4, -26)
-    frame.Inset:SetPoint("BOTTOMRIGHT", -6, 36)
-    frame.summary = W.Label(frame.Inset, "", 11, Style.MUTED)
-    frame.summary:SetPoint("TOPLEFT", 10, -8)
-    frame.summary:SetPoint("RIGHT", -10, 0)
-    frame.scroll = W.ScrollArea(frame.Inset)
-    frame.scroll:SetPoint("TOPLEFT", 8, -28)
-    frame.scroll:SetPoint("BOTTOMRIGHT", -28, 8)
+    frame = W.ToolWindow("ForeverLootFinderSet", WIDTH, 420, 200)
     frame.rows = {}
     frame.bonus = W.Label(frame.scroll.content, "", 11)
     frame.bonus:SetJustifyV("TOP")
@@ -66,11 +46,8 @@ local function pieceRow(index)
     row.sub:SetPoint("BOTTOMLEFT", row.icon, "BOTTOMRIGHT", 6, 0)
     row.sub:SetPoint("RIGHT", -4, 0)
     row.sub:SetWordWrap(false)
-    row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     row.opts = {}
-    row:SetScript("OnEnter", function(self) ns.Guard(ns.Row.ShowTooltip, self) end)
-    row:SetScript("OnLeave", function() ns.Row.HideTooltip() end)
-    row:SetScript("OnClick", function(self, mouse) ns.Guard(ns.Row.OnClick, self, mouse) end)
+    ns.Row.Interactive(row)
     frame.rows[index] = row
     return row
 end

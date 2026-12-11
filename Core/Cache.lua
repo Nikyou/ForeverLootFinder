@@ -204,15 +204,15 @@ end
 
 function Cache.ClearScores() if db then wipe(db.pawn) end end
 
--- called at logout
--- items the server didn't give last time: "failed" or "noanswer". asked again, but briefly and last. a new build
--- starts over with the rest of the cache
 -- the calendar's holiday names by event ID, in the client's language (a new locale starts over)
 function Cache.HolidayNames() return db and db.holidays end
 
+-- items the server didn't give last time: "failed" or "noanswer". asked again, but briefly and last. a new build
+-- starts over with the rest of the cache
 function Cache.Unavailable(id) return db and db.unavailable[id] end
 function Cache.SetUnavailable(id, why) if db then db.unavailable[id] = why end end
 
+-- called at logout
 function Cache.Prune(listed, scaleExists)
     if not db then return end
     if listed then
@@ -241,11 +241,10 @@ function Cache.Summary()
         savedAt = db.savedAt,
         items = 0,
         sets = 0,
-        unavailable = 0,
+        unavailable = ns.Util.Count(db.unavailable),
         bytes = 0,
         scales = {},
     }
-    for _ in pairs(db.unavailable) do out.unavailable = out.unavailable + 1 end
     -- ["key"] = "value", plus indentation
     for id, text in pairs(db.items) do
         out.items = out.items + 1

@@ -73,24 +73,13 @@ function SilverDragon.Read(sources, equippable, mapName, dungeonOf)
     return out, rares
 end
 
-local function mapName(map)
-    local info = C_Map and C_Map.GetMapInfo and Util.SafeCall(C_Map.GetMapInfo, map)
-    local name = type(info) == "table" and info.name
-    return type(name) == "string" and not Util.IsSecret(name) and name or nil
-end
-
-local function dungeonOf(name)
-    local found = ns.DungeonJournal.MatchInstance(nil, name)
-    return found and found[1] or nil
-end
-
 local function build()
     local addon = core()
     if not addon then
         status.state = "nodata"
         return
     end
-    local ok, out, rares = pcall(SilverDragon.Read, addon.datasources, Util.Equippable, mapName, dungeonOf)
+    local ok, out, rares = pcall(SilverDragon.Read, addon.datasources, Util.Equippable, Util.MapName, ns.DungeonJournal.DungeonOf)
     if not ok then
         status.state, status.error = "nodata", tostring(out)
         ns.ReportError(out)
@@ -111,7 +100,7 @@ function SilverDragon.Entries()
     return entries
 end
 
-function SilverDragon.Init() status.state = (SilverDragon.Installed() and SilverDragon.Enabled()) and "waiting" or "off" end
+function SilverDragon.Init() status.state = SilverDragon.Installed() and SilverDragon.Enabled() and "waiting" or "off" end
 
 function SilverDragon.SetEnabled(value)
     ns.addon.db.profile.silverdragon = value and true or false

@@ -11,9 +11,7 @@ local isSecret = Util.IsSecret
 local function call(name, ...)
     local fn = rawget(_G, name)
     if type(fn) ~= "function" then return false end
-    local result = {pcall(fn, ...)}
-    if not result[1] then return false end
-    return true, unpack(result, 2)
+    return pcall(fn, ...)
 end
 
 function Pawn.IsInstalled() return Util.AddOnLoaded("Pawn") end
@@ -62,11 +60,16 @@ function Pawn.Label(scale)
     return ok and type(label) == "string" and label or scale
 end
 
--- the name Pawn's tooltip gives a scale: a scale made for the character's class is just its spec, "Enhancement"
-function Pawn.TooltipLabel(scale)
+local function scaleOptions(scale)
     local common = rawget(_G, "PawnCommon")
     local options = type(common) == "table" and type(common.Scales) == "table" and common.Scales[scale]
-    if type(options) == "table" and options.SpecID and options.Provider then
+    return type(options) == "table" and options or nil
+end
+
+-- the name Pawn's tooltip gives a scale: a scale made for the character's class is just its spec, "Enhancement"
+function Pawn.TooltipLabel(scale)
+    local options = scaleOptions(scale)
+    if options and options.SpecID and options.Provider then
         local classID = select(3, UnitClass("player"))
         if options.ClassID == classID then
             local ok, _, spec = call("PawnGetSpecializationInfoForClassID", classID, options.SpecID)
@@ -78,9 +81,8 @@ end
 
 -- Pawn has no getter for the normalization
 local function normalizationOf(scale)
-    local common = rawget(_G, "PawnCommon")
-    local options = type(common) == "table" and type(common.Scales) == "table" and common.Scales[scale]
-    if type(options) == "table" and type(options.NormalizationFactor) == "number" then return options.NormalizationFactor end
+    local options = scaleOptions(scale)
+    if options and type(options.NormalizationFactor) == "number" then return options.NormalizationFactor end
     return nil
 end
 

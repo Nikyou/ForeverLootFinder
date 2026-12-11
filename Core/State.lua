@@ -121,8 +121,8 @@ local function neverImplemented(id, provider)
 end
 
 local function instantSlot(id)
-    local ok, itemID, _, _, equipLoc, _, classID, subclassID = pcall(C_Item.GetItemInfoInstant, id)
-    if not (ok and itemID) then return nil end
+    local itemID, _, _, equipLoc, _, classID, subclassID = Util.SafeCall(C_Item.GetItemInfoInstant, id)
+    if not itemID then return nil end
     return ns.Index.SlotFromEquipLoc(equipLoc), ns.Index.TypeFromClass(classID, subclassID, equipLoc)
 end
 
@@ -391,6 +391,13 @@ function ns.FilterContext(charKey)
     local idx = ns.GetIndex()
     local scale = ns.ActiveScale()
     local compare = scale and ns.Owned.Comparer(scale, character.class, character.level) or nil
+    local function upgradeOf(record, info)
+        local result = compare(record, info)
+        if result.unique == "equipped" then return -1 end
+        -- nothing to weigh: never the same score
+        if result.upgradeKnown and result.upgrade == nil then return -1 end
+        return result.upgrade
+    end
     local ctx = ns.Filter.Context(ns.Filters(), character, {
         showUnknown = profile.showUnknown,
         showMissing = profile.showMissing,
@@ -409,21 +416,14 @@ function ns.FilterContext(charKey)
             if not info.loaded then return nil end
             -- asking queues it, the row stays greyed till then
             if record.id > 0 and not info.unique and ns.Scoring.Lookup(record.id, scale) == nil then return nil end
-            local result = compare(record, info)
-            if result.unique == "equipped" then return -1 end
-            -- nothing to weigh: never the same score
-            if result.upgradeKnown and result.upgrade == nil then return -1 end
-            return result.upgrade
+            return upgradeOf(record, info)
         end or nil,
         -- the other slots' counts: known values only, the rest asked for behind the shown slot's
         pawnUpgradePeek = compare and function(record, info)
             if not info.loaded then return nil end
             -- unique ones too: the comparer would otherwise ask Pawn ahead of the shown slot
             if record.id > 0 and ns.Scoring.Peek(record.id, scale) == nil then return nil end
-            local result = compare(record, info)
-            if result.unique == "equipped" then return -1 end
-            if result.upgradeKnown and result.upgrade == nil then return -1 end
-            return result.upgrade
+            return upgradeOf(record, info)
         end or nil,
         auctionPrice = ns.Auctionator.Active() and function(record, info)
             local price = ns.Auctionator.ForRecord(record, info)

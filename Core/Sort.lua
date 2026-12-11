@@ -33,6 +33,8 @@ local function bestChance(row)
     return best
 end
 
+local function nameOf(row) return (row.info.name or row.record.name or ""):lower() end
+
 function Sort.Value(row, key, opts)
     local info = row.info
     if key == "pawn" then return row.pawn end
@@ -45,7 +47,7 @@ function Sort.Value(row, key, opts)
     if key == "dps" then return Filter.IsWeapon(info) and info.dps or nil end
     if key == "chance" then return bestChance(row) end
     if key == "price" then return row.auction and row.auction.price or nil end
-    if key == "name" then return (info.name or row.record.name or ""):lower() end
+    if key == "name" then return nameOf(row) end
     if key == "quality" then return info.quality or row.record.quality end
     return nil
 end
@@ -53,7 +55,7 @@ end
 local function tieBreak(a, b)
     local la, lb = a.info.ilvl or 0, b.info.ilvl or 0
     if la ~= lb then return la > lb end
-    local na, nb = (a.info.name or a.record.name or ""):lower(), (b.info.name or b.record.name or ""):lower()
+    local na, nb = nameOf(a), nameOf(b)
     if na ~= nb then return na < nb end
     return tostring(a.record.key) < tostring(b.record.key)
 end

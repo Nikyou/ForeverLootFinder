@@ -62,7 +62,6 @@ local function stateOf(id)
     if why then return REASONS[why] or why, true end
     return L["no source"], false
 end
-AddFavourite.StateOf = stateOf
 
 local function search(text)
     local id = ns.Util.ItemIDFromLink(text)
@@ -178,14 +177,7 @@ end
 local function create()
     local W = ns.Widgets
     frame = CreateFrame("Frame", "ForeverLootFinderAddFavourite", UIParent, "BackdropTemplate")
-    frame:SetBackdrop({
-        bgFile = "Interface\\ChatFrame\\ChatFrameBackground",
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        tile = true,
-        tileSize = 16,
-        edgeSize = 16,
-        insets = {left = 4, right = 4, top = 4, bottom = 4},
-    })
+    frame:SetBackdrop(ns.Style.POPUP_BACKDROP)
     frame:SetBackdropColor(0.05, 0.05, 0.05, 0.95)
     frame:SetBackdropBorderColor(0.6, 0.6, 0.6)
     frame:SetFrameStrata("DIALOG")

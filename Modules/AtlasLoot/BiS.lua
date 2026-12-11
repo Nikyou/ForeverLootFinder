@@ -65,8 +65,7 @@ end
 function BiS.Lists(classFile)
     local note = data()
     if not note or not classFile then return {} end
-    local ok, lists = pcall(BiS.ListsFrom, note, classFile)
-    return ok and lists or {}
+    return ns.Util.SafeCall(BiS.ListsFrom, note, classFile) or {}
 end
 
 function BiS.Label(list)

@@ -30,9 +30,31 @@ local function sortedKeys(tbl)
     return keys
 end
 
+local function countList(tbl, sep)
+    local list = {}
+    for _, key in ipairs(sortedKeys(tbl)) do list[#list + 1] = key .. sep .. tbl[key] end
+    return list
+end
+
+local function eachSource(index, fn)
+    for _, record in ipairs(index and index.records or {}) do for _, source in ipairs(record.sources) do fn(record, source) end end
+end
+
+-- polls until nothing is pending or the timeout passes, then finishes once
+local function whenLoaded(interval, pending, finish)
+    local started, ticker = GetTime(), nil
+    ticker = C_Timer.NewTicker(interval, function()
+        ns.Guard(function()
+            if pending() and GetTime() - started <= LOAD_TIMEOUT then return end
+            ticker:Cancel()
+            finish()
+        end)
+    end)
+end
+
 local function statsText(id)
-    local ok, raw = pcall(C_Item.GetItemStats, "item:" .. id)
-    if not ok or type(raw) ~= "table" then return "" end
+    local raw = ns.Util.SafeCall(C_Item.GetItemStats, "item:" .. id)
+    if type(raw) ~= "table" then return "" end
     local parts = {}
     for _, key in ipairs(sortedKeys(raw)) do parts[#parts + 1] = key .. "=" .. tostring(raw[key]) end
     return table.concat(parts, ",")
@@ -62,16 +84,13 @@ function Dump.Stats()
     local index = ns.GetIndex()
     ns.Items.Request(index.records)
     ns.Print(L["Loading items; the dump opens when done."])
-    local started = GetTime()
-    local ticker
-    ticker = C_Timer.NewTicker(1, function()
+    whenLoaded(1, function()
         local done, total = ns.Items.Progress()
-        if done >= total or GetTime() - started > LOAD_TIMEOUT then
-            ticker:Cancel()
-            -- a rebuild while waiting made a new one
-            local current = ns.GetIndex()
-            if current then ns.Guard(function() show(L["Stat dump"], Dump.StatsText(current)) end) end
-        end
+        return done < total
+    end, function()
+        -- a rebuild while waiting made a new one
+        local current = ns.GetIndex()
+        if current then show(L["Stat dump"], Dump.StatsText(current)) end
     end)
 end
 
@@ -89,9 +108,7 @@ function Dump.FDJText(index, data)
     add(format("FDJ source line on item tooltips: %s", tostring(ns.DungeonJournal.ItemSourceLineOn())))
     add(format("dungeons: %d, items (one per ID): %d, drop chance field found: %s (keys checked: %s)", #data.dungeons,
                #index.records, tostring(index.hasChance), table.concat(ns.DungeonJournal.CHANCE_KEYS, ", ")))
-    local kinds = {}
-    for _, kind in ipairs(sortedKeys(data.counts)) do kinds[#kinds + 1] = kind .. "=" .. data.counts[kind] end
-    add("rows by source: " .. table.concat(kinds, ", "))
+    add("rows by source: " .. table.concat(countList(data.counts, "="), ", "))
     if data.error then add("read error: " .. tostring(data.error)) end
 
     add("")
@@ -120,12 +137,10 @@ function Dump.FDJText(index, data)
             idZero[#idZero + 1] = format("%s (%s)", record.name or "?", tostring(record.slotText))
         else
             local textSlot = ns.Index.FromSlotText(record.slotText)
-            if textSlot and info.slot and textSlot ~= info.slot then
-                disagree[#disagree + 1] = format("%d %s: FDJ \"%s\", client %s", record.id, record.name or "?", record.slotText,
-                                                 tostring(select(4, ns.Util.SafeCall(C_Item.GetItemInfoInstant, record.id))))
-            elseif textSlot and not info.slot then
-                notEquip[#notEquip + 1] = format("%d %s: FDJ \"%s\", client %s", record.id, record.name or "?", record.slotText,
-                                                 tostring(select(4, ns.Util.SafeCall(C_Item.GetItemInfoInstant, record.id))))
+            if textSlot and (not info.slot or textSlot ~= info.slot) then
+                local list = info.slot and disagree or notEquip
+                list[#list + 1] = format("%d %s: FDJ \"%s\", client %s", record.id, record.name or "?", record.slotText,
+                                         tostring(select(4, ns.Util.SafeCall(C_Item.GetItemInfoInstant, record.id))))
             end
             if info.failed then failed[#failed + 1] = format("%d %s", record.id, record.name or "?") end
         end
@@ -218,48 +233,35 @@ function Dump.QuestieText()
     add("")
     add("## samples")
     local index = ns.GetIndex()
-    local shown = 0
-    for _, record in ipairs(index and index.records or {}) do
-        for _, source in ipairs(record.sources) do
-            if source.kind == "zoneQuest" and shown < 25 then
-                shown = shown + 1
-                add(format("%d %s: quest %s \"%s\", req %s, level %s, zone %s (%s), races %s, classes %s", record.id,
-                           record.name or "?", tostring(source.questID), source.questName or "?", tostring(source.reqLevel),
-                           tostring(source.questLevel), tostring(source.zoneName), tostring(source.zoneKey),
-                           tostring(source.raceMask), tostring(source.classMask)))
-            end
-        end
-    end
-    local merged = 0
-    for _, record in ipairs(index and index.records or {}) do
-        for _, source in ipairs(record.sources) do
-            if source.kind == "quest" and source.zoneKey then merged = merged + 1 end
-        end
-    end
-    add(format("dungeon quests matched with Questie: %d", merged))
+    local shown, merged = 0, 0
     local kinds, tied, vendorSamples, dropSamples = {}, {}, {}, {}
-    for _, record in ipairs(index and index.records or {}) do
-        for _, source in ipairs(record.sources) do
-            if source.provider == "questie" and (source.kind == "vendor" or source.kind == "npcDrop" or source.creature) then
-                local kind = source.creature and "creature at a place" or source.kind
-                kinds[kind] = (kinds[kind] or 0) + 1
-                if source.creature then tied[source.dungeon] = (tied[source.dungeon] or 0) + 1 end
-                local samples = source.kind == "vendor" and vendorSamples or dropSamples
-                if #samples < 15 then
-                    samples[#samples + 1] = format("%d %s: %s", record.id, record.name or "?",
-                                                   ns.Util.StripCodes(ns.Tooltip.SourceText(source, index.dungeonByKey)))
-                end
+    eachSource(index, function(record, source)
+        if source.kind == "zoneQuest" and shown < 25 then
+            shown = shown + 1
+            add(format("%d %s: quest %s \"%s\", req %s, level %s, zone %s (%s), races %s, classes %s", record.id,
+                       record.name or "?", tostring(source.questID), source.questName or "?", tostring(source.reqLevel),
+                       tostring(source.questLevel), tostring(source.zoneName), tostring(source.zoneKey),
+                       tostring(source.raceMask), tostring(source.classMask)))
+        end
+    end)
+    eachSource(index, function(_, source) if source.kind == "quest" and source.zoneKey then merged = merged + 1 end end)
+    add(format("dungeon quests matched with Questie: %d", merged))
+    eachSource(index, function(record, source)
+        if source.provider == "questie" and (source.kind == "vendor" or source.kind == "npcDrop" or source.creature) then
+            local kind = source.creature and "creature at a place" or source.kind
+            kinds[kind] = (kinds[kind] or 0) + 1
+            if source.creature then tied[source.dungeon] = (tied[source.dungeon] or 0) + 1 end
+            local samples = source.kind == "vendor" and vendorSamples or dropSamples
+            if #samples < 15 then
+                samples[#samples + 1] = format("%d %s: %s", record.id, record.name or "?",
+                                               ns.Util.StripCodes(ns.Tooltip.SourceText(source, index.dungeonByKey)))
             end
         end
-    end
-    local kindList, placeList = {}, {}
-    for _, kind in ipairs(sortedKeys(kinds)) do kindList[#kindList + 1] = kind .. " " .. kinds[kind] end
-    for _, place in ipairs(sortedKeys(tied)) do placeList[#placeList + 1] = format("%s %d", place, tied[place]) end
+    end)
+    local kindList, placeList = countList(kinds, " "), countList(tied, " ")
     add("QuestieDB vendor and creature sources kept: " .. (#kindList > 0 and table.concat(kindList, ", ") or "none"))
     add("creature drops tied to places: " .. (#placeList > 0 and table.concat(placeList, ", ") or "none"))
-    local areas = 0
-    for _ in pairs(Questie.Areas()) do areas = areas + 1 end
-    add(format("dungeon areas matched to FDJ dungeons by name: %d", areas))
+    add(format("dungeon areas matched to FDJ dungeons by name: %d", ns.Util.Count(Questie.Areas())))
     add("")
     add("## vendor samples")
     for _, text in ipairs(vendorSamples) do add(text) end
@@ -294,25 +296,21 @@ function Dump.CraftsText()
     add(format("AtlasLoot loot lists: state %s, modules %d, places %d (%d matched to FDJ dungeons), items %d, "
                  .. "set lists skipped %d", ns.AtlasLootLists.State(), loot.modules, loot.places, loot.matched, loot.items,
                loot.skippedSets))
+    local index = ns.GetIndex()
     local shared = 0
-    for _, record in ipairs(ns.GetIndex() and ns.GetIndex().records or {}) do
-        for _, source in ipairs(record.sources) do if source.chanceFrom then shared = shared + 1 end end
-    end
+    eachSource(index, function(_, source) if source.chanceFrom then shared = shared + 1 end end)
     add(format("drop chances: %d from AtlasLoot, %d of them passed to the Dungeon Journal's entry for the same boss",
                loot.chances or 0, shared))
     local priority = ns.Priority()
     add(format("priority: drops %s; quests %s; crafts %s", table.concat(priority.drops, " > "),
                table.concat(priority.quests, " > "), table.concat(priority.crafts, " > ")))
     local perKind, perPlace = {}, {}
-    local idx = ns.GetIndex()
-    for _, record in ipairs(idx and idx.records or {}) do
-        for _, source in ipairs(record.sources) do
-            if source.provider == "atlasloot" and source.kind ~= "craft" then
-                perKind[source.kind] = (perKind[source.kind] or 0) + 1
-                if source.dungeon then perPlace[source.dungeon] = (perPlace[source.dungeon] or 0) + 1 end
-            end
+    eachSource(index, function(_, source)
+        if source.provider == "atlasloot" and source.kind ~= "craft" then
+            perKind[source.kind] = (perKind[source.kind] or 0) + 1
+            if source.dungeon then perPlace[source.dungeon] = (perPlace[source.dungeon] or 0) + 1 end
         end
-    end
+    end)
     local kinds = {}
     for kind, count in pairs(perKind) do kinds[#kinds + 1] = kind .. " " .. count end
     table.sort(kinds)
@@ -322,7 +320,7 @@ function Dump.CraftsText()
     table.sort(places)
     add("by place: " .. table.concat(places, ", "))
     local listed, noLevel = 0, {}
-    for _, record in ipairs(idx and idx.records or {}) do
+    for _, record in ipairs(index and index.records or {}) do
         for _, source in ipairs(record.sources) do
             if source.provider == "atlasloot"
               and (source.kind == "reputation" or source.kind == "pvp" or source.kind == "event" or source.kind == "world") then
@@ -351,20 +349,16 @@ function Dump.CraftsText()
     for spell in pairs(specs or {}) do specNames[#specNames + 1] = (Crafts.SpellName(spell) or "?") .. " " .. spell end
     add("specialisations: " .. (specs and (#specNames > 0 and table.concat(specNames, ", ") or "none") or "unknown"))
     local perProfession, noSpell = {}, 0
-    local index = ns.GetIndex()
-    for _, record in ipairs(index and index.records or {}) do
-        for _, source in ipairs(record.sources) do
-            if source.kind == "craft" then
-                local key = source.professionName or tostring(source.profession)
-                perProfession[key] = (perProfession[key] or 0) + 1
-                if not source.spell then noSpell = noSpell + 1 end
-            end
+    eachSource(index, function(_, source)
+        if source.kind == "craft" then
+            local key = source.professionName or tostring(source.profession)
+            perProfession[key] = (perProfession[key] or 0) + 1
+            if not source.spell then noSpell = noSpell + 1 end
         end
-    end
+    end)
     local character = ns.addon.db.global.characters[ns.charKey or ""]
     local recipes = character and character.recipes
-    local known = 0
-    for _ in pairs(recipes or {}) do known = known + 1 end
+    local known = ns.Util.Count(recipes or {})
     add(format("learned gear recipes: %s; craft lines with no recipe spell: %d", recipes and known or "not read", noSpell))
     add("")
     add("## crafted items per profession")
@@ -373,11 +367,7 @@ function Dump.CraftsText()
 
     add("")
     add("## from profession windows")
-    for profession, items in pairs(saved) do
-        local count = 0
-        for _ in pairs(items) do count = count + 1 end
-        add(format("%s: %d", Crafts.Name(profession), count))
-    end
+    for profession, items in pairs(saved) do add(format("%s: %d", Crafts.Name(profession), ns.Util.Count(items))) end
     return lines
 end
 
@@ -426,14 +416,25 @@ local function bonusText(bonuses)
     return table.concat(parts, " ")
 end
 
+-- the tooltip's left-hand texts, the secret ones left out
+local function leftTexts(id)
+    local out = {}
+    local data = C_TooltipInfo and ns.Util.SafeCall(C_TooltipInfo.GetItemByID, id)
+    if type(data) ~= "table" or ns.Util.IsSecret(data) or type(data.lines) ~= "table" then return out end
+    for _, line in ipairs(data.lines) do
+        local text = line.leftText
+        if type(text) == "string" and not ns.Util.IsSecret(text) then out[#out + 1] = text end
+    end
+    return out
+end
+
 -- the tooltip's equip lines as the client gives them, to see what Pawn and FLF each read
 local function equipLineList(id)
     local equip = rawget(_G, "ITEM_SPELL_TRIGGER_ONEQUIP")
-    local ok, data = pcall(C_TooltipInfo.GetItemByID, id)
-    if type(equip) ~= "string" or not ok or type(data) ~= "table" or type(data.lines) ~= "table" then return {} end
     local out = {}
-    for _, line in ipairs(data.lines) do
-        local text = ns.Util.StripCodes(line.leftText)
+    if type(equip) ~= "string" then return out end
+    for _, raw in ipairs(leftTexts(id)) do
+        local text = ns.Util.StripCodes(raw)
         if text:sub(1, #equip) == equip then out[#out + 1] = text end
     end
     return out
@@ -454,10 +455,7 @@ local function namesBonus(lines)
     return false
 end
 
-local function clientHas(id)
-    local ok, cached = pcall(C_Item.IsItemDataCachedByID, id)
-    return ok and cached == true
-end
+local function clientHas(id) return ns.Util.SafeCall(C_Item.IsItemDataCachedByID, id) == true end
 
 local function addRatios(ratios, info, pawnStats)
     for key, pawnKey in pairs(RATED) do
@@ -661,8 +659,8 @@ function Dump.ItemsText(index)
                 byProvider[key] = (byProvider[key] or 0) + 1
                 range[key] = (range[key] or 0) + 1
                 if Items.Info(record).missing then hidden[providerText] = (hidden[providerText] or 0) + 1 end
-                local ok, itemID, _, _, equipLoc = pcall(C_Item.GetItemInfoInstant, id)
-                local client = ok and itemID and (equipLoc ~= "" and equipLoc or "not equippable") or "not in the client"
+                local itemID, _, _, equipLoc = ns.Util.SafeCall(C_Item.GetItemInfoInstant, id)
+                local client = itemID and (equipLoc ~= "" and equipLoc or "not equippable") or "not in the client"
                 list[#list + 1] = {
                     id = id,
                     text = format("%d;%s;%s;%s;%s;%s;%s", id, loadState, tostring(tries or ""), client, providerText,
@@ -671,9 +669,7 @@ function Dump.ItemsText(index)
             end
         end
     end
-    local states = {}
-    for _, key in ipairs(sortedKeys(byState)) do states[#states + 1] = key .. " " .. byState[key] end
-    add("by state: " .. table.concat(states, ", "))
+    add("by state: " .. table.concat(countList(byState, " "), ", "))
     add("")
     add("## not loaded, by state and addon")
     for _, key in ipairs(sortedKeys(byProvider)) do add(format("%s: %d", key, byProvider[key])) end
@@ -739,16 +735,15 @@ function Dump.StatusText()
                ns.DungeonJournal.Enabled() and "" or " (off)", index.fdjReads, index.fdjMs, fdjError))
     for _, provider in ipairs({ns.Questie, ns.Crafts, ns.AtlasLootLists}) do add(statusLine(provider.Status())) end
     for _, provider in ipairs({ns.ATT, ns.SkillUp, ns.ForeverDB, ns.Attune, ns.SilverDragon, ns.Visited}) do
-        local counts = {}
-        for _, key in ipairs(sortedKeys(provider.Stats())) do
-            if key ~= "ms" then counts[#counts + 1] = key .. "=" .. tostring(provider.Stats()[key]) end
+        local counts, stats = {}, provider.Stats()
+        for _, key in ipairs(sortedKeys(stats)) do
+            if key ~= "ms" then counts[#counts + 1] = key .. "=" .. tostring(stats[key]) end
         end
         add(statusLine(provider.Status()) .. (#counts > 0 and ("; " .. table.concat(counts, ", ")) or ""))
     end
     add(format("index: built %d times, last in %.0f ms, %.0f ms in total", index.builds, index.lastMs, index.ms))
     -- creature drops tied to a place (by boss creature, name, instance, zones, no spawn), lines merged into a list's
-    local merged = {}
-    for _, key in ipairs(sortedKeys(index.merged or {})) do merged[#merged + 1] = key .. " " .. index.merged[key] end
+    local merged = countList(index.merged or {}, " ")
     add("merged: " .. (#merged > 0 and table.concat(merged, ", ") or "none"))
     add(format("quest lines Questie hides, left out: %d", index.hiddenQuests or 0))
     add(format("AtlasLoot's classic rank rewards beside FDJ's Honor list, left out: %d", index.rankLines or 0))
@@ -887,14 +882,8 @@ end
 -- read and set line. left: the Tier 0.5 pieces that never came in
 -- the tooltip line naming the set, as the client gives it: the set's name with "(x/y)" after it
 local function setLine(id, name)
-    if not (name and C_TooltipInfo and C_TooltipInfo.GetItemByID) then return "" end
-    local ok, data = pcall(C_TooltipInfo.GetItemByID, id)
-    for _, line in ipairs(ok and type(data) == "table" and data.lines or {}) do
-        local text = line.leftText
-        if type(text) == "string" and not ns.Util.IsSecret(text) and text:find(name, 1, true) and text:find("%(%d+/%d+%)") then
-            return text
-        end
-    end
+    if not name then return "" end
+    for _, text in ipairs(leftTexts(id)) do if text:find(name, 1, true) and text:find("%(%d+/%d+%)") then return text end end
     return ""
 end
 
@@ -905,18 +894,7 @@ function Dump.SetsText(left)
     local index = ns.GetIndex()
     if not index then return lines end
     lines[#lines + 1] = "class: " .. tostring(select(2, UnitClass("player")))
-    local byBase, order = {}, {}
-    for _, record in ipairs(index.records) do
-        local info = ns.Items.Info(record)
-        local base = info.slot and ns.Sets.BaseKey(info)
-        if base then
-            if not byBase[base] then
-                byBase[base] = {}
-                order[#order + 1] = base
-            end
-            table.insert(byBase[base], {record = record, info = info})
-        end
-    end
+    local byBase, order = ns.Sets.ByBase(index.records, ns.Items.Info)
     local ordinary = {}
     for _, base in ipairs(order) do
         local pieces, infos = byBase[base], {}
@@ -983,15 +961,7 @@ function Dump.Sets()
     end
     ns.Items.Request(wanted, true)
     ns.Print(format(L["Asking the game for %d Tier 0.5 pieces, the dump opens when they're in."], #wanted))
-    local started, ticker = GetTime(), nil
-    ticker = C_Timer.NewTicker(0.5, function()
-        ns.Guard(function()
-            local left = waiting()
-            if left > 0 and GetTime() - started < LOAD_TIMEOUT then return end
-            ticker:Cancel()
-            show(L["Sets dump"], Dump.SetsText(left))
-        end)
-    end)
+    whenLoaded(0.5, function() return waiting() > 0 end, function() show(L["Sets dump"], Dump.SetsText(waiting())) end)
 end
 
 function Dump.Start(arg)
@@ -1011,13 +981,10 @@ function Dump.Start(arg)
         show(L["Status dump"], Dump.StatusText())
     elseif arg == "sets" then
         Dump.Sets()
-    elseif arg == "items" or arg == "all" then
-        local index = ns.GetIndex()
-        if arg == "items" then
-            show(L["Item data dump"], Dump.ItemsText(index))
-        else
-            show(L["Full dump"], Dump.AllText(index))
-        end
+    elseif arg == "items" then
+        show(L["Item data dump"], Dump.ItemsText(ns.GetIndex()))
+    elseif arg == "all" then
+        show(L["Full dump"], Dump.AllText(ns.GetIndex()))
     else
         ns.Print(L["Usage: /flf dump stats, fdj, questie, crafts, items, pawn, scores, status, sets or all"])
     end

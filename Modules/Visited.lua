@@ -20,12 +20,6 @@ local function readable(value) return value ~= nil and not Util.IsSecret(value) 
 
 local function isRecipe(item) return select(6, Util.SafeCall(C_Item.GetItemInfoInstant, item)) == RECIPE_CLASS end
 
-local function mapName(map)
-    local info = C_Map and C_Map.GetMapInfo and Util.SafeCall(C_Map.GetMapInfo, map)
-    local name = type(info) == "table" and readable(info.name)
-    return type(name) == "string" and name ~= "" and name or nil
-end
-
 function Visited.Installed() return true end
 function Visited.Enabled() return ns.addon.db.profile.visited ~= false end
 function Visited.State() return status.state end
@@ -66,7 +60,8 @@ end
 
 local function build()
     if extra then return end
-    local out, recipes, counts = Visited.Read(store(), {equippable = Util.Equippable, isRecipe = isRecipe, mapName = mapName})
+    local out, recipes, counts =
+      Visited.Read(store(), {equippable = Util.Equippable, isRecipe = isRecipe, mapName = Util.MapName})
     extra, recipeVendors = {provider = "visited", entries = out}, recipes
     for key, value in pairs(counts) do stats[key] = value end
     status.state = "done"
@@ -109,14 +104,11 @@ function Visited.OnMerchant()
     end
     if not next(vendor.items) then return end
     local faction = readable(UnitFactionGroup("npc"))
-    vendor.name, vendor.faction = name, (faction == "Alliance" or faction == "Horde") and faction or nil
-    local map = C_Map and C_Map.GetBestMapForUnit and readable(Util.SafeCall(C_Map.GetBestMapForUnit, "player"))
-    if type(map) == "number" then
+    vendor.name, vendor.faction = name, Util.Side(faction)
+    local map, x, y = Util.PlayerPosition()
+    if map then
         vendor.map = map
-        local position = C_Map.GetPlayerMapPosition and Util.SafeCall(C_Map.GetPlayerMapPosition, map, "player")
-        local x, y = nil, nil
-        if type(position) == "table" and position.GetXY then x, y = position:GetXY() end
-        if readable(x) and readable(y) then vendor.x, vendor.y = x, y end
+        if x then vendor.x, vendor.y = x, y end
     end
     store()[npcID] = vendor
     if added then

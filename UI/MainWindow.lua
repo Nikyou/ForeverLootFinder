@@ -19,7 +19,6 @@ local tabFrames = {}
 local missed, missedAll = {}, true
 
 function MainWindow.IsShown() return frame ~= nil and frame:IsShown() end
-function MainWindow.Frame() return frame end
 
 -- tall enough for the slot rail
 local function minHeight() return INSET_TOP + INSET_BOTTOM + BODY_TOP + BODY_PAD + ns.SlotTab.RailHeight() end
@@ -204,7 +203,6 @@ local AREA_NAMES = {
     UNDERGROUND = L["Underground"],
     STRONGHOLDS = L["Strongholds and Cities"],
 }
-MainWindow.CREATURE_NAMES, MainWindow.AREA_NAMES = CREATURE_NAMES, AREA_NAMES
 
 local function targetItems(keys, names)
     local items = {}
@@ -699,11 +697,14 @@ function MainWindow.OnOpen()
     MainWindow.Refresh({tab = true})
 end
 
+local function ensureWindow()
+    if frame then return end
+    create()
+    selectTab(ns.addon.db.char.tab or (ns.MainTabs[1] and ns.MainTabs[1].key))
+end
+
 function MainWindow.Toggle()
-    if not frame then
-        create()
-        selectTab(ns.addon.db.char.tab or (ns.MainTabs[1] and ns.MainTabs[1].key))
-    end
+    ensureWindow()
     if frame:IsShown() then
         frame:Hide()
     else
@@ -719,13 +720,8 @@ function MainWindow.ShowTab(key)
 end
 
 function MainWindow.ResetPosition()
-    if not frame then
-        create()
-        selectTab(ns.addon.db.char.tab or ns.MainTabs[1].key)
-    end
+    ensureWindow()
     frame:ClearAllPoints()
     frame:SetPoint("CENTER")
     ns.addon.db.profile.window.point = nil
 end
-
-function MainWindow.IsDirty() return missedAll or next(missed) ~= nil end

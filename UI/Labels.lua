@@ -141,8 +141,8 @@ function Labels.Type(itemType)
     else
         local ids = TYPE_CLASS[itemType]
         if ids and C_Item and C_Item.GetItemSubClassInfo then
-            local ok, name = pcall(C_Item.GetItemSubClassInfo, ids[1], ids[2])
-            if ok and type(name) == "string" and name ~= "" and not ns.IsSecret(name) then label = name end
+            local name = ns.Util.SafeCall(C_Item.GetItemSubClassInfo, ids[1], ids[2])
+            if type(name) == "string" and name ~= "" and not ns.IsSecret(name) then label = name end
         end
     end
     label = label or TYPE_FALLBACK[itemType] or itemType
@@ -159,14 +159,12 @@ function Labels.Stat(key)
     return global(stat.label) or STAT_FALLBACK[key] or key
 end
 
-function Labels.OtherStat(clientKey) return global(clientKey) or clientKey end
-
 function Labels.Quality(quality) return global("ITEM_QUALITY" .. tostring(quality) .. "_DESC") or tostring(quality) end
 
 function Labels.QualityHex(quality)
-    if quality and C_Item and C_Item.GetItemQualityColor then
-        local ok, _, _, _, hex = pcall(C_Item.GetItemQualityColor, quality)
-        if ok and type(hex) == "string" and not ns.IsSecret(hex) then return "|c" .. hex end
+    if quality and C_Item then
+        local _, _, _, hex = ns.Util.SafeCall(C_Item.GetItemQualityColor, quality)
+        if type(hex) == "string" and not ns.IsSecret(hex) then return "|c" .. hex end
     end
     local colors = rawget(_G, "ITEM_QUALITY_COLORS")
     local color = colors and quality and colors[quality]
@@ -175,9 +173,9 @@ function Labels.QualityHex(quality)
 end
 
 function Labels.QualityRGB(quality)
-    if quality and C_Item and C_Item.GetItemQualityColor then
-        local ok, r, g, b = pcall(C_Item.GetItemQualityColor, quality)
-        if ok and type(r) == "number" and not ns.IsSecret(r) then return r, g, b end
+    if quality and C_Item then
+        local r, g, b = ns.Util.SafeCall(C_Item.GetItemQualityColor, quality)
+        if type(r) == "number" and not ns.IsSecret(r) then return r, g, b end
     end
     return 1, 1, 1
 end

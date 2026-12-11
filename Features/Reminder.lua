@@ -72,14 +72,7 @@ end
 local function createFrame()
     local W = ns.Widgets
     frame = CreateFrame("Button", "ForeverLootFinderReminder", UIParent, "BackdropTemplate")
-    frame:SetBackdrop({
-        bgFile = "Interface\\ChatFrame\\ChatFrameBackground",
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        tile = true,
-        tileSize = 16,
-        edgeSize = 16,
-        insets = {left = 4, right = 4, top = 4, bottom = 4},
-    })
+    frame:SetBackdrop(ns.Style.POPUP_BACKDROP)
     frame:SetBackdropColor(0.05, 0.05, 0.05, 0.9)
     frame:SetBackdropBorderColor(0.6, 0.6, 0.6)
     frame:SetFrameStrata("MEDIUM")
@@ -228,5 +221,3 @@ function Reminder.OnEnteringWorld(isReload)
     close()
     C_Timer.After(CHECK_DELAY, function() ns.Guard(Reminder.Check, isReload) end)
 end
-
-Reminder.Hide = close

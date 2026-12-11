@@ -21,7 +21,6 @@ local KNOWN = {
     hallows = {ids = {324}, name = L["Hallow's End"]},
     winterVeil = {ids = {141}, name = L["Feast of Winter Veil"]},
 }
-Holidays.KNOWN = KNOWN
 
 local MONTHS = 12 -- every holiday comes round within a year
 local START_DELAY = 15

@@ -87,7 +87,7 @@ function ATT.NeverImplemented(id)
     return neverImplemented[id] == true
 end
 
-local function raw(node, key) return rawget(node, key) end
+local raw = rawget
 
 local function standingOf(value)
     if type(value) ~= "number" then return nil end
@@ -175,6 +175,11 @@ function ATT.Read(root, opt)
     -- a vendor's links carry no cost, the item's own node does
     local costs = {}
 
+    local function mapFields(target, ctx)
+        target.zoneKey = ctx.map and ("map:" .. ctx.map) or nil
+        target.zoneName = ctx.map and opt.mapName(ctx.map) or nil
+    end
+
     local function addItem(node, id, ctx)
         local entry = {id = id, faction = ctx.faction, classMask = ctx.classMask}
         local side = SIDES[raw(node, "r")]
@@ -224,16 +229,14 @@ function ATT.Read(root, opt)
             entry.kind = raw(node, "cost") and "vendor" or "npcDrop"
             entry.npcID, entry.npcs = ctx.npc, {ctx.npc}
             entry.npcName = opt.npcName(ctx.npc) or ctx.npcName
-            entry.zoneKey = ctx.map and ("map:" .. ctx.map) or nil
-            entry.zoneName = ctx.map and opt.mapName(ctx.map) or nil
+            mapFields(entry, ctx)
         else
             local creatures = raw(node, "crs")
             if type(creatures) ~= "table" or #creatures == 0 then return end
             if #creatures > MAX_EACH then
                 entry.kind, entry.many, entry.count, entry.npcs = "npcDrop", true, #creatures, {}
                 for i = 1, MAX_EACH do entry.npcs[i] = creatures[i] end
-                entry.zoneKey = ctx.map and ("map:" .. ctx.map) or nil
-                entry.zoneName = ctx.map and opt.mapName(ctx.map) or nil
+                mapFields(entry, ctx)
             else
                 for _, npcID in ipairs(creatures) do
                     local one = {
@@ -245,8 +248,7 @@ function ATT.Read(root, opt)
                         faction = entry.faction,
                         classMask = entry.classMask,
                     }
-                    one.zoneKey = ctx.map and ("map:" .. ctx.map) or nil
-                    one.zoneName = ctx.map and opt.mapName(ctx.map) or nil
+                    mapFields(one, ctx)
                     out[#out + 1] = one
                     counts.items = counts.items + 1
                 end
@@ -307,9 +309,7 @@ function ATT.Read(root, opt)
             if ctx.dungeon:sub(1, 4) == "att:" then
                 local list = splits[ctx.dungeon] or {}
                 splits[ctx.dungeon] = list
-                local known = false
-                for _, k in ipairs(list) do if k == key then known = true end end
-                if not known then list[#list + 1] = key end
+                Util.AddUnique(list, key)
             end
             ctx = with(ctx, "dungeon", key)
             ctx.bossCount = 0
@@ -377,17 +377,6 @@ function ATT.NeverImplementedItems(list, equippable, listed)
     return found
 end
 
-local function mapName(map)
-    local info = C_Map and C_Map.GetMapInfo and Util.SafeCall(C_Map.GetMapInfo, map)
-    local name = type(info) == "table" and info.name
-    return type(name) == "string" and not Util.IsSecret(name) and name ~= "" and name or nil
-end
-
-local function dungeonOf(name)
-    local found = ns.DungeonJournal.MatchInstance(nil, name)
-    return found and found[1] or nil
-end
-
 local professions = {}
 for id in pairs(ns.Crafts.BY_ID) do professions[id] = true end
 
@@ -416,36 +405,19 @@ local function read()
             equippable = Util.Equippable,
             nameOf = function(node) return node.name end,
             npcName = npcName,
-            mapName = mapName,
-            areaName = function(area)
-                local name = C_Map and C_Map.GetAreaInfo and Util.SafeCall(C_Map.GetAreaInfo, area)
-                return type(name) == "string" and not Util.IsSecret(name) and name ~= "" and name or nil
-            end,
+            mapName = Util.MapName,
+            areaName = Util.AreaName,
             questBasics = ns.Questie.QuestBasics,
-            dungeonOf = dungeonOf,
+            dungeonOf = ns.DungeonJournal.DungeonOf,
             professions = professions,
             checkpoint = checkpoint,
         })
     end, function(ok, err, ms)
-        if not ok then
-            status.error = tostring(err)
-            ns.ReportError(err)
-        end
-        stats.ms, status.ms = ms, ms
+        Util.ReaderDone(status, ok, err, ms)
         if found then
             for key, value in pairs(counts) do stats[key] = value end
             if ns.Crafts.AddSpecs(specs) and ns.UpdateCharacter() then ns.FireChange("professions") end
-            local factions = {}
-            for _, entry in ipairs(found) do
-                if entry.profession then entry.professionName = ns.Crafts.Name(entry.profession) end
-                if entry.spec then entry.specName = ns.Crafts.SpellName(entry.spec) end
-                if entry.factionID then
-                    if factions[entry.factionID] == nil then
-                        factions[entry.factionID] = Util.FactionName(entry.factionID) or false
-                    end
-                    entry.factionName = factions[entry.factionID] or nil
-                end
-            end
+            ns.Crafts.NameEntries(found, Util.FactionName)
             extra = {provider = "att", entries = found, dungeons = dungeons, areas = areas, splits = splits}
             placeNames = {}
             for _, dungeon in ipairs(dungeons) do placeNames[dungeon.key] = dungeon.name end
@@ -456,8 +428,7 @@ local function read()
             if type(hiddenList) == "table" then
                 neverImplemented = ATT.NeverImplementedItems(hiddenList, Util.Equippable, listed)
             end
-            stats.neverImplemented = 0
-            for _ in pairs(neverImplemented or {}) do stats.neverImplemented = stats.neverImplemented + 1 end
+            stats.neverImplemented = Util.Count(neverImplemented or {})
         end
         status.state = found and #found > 0 and "done" or "nodata"
         ns.RebuildIndex()

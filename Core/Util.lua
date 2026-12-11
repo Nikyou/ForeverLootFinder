@@ -32,6 +32,43 @@ function Util.FactionName(id)
     return type(info) == "table" and type(info.name) == "string" and not Util.IsSecret(info.name) and info.name or nil
 end
 
+function Util.MapName(map)
+    local info = C_Map and C_Map.GetMapInfo and Util.SafeCall(C_Map.GetMapInfo, map)
+    local name = type(info) == "table" and info.name
+    return type(name) == "string" and not Util.IsSecret(name) and name ~= "" and name or nil
+end
+
+function Util.AreaName(area)
+    local name = C_Map and Util.SafeCall(C_Map.GetAreaInfo, area)
+    return type(name) == "string" and not Util.IsSecret(name) and name ~= "" and name or nil
+end
+
+-- mapID alone when the client has no position for it
+function Util.PlayerPosition()
+    local map = rawget(_G, "C_Map")
+    if type(map) ~= "table" then return nil end
+    local mapID = Util.SafeCall(map.GetBestMapForUnit, "player")
+    if type(mapID) ~= "number" or Util.IsSecret(mapID) then return nil end
+    local position = Util.SafeCall(map.GetPlayerMapPosition, mapID, "player")
+    local x, y
+    if type(position) == "table" and type(position.GetXY) == "function" then x, y = Util.SafeCall(position.GetXY, position) end
+    if type(x) ~= "number" or type(y) ~= "number" or Util.IsSecret(x) or Util.IsSecret(y) then return mapID end
+    return mapID, x, y
+end
+
+function Util.Side(value) return (value == "Horde" or value == "Alliance") and value or nil end
+
+function Util.Count(tbl)
+    local count = 0
+    for _ in pairs(tbl) do count = count + 1 end
+    return count
+end
+
+function Util.AddUnique(list, value)
+    for _, known in ipairs(list) do if known == value then return end end
+    list[#list + 1] = value
+end
+
 -- GetItemInfoInstant only, no server request
 function Util.Equippable(id)
     local itemID, _, _, equipLoc = Util.SafeCall(C_Item.GetItemInfoInstant, id)
@@ -184,3 +221,12 @@ end
 
 -- state: off, waiting, scanning, done or nodata
 function Util.NewStatus(name, counts) return {name = name, state = "off", error = nil, ms = 0, counts = counts or {}} end
+
+-- the head of a RunSliced done callback
+function Util.ReaderDone(status, ok, err, ms)
+    if not ok then
+        status.error = tostring(err)
+        ns.ReportError(err)
+    end
+    status.counts.ms, status.ms = ms, ms
+end

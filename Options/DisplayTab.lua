@@ -8,6 +8,18 @@ local controls = {}
 local function profile() return ns.addon.db.profile end
 local function changed() ns.FireChange("profile") end
 
+-- a box's setter for profile[section][key], or profile[section] alone
+local function setter(section, key)
+    return function(value)
+        if key then
+            profile()[section][key] = value
+        else
+            profile()[section] = value
+        end
+        changed()
+    end
+end
+
 -- greyed out but still showing the choice
 local function setUsable(box, usable, why)
     box:SetEnabled(usable and true or false)
@@ -15,37 +27,18 @@ local function setUsable(box, usable, why)
     box.Text:SetTextColor(unpack(usable and ns.Style.TEXT or ns.Style.MUTED))
 end
 
-local function hasPicker()
-    local picker = rawget(_G, "ColorPickerFrame")
-    return picker ~= nil and picker.SetupColorPickerAndShow ~= nil
-end
-
 local function pickColour(field)
-    local picker = rawget(_G, "ColorPickerFrame")
     local color = profile().ownedTint[field]
-    local old = {color.r, color.g, color.b}
-    local function set(r, g, b)
+    Options.PickColour({color.r, color.g, color.b}, function(r, g, b)
         color.r, color.g, color.b = r, g, b
         controls.swatches[field].color:SetColorTexture(r, g, b)
         changed()
-    end
-    -- a drag changes it many times a second, the windows redraw once it rests
-    local apply = W.Debounce(0.1, set)
-    picker:SetupColorPickerAndShow({
-        r = old[1],
-        g = old[2],
-        b = old[3],
-        swatchFunc = function() apply(picker:GetColorRGB()) end,
-        cancelFunc = function() set(old[1], old[2], old[3]) end,
-    })
+    end)
 end
 
 -- a box, and the colour it tints with at the right
 local function tintRow(col, key, label)
-    local box = col.check(label, function(value)
-        profile().ownedTint[key] = value
-        changed()
-    end)
+    local box = col.check(label, setter("ownedTint", key))
     box.Text:SetWidth(Options.COLUMN - 70)
     local swatch = CreateFrame("Button", nil, box)
     swatch:SetSize(24, 14)
@@ -62,28 +55,13 @@ end
 local function create(parent)
     local left = W.Column(parent, 0, Options.COLUMN)
     left.title(L["List"])
-    controls.unknown = left.check(L["Show items still loading (greyed)"], function(value)
-        profile().showUnknown = value
-        changed()
-    end)
-    controls.missing = left.check(L["Show items not on this server"], function(value)
-        profile().showMissing = value
-        changed()
-    end)
+    controls.unknown = left.check(L["Show items still loading (greyed)"], setter("showUnknown"))
+    controls.missing = left.check(L["Show items not on this server"], setter("showMissing"))
     left.help(L["Greyed. Missing favourites always show."])
-    controls.random = left.check(L["Random-bonus items pass stat filters"], function(value)
-        profile().randomPass = value
-        changed()
-    end)
+    controls.random = left.check(L["Random-bonus items pass stat filters"], setter("randomPass"))
     left.help(L["Their base stats differ from the drop."])
-    controls.hideEmpty = left.check(L["Dungeons, Raids: hide empty places"], function(value)
-        profile().dungeonTab.hideEmpty = value
-        changed()
-    end)
-    controls.learnedFirst = left.check(L["Professions: mine first"], function(value)
-        profile().craftTab.learnedFirst = value
-        changed()
-    end)
+    controls.hideEmpty = left.check(L["Dungeons, Raids: hide empty places"], setter("dungeonTab", "hideEmpty"))
+    controls.learnedFirst = left.check(L["Professions: mine first"], setter("craftTab", "learnedFirst"))
 
     left.title(L["Items you have"])
     controls.tints, controls.swatches = {}, {}
@@ -111,10 +89,7 @@ local function create(parent)
         local entries = {}
         for j = i, math.min(i + 1, #badges) do
             local badge = badges[j]
-            local box = W.CheckBox(parent, "|c" .. badge.color .. badge.label .. "|r", function(value)
-                profile().badges[badge.key] = value
-                changed()
-            end)
+            local box = W.CheckBox(parent, "|c" .. badge.color .. badge.label .. "|r", setter("badges", badge.key))
             box.Text:SetWidth(half - 30)
             box.Text:SetJustifyH("LEFT")
             box:SetHitRectInsets(0, -math.min(box.Text:GetStringWidth() + 4, half - 26), 0, 0)
@@ -129,24 +104,15 @@ local function create(parent)
     end
 
     right.title(L["Item tooltips"])
-    controls.source = right.check(L["Source on all item tooltips"], function(value)
-        profile().tooltip.allItems = value
-        changed()
-    end)
+    controls.source = right.check(L["Source on all item tooltips"], setter("tooltip", "allItems"))
     right.help(L["LootFinder's windows always show it."])
     controls.favourite = right.check(L["Favourite tier"], function(value)
         profile().tooltip.favourite = value
         setUsable(controls.otherChars, value)
         changed()
     end)
-    controls.otherChars = right.check(L["Other characters' favourites"], function(value)
-        profile().tooltip.otherChars = value
-        changed()
-    end, 20)
-    controls.auction = right.check(L["Auction price (Auctionator)"], function(value)
-        profile().tooltip.auction = value
-        changed()
-    end)
+    controls.otherChars = right.check(L["Other characters' favourites"], setter("tooltip", "otherChars"), 20)
+    controls.auction = right.check(L["Auction price (Auctionator)"], setter("tooltip", "auction"))
     W.WhyTooltip(controls.auction, L["Auction price (Auctionator)"])
     right.help(L["For when Auctionator's own price lines are off."])
     controls.scores = right.check(L["Scores, like Pawn's"], function(value)
@@ -158,10 +124,7 @@ local function create(parent)
     end)
     W.WhyTooltip(controls.scores, L["Scores, like Pawn's"])
     right.help(L["In brackets: with the creature and area picked."])
-    controls.scoresWithPawn = right.check(L["Only where Pawn shows scores"], function(value)
-        profile().tooltip.scoresWithPawn = value
-        changed()
-    end, 20)
+    controls.scoresWithPawn = right.check(L["Only where Pawn shows scores"], setter("tooltip", "scoresWithPawn"), 20)
     W.WhyTooltip(controls.scoresWithPawn, L["Only where Pawn shows scores"])
     right.help(L["Each of Pawn's scales, where the number differs from Pawn's."])
     controls.withPartner = right.check(L["Item for the other hand"], function(value)
@@ -172,10 +135,7 @@ local function create(parent)
     W.WhyTooltip(controls.withPartner, L["Item for the other hand"])
     right.help(
       L["Beside a two-hander: \"With:\" under a one-hander's or off-hand's score, the best item for the other hand from your bags or bank and the pair's score."])
-    controls.pairAlways = right.check(L["Also where the score is Pawn's"], function(value)
-        profile().tooltip.pairAlways = value
-        changed()
-    end, 40)
+    controls.pairAlways = right.check(L["Also where the score is Pawn's"], setter("tooltip", "pairAlways"), 40)
     W.WhyTooltip(controls.pairAlways, L["Also where the score is Pawn's"])
     right.help(L["Pawn shows no upgrade for these beside a two-hander."])
 
@@ -201,7 +161,7 @@ local function refresh()
         box:SetChecked(p.ownedTint[key])
         local color, swatch = p.ownedTint[key .. "Color"], controls.swatches[key .. "Color"]
         swatch.color:SetColorTexture(color.r, color.g, color.b)
-        swatch:SetShown(hasPicker())
+        swatch:SetShown(Options.HasColourPicker())
         swatch:SetAlpha(p.ownedTint[key] and 1 or 0.4)
     end
     for key, box in pairs(controls.columns) do

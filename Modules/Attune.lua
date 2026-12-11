@@ -64,7 +64,7 @@ function Attune.Read(attune, equippable, nameOf, dungeonOf)
                 quests = quests + 1
                 local name, reqLevel = nameOf(questID)
                 local page = pages[questID]
-                local faction = page and (page.FACTION == "Horde" or page.FACTION == "Alliance") and page.FACTION or nil
+                local faction = page and Util.Side(page.FACTION)
                 local placeName = page and type(page.NAME) == "string" and page.NAME or nil
                 local dungeon = placeName and dungeonOf(placeName)
                 for _, id in ipairs(items) do
@@ -84,11 +84,6 @@ function Attune.Read(attune, equippable, nameOf, dungeonOf)
     return out, quests
 end
 
-local function dungeonOf(name)
-    local found = ns.DungeonJournal.MatchInstance(nil, name)
-    return found and found[1] or nil
-end
-
 local function build()
     local attune = data()
     if not attune then
@@ -97,7 +92,7 @@ local function build()
         return
     end
     local started = Util.Clock()
-    local ok, out, quests = pcall(Attune.Read, attune, Util.Equippable, questName, dungeonOf)
+    local ok, out, quests = pcall(Attune.Read, attune, Util.Equippable, questName, ns.DungeonJournal.DungeonOf)
     if not ok then
         status.state, status.error = "nodata", tostring(out)
         ns.ReportError(out)
@@ -121,13 +116,7 @@ function Attune.Entries()
     return entries
 end
 
-function Attune.Init()
-    if not Attune.Installed() then
-        status.state = "off"
-        return
-    end
-    status.state = Attune.Enabled() and "waiting" or "off"
-end
+function Attune.Init() status.state = Attune.Installed() and Attune.Enabled() and "waiting" or "off" end
 
 function Attune.SetEnabled(value)
     ns.addon.db.profile.attune = value and true or false

@@ -32,8 +32,7 @@ local function entries(_, order, ctx, _)
     end)
     local list, level = {}, ctx.level
     for _, zone in ipairs(order) do
-        local quests = 0
-        for _ in pairs(zone.quests) do quests = quests + 1 end
+        local quests = ns.Util.Count(zone.quests)
         local info = {}
         if zone.low then
             info[#info + 1] = zone.low == zone.high and tostring(zone.low) or format("%d–%d", zone.low, zone.high)

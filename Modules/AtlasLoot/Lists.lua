@@ -41,7 +41,6 @@ function Lists.State() return status.state end
 function Lists.Stats() return stats end
 function Lists.Status() return status end
 function Lists.Entries() return Lists.Enabled() and extra or EMPTY end
-Lists.Extra = Lists.Entries
 
 function Lists.Name(key) return extra.names[key] end
 
@@ -250,19 +249,13 @@ local function readModule(module, storage, classify, out, byName, checkpoint)
                     -- Dire Maul's, Scarlet Monastery's wings share one area: the area alone can't pick the wing
                     local keys = out.wings[area] or {first}
                     out.wings[area] = keys
-                    local known = false
-                    for _, k in ipairs(keys) do if k == placeKey then known = true end end
-                    if not known then keys[#keys + 1] = placeKey end
+                    Util.AddUnique(keys, placeKey)
                 end
                 local instance = tonumber(content.InstanceID)
                 if instance and placeKey then
                     local keys = out.instances[instance] or {}
                     out.instances[instance] = keys
-                    for _, place in ipairs(matched or {{key = ownKey}}) do
-                        local known = false
-                        for _, k in ipairs(keys) do if k == place.key then known = true end end
-                        if not known then keys[#keys + 1] = place.key end
-                    end
+                    for _, place in ipairs(matched or {{key = ownKey}}) do Util.AddUnique(keys, place.key) end
                 end
                 for index, section in ipairs(content.items) do
                     if type(section) == "table" and not section.IgnoreAsSource then
@@ -385,12 +378,7 @@ local CLASSIFY = {
     AtlasLootClassic_DungeonsAndRaids = function(content, typeIndex, key, typeName)
         local open = typeName == "Forever Raids"
         local raid = open or key == "WorldBosses" or typeName == localeText("20 Raids") or typeName == localeText("40 Raids")
-        return {
-            place = "dungeon",
-            raid = raid,
-            open = open or nil,
-            base = function(sectionName, section) return dungeonSection(sectionName, section) end,
-        }
+        return {place = "dungeon", raid = raid, open = open or nil, base = dungeonSection}
     end,
     AtlasLootClassic_Factions = function(content)
         return {
@@ -436,15 +424,18 @@ local function dropEmptyPlaces(out)
     for area, key in pairs(out.areas) do if key:sub(1, 3) == "al:" and not used[key] then out.areas[area] = nil end end
     local function gone(key) return key:sub(1, 3) == "al:" and not used[key] end
     for npc, boss in pairs(out.npcs) do if gone(boss.dungeon) then out.npcs[npc] = nil end end
+    local function survivors(keys)
+        local alive = {}
+        for _, key in ipairs(keys) do if not gone(key) then alive[#alive + 1] = key end end
+        return alive
+    end
     for instance, keys in pairs(out.instances) do
-        local kept = {}
-        for _, key in ipairs(keys) do if not gone(key) then kept[#kept + 1] = key end end
-        out.instances[instance] = #kept > 0 and kept or nil
+        local alive = survivors(keys)
+        out.instances[instance] = #alive > 0 and alive or nil
     end
     for area, keys in pairs(out.wings) do
-        local kept = {}
-        for _, key in ipairs(keys) do if not gone(key) then kept[#kept + 1] = key end end
-        out.wings[area] = #kept > 1 and kept or nil
+        local alive = survivors(keys)
+        out.wings[area] = #alive > 1 and alive or nil
     end
     out.dungeons = kept
 end

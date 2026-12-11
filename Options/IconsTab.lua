@@ -145,13 +145,11 @@ local function create(parent)
         resized()
     end)
     right.place(controls.textSize, 46)
-    local sizes = W.Button(parent, L["Default sizes"], nil, 22, function()
+    right.button(L["Default sizes"], function()
         profile().icons.size, profile().icons.textSize = Marks.ICON, 0
         refresh()
         ns.FireChange("profile")
-    end)
-    sizes:FitWidth()
-    right.place(sizes, 30)
+    end, 30)
 
     local col = W.Column(parent, 0, Options.RIGHT + Options.COLUMN)
     col.top = function() return math.max(left.y, right.y) + 6 end

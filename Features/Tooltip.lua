@@ -15,6 +15,13 @@ Tooltip.STAR = "|T" .. Tooltip.STAR_TEXTURE .. ":12:12|t"
 
 local isSecret = ns.Util.IsSecret
 
+local function muted(inner) return " " .. MUTED .. "(" .. inner .. ")|r" end
+
+local function withNotes(text, notes)
+    if #notes > 0 then return text .. muted(table.concat(notes, ", ")) end
+    return text
+end
+
 -- "21%", "0.1%", "0.05%", "<0.01%"
 function Tooltip.ChanceText(chance)
     if chance >= 10 then return format("%d%%", math.floor(chance + 0.5)) end
@@ -36,7 +43,7 @@ function Tooltip.ViaQuestNote(source)
     if not source.viaQuests then return "" end
     local parts = {format(L["quest: %s"], source.viaQuestName or "?")}
     if source.reqLevel then parts[#parts + 1] = format(L["from level %d"], source.reqLevel) end
-    return " " .. MUTED .. "(" .. table.concat(parts, ", ") .. ")|r"
+    return muted(table.concat(parts, ", "))
 end
 
 local function iconText(icon, count)
@@ -124,7 +131,7 @@ function Tooltip.StockNote(restock) return format(L["limited, every %s"], durati
 
 local function stockText(row)
     if not row.restock then return "" end
-    return " " .. MUTED .. "(" .. Tooltip.StockNote(row.restock) .. ")|r"
+    return muted(Tooltip.StockNote(row.restock))
 end
 
 -- the trainer rank that teaches a recipe, the client's word for it: up to skill 75 Apprentice, 150 Journeyman, 225
@@ -158,7 +165,7 @@ local function npcText(source, withDungeon)
         if source.rare then notes[#notes + 1] = L["rare"] end
         notes[#notes + 1] = levelText(source.levelMin, source.levelMax)
     end
-    if #notes > 0 then text = text .. " " .. MUTED .. "(" .. table.concat(notes, ", ") .. ")|r" end
+    text = withNotes(text, notes)
     text = withPrice(text, source)
     local where = zonesText(source)
     if withDungeon == false or not where then return text end
@@ -189,8 +196,7 @@ function Tooltip.SourceText(source, dungeonByKey, withDungeon)
         if source.standing then notes[#notes + 1] = ns.AtlasLootLists.StandingName(source.standing) end
         if source.pvpRank then notes[#notes + 1] = Tooltip.RankName(source.pvpRank, source.faction) end
         if source.faction then notes[#notes + 1] = source.faction == "Horde" and L["Horde"] or L["Alliance"] end
-        if #notes > 0 then text = text .. " " .. MUTED .. "(" .. table.concat(notes, ", ") .. ")|r" end
-        return withPrice(text, source) .. Tooltip.ViaQuestNote(source)
+        return withPrice(withNotes(text, notes), source) .. Tooltip.ViaQuestNote(source)
     end
     if source.kind == "event" then
         local name = ns.Holidays.EventName(source) or "?"
@@ -200,7 +206,7 @@ function Tooltip.SourceText(source, dungeonByKey, withDungeon)
         local text = source.section and format(L["World drop: %s"], source.section) or L["World drop"]
         local level = levelText(source.levelMin, source.levelMax)
         -- the creatures' levels, not a requirement
-        if level then text = text .. " " .. MUTED .. "(" .. format(L["creatures %s"], level) .. ")|r" end
+        if level then text = text .. muted(format(L["creatures %s"], level)) end
         return text .. Tooltip.ViaQuestNote(source)
     end
     if source.kind == "zoneQuest" then
@@ -208,7 +214,7 @@ function Tooltip.SourceText(source, dungeonByKey, withDungeon)
         local notes = {}
         if source.reqLevel then notes[#notes + 1] = format(L["from level %d"], source.reqLevel) end
         if source.box then notes[#notes + 1] = boxNote(source.box) end
-        if #notes > 0 then text = text .. " " .. MUTED .. "(" .. table.concat(notes, ", ") .. ")|r" end
+        text = withNotes(text, notes)
         local where = source.chainPage and ns.DungeonJournal.DungeonName(source.chainPage) or source.zoneName
         if withDungeon == false or not where then return text end
         return text .. " — " .. where
@@ -217,7 +223,7 @@ function Tooltip.SourceText(source, dungeonByKey, withDungeon)
         local names = {}
         for i = 1, math.min(#source.boxes, MAX_BOXES) do
             local box = source.boxes[i]
-            names[i] = boxName(box) .. (box.chance and (" " .. MUTED .. "(" .. Tooltip.ChanceText(box.chance) .. ")|r") or "")
+            names[i] = boxName(box) .. (box.chance and muted(Tooltip.ChanceText(box.chance)) or "")
         end
         local text = format(L["Container: %s"], table.concat(names, ", "))
         if #source.boxes > MAX_BOXES then text = text .. format(" +%d", #source.boxes - MAX_BOXES) end
@@ -228,9 +234,7 @@ function Tooltip.SourceText(source, dungeonByKey, withDungeon)
         local parts = {}
         for _, part in ipairs(source.parts or {}) do
             local text = part.name or "?"
-            if part.bossName then
-                text = text .. " " .. MUTED .. "(" .. ns.DungeonJournal.BossName(part.bossName) .. ")|r"
-            end
+            if part.bossName then text = text .. muted(ns.DungeonJournal.BossName(part.bossName)) end
             parts[#parts + 1] = text
         end
         where = format(L["Combine: %s"], table.concat(parts, " + "))
@@ -255,7 +259,7 @@ function Tooltip.SourceText(source, dungeonByKey, withDungeon)
     if source.chance and not (source.chanceGuess and not source.chanceFrom) then
         notes[#notes + 1] = Tooltip.ChanceText(source.chance)
     end
-    if #notes > 0 then where = where .. " " .. MUTED .. "(" .. table.concat(notes, ", ") .. ")|r" end
+    where = withNotes(where, notes)
     if withDungeon == false or source.dungeon == nil then return where end
     return where .. " — " .. Tooltip.DungeonLabel(source.dungeon, dungeonByKey)
 end
@@ -273,6 +277,12 @@ local function withZone(text, row)
     return text
 end
 
+local function dropText(label, drop)
+    local chance = tonumber(drop.chance)
+    if chance then label = label .. muted(Tooltip.ChanceText(chance)) end
+    return withZone(label, drop)
+end
+
 -- where a craft's recipe item comes from: a vendor, else a quest, else the likeliest drop. SkillUp marks what your
 -- side can't get, the others' come already sorted out
 function Tooltip.RecipeText(found)
@@ -285,12 +295,7 @@ function Tooltip.RecipeText(found)
     for _, drop in ipairs(usable(found.drops, "name")) do
         if not best or (tonumber(drop.chance) or 0) > (tonumber(best.chance) or 0) then best = drop end
     end
-    if best then
-        local text = format(L["Recipe: drops from %s"], best.name)
-        local chance = tonumber(best.chance)
-        if chance then text = text .. " " .. MUTED .. "(" .. Tooltip.ChanceText(chance) .. ")|r" end
-        return withZone(text, best)
-    end
+    if best then return dropText(format(L["Recipe: drops from %s"], best.name), best) end
     if found.world then return L["Recipe: world drop"] end
     return nil
 end
@@ -308,12 +313,7 @@ function Tooltip.RecipeLines(found, craft)
         add(usable(found.quests, "title"), function(quest) return format(L["Quest: %s"], quest.title) end)
         local drops = usable(found.drops, "name")
         table.sort(drops, function(a, b) return (tonumber(a.chance) or 0) > (tonumber(b.chance) or 0) end)
-        add(drops, function(drop)
-            local text = format(L["Drops from: %s"], drop.name)
-            local chance = tonumber(drop.chance)
-            if chance then text = text .. " " .. MUTED .. "(" .. Tooltip.ChanceText(chance) .. ")|r" end
-            return withZone(text, drop)
-        end)
+        add(drops, function(drop) return dropText(format(L["Drops from: %s"], drop.name), drop) end)
         if found.world then lines[#lines + 1] = L["World drop"] end
     end
     if #lines == 0 then

@@ -70,11 +70,11 @@ end
 
 local function scanContainers(list, into, links)
     for _, bag in ipairs(list) do
-        local ok, slots = pcall(C_Container.GetContainerNumSlots, bag)
-        if ok and type(slots) == "number" and not isSecret(slots) then
+        local slots = Util.SafeCall(C_Container.GetContainerNumSlots, bag)
+        if type(slots) == "number" and not isSecret(slots) then
             for slot = 1, slots do
-                local infoOk, item = pcall(C_Container.GetContainerItemInfo, bag, slot)
-                if infoOk and type(item) == "table" and not isSecret(item.itemID) and type(item.itemID) == "number" then
+                local item = Util.SafeCall(C_Container.GetContainerItemInfo, bag, slot)
+                if type(item) == "table" and not isSecret(item.itemID) and type(item.itemID) == "number" then
                     into[item.itemID] = true
                     if Util.RandomBonus(item.hyperlink) and not links[item.itemID] then
                         links[item.itemID] = item.hyperlink
@@ -96,8 +96,8 @@ end
 local function bankContainers()
     local list = {}
     if C_Bank and C_Bank.FetchPurchasedBankTabData and Enum and Enum.BankType then
-        local ok, tabs = pcall(C_Bank.FetchPurchasedBankTabData, Enum.BankType.Character)
-        if ok and type(tabs) == "table" then
+        local tabs = Util.SafeCall(C_Bank.FetchPurchasedBankTabData, Enum.BankType.Character)
+        if type(tabs) == "table" then
             for _, tab in ipairs(tabs) do
                 if type(tab) == "table" and type(tab.ID) == "number" then list[#list + 1] = tab.ID end
             end
@@ -127,7 +127,8 @@ function Owned.Scan()
 end
 
 local function syndicator()
-    local api = type(Syndicator) == "table" and Syndicator.API
+    local lib = rawget(_G, "Syndicator")
+    local api = type(lib) == "table" and lib.API
     if type(api) ~= "table" or type(api.IsReady) ~= "function" or not api.IsReady() then return nil end
     if ns.addon.db.profile.syndicator == false then return nil end
     return api
@@ -165,7 +166,8 @@ function Owned.ScanSyndicator()
 end
 
 function Owned.HookSyndicator()
-    local registry = type(Syndicator) == "table" and Syndicator.CallbackRegistry
+    local lib = rawget(_G, "Syndicator")
+    local registry = type(lib) == "table" and lib.CallbackRegistry
     if type(registry) ~= "table" or type(registry.RegisterCallback) ~= "function" then return end
     local function update(_, character)
         local api = syndicator()
@@ -403,8 +405,7 @@ local function equippedItem(slot)
         equippedCache[slot] = false
         return nil
     end
-    local ok, raw = pcall(C_Item.GetItemStats, link)
-    local stats = StatMap.Convert(ok and raw or nil)
+    local stats = StatMap.Convert(Util.SafeCall(C_Item.GetItemStats, link))
     local _, _, _, ilvl, _, _, _, _, equipLoc = C_Item.GetItemInfo(link)
     local item = {id = id, link = link, stats = stats, ilvl = ilvl, twoHand = equipLoc == "INVTYPE_2HWEAPON"}
     if ilvl then equippedCache[slot] = item end -- only once it has loaded

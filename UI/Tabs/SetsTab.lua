@@ -5,8 +5,7 @@
 local _, ns = ...
 local L = ns.L
 
-local SLOT_ORDER = {}
-for i, slot in ipairs(ns.Index.SLOTS) do SLOT_ORDER[slot] = i end
+local SLOT_ORDER = ns.Index.SLOT_ORDER
 
 local function setOf(row) return row and row.info and ns.Sets.KeyOf(row.info) end
 

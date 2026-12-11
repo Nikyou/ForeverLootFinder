@@ -223,8 +223,6 @@ function addon:Migrate(scope)
     data.schemaVersion = SCHEMA[scope]
 end
 
-function addon:MigrateProfile() self:Migrate("profile") end
-
 -- skill lines we don't know can't show anywhere
 local function pruneTradeSkills(global)
     for id, items in pairs(global.tradeSkills) do
@@ -460,6 +458,9 @@ local function talentsChanged()
     ns.FireChange("owned")
 end
 
+local function onMerchant() ns.Visited.OnMerchant() end
+local function onStanding() if select(2, updateCharacter()) then ns.FireChange("standing") end end
+
 -- a plain frame, so an event this client lacks doesn't break the others
 local HANDLERS = {
     PLAYER_REGEN_DISABLED = function() onCombat(true) end,
@@ -493,8 +494,8 @@ local HANDLERS = {
         ns.FireChange("owned")
     end,
     BANKFRAME_CLOSED = function() bankOpen = false end,
-    MERCHANT_SHOW = function() ns.Visited.OnMerchant() end,
-    MERCHANT_UPDATE = function() ns.Visited.OnMerchant() end,
+    MERCHANT_SHOW = onMerchant,
+    MERCHANT_UPDATE = onMerchant,
     PLAYERBANKSLOTS_CHANGED = function()
         if not bankOpen then return end
         ns.Owned.ScanBank()
@@ -521,8 +522,8 @@ local HANDLERS = {
         if updateCharacter() then ns.FireChange("professions") end
         ns.RefreshRecipes()
     end,
-    UPDATE_FACTION = function() if select(2, updateCharacter()) then ns.FireChange("standing") end end,
-    PLAYER_PVP_RANK_CHANGED = function() if select(2, updateCharacter()) then ns.FireChange("standing") end end,
+    UPDATE_FACTION = onStanding,
+    PLAYER_PVP_RANK_CHANGED = onStanding,
     -- an index still missing an addon's items would prune them
     PLAYER_LOGOUT = function()
         local settled = ns.IndexSettled() and not ns.ProvidersBusy()
@@ -560,7 +561,7 @@ function addon:OnEnable()
     ns.Holidays.Init()
     ns.Tooltip.Enable()
     local frame = CreateFrame("Frame")
-    for event in pairs(HANDLERS) do pcall(frame.RegisterEvent, frame, event) end
+    for event in pairs(HANDLERS) do ns.Util.SafeCall(frame.RegisterEvent, frame, event) end
     frame:SetScript("OnEvent", function(...) ns.Guard(onEvent, ...) end)
     ns.Items.OnChange(function() ns.FireChange("items") end)
     ns.Scoring.OnChange(function() ns.FireChange("pawnValues") end)

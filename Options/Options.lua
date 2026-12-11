@@ -128,8 +128,6 @@ function Options:Open(tabKey)
     selectTab(tabKey or activeTab)
 end
 
-function Options:IsShown() return frame ~= nil and frame:IsShown() end
-
 function Options:RefreshActiveTab()
     if not frame or not frame:IsShown() then return end
     for _, tab in ipairs(ns.OptionsTabs) do
@@ -263,14 +261,28 @@ function Options:ShowDialog(opts)
     return dialog
 end
 
-function Options:DialogText(instance)
-    local dialog = dialogs[instance or "main"]
-    return dialog and dialog:IsShown() and dialog.input.edit:GetText() or nil
-end
-
 function Options:Confirm(message, buttons) self:ShowDialog({title = L["Please confirm"], message = message, buttons = buttons}) end
 
 function Options:ShowMessage(message) self:ShowDialog({title = ns.TITLE, message = message, buttons = {{label = L["Close"]}}}) end
+
+function Options.HasColourPicker()
+    local picker = rawget(_G, "ColorPickerFrame")
+    return picker ~= nil and picker.SetupColorPickerAndShow ~= nil
+end
+
+-- the game's colour picker: set follows the pick, Cancel puts the old colour back
+function Options.PickColour(old, set)
+    local picker = rawget(_G, "ColorPickerFrame")
+    -- a drag changes it many times a second, the windows redraw once it rests
+    local apply = W.Debounce(0.1, set)
+    picker:SetupColorPickerAndShow({
+        r = old[1],
+        g = old[2],
+        b = old[3],
+        swatchFunc = function() apply(picker:GetColorRGB()) end,
+        cancelFunc = function() set(old[1], old[2], old[3]) end,
+    })
+end
 
 function Options:ShowProfileExport()
     self:ShowDialog({
@@ -343,6 +355,16 @@ function Options:ShowProfileImport()
     })
 end
 
+function Options:MakeTier(name, charKey, id, icon)
+    local F = ns.Favourites
+    local key = F.CreateTier(name, charKey)
+    if not key then
+        return self:ShowMessage(format(L["Couldn't make it: the name is empty or taken, or there are %d already."], F.MAX_OWN))
+    end
+    if icon then F.SetTierIcon(key, icon) end
+    if id then F.SetTier(id, key, true, charKey) end
+end
+
 -- id: an item to put in it once it's made (the right-click menu). Blizzard's icon popup, a name dialog without it
 function Options:NewTier(charKey, id)
     local F = ns.Favourites
@@ -352,20 +374,7 @@ function Options:NewTier(charKey, id)
         title = L["New tier"],
         message = format(L["A tier of %s's own. An item can be in several."], F.CharacterName(charKey)),
         field = {label = L["Name"], text = ""},
-        buttons = {
-            {
-                label = L["Create"],
-                onClick = function(name)
-                    local key = F.CreateTier(name, charKey)
-                    if not key then
-                        return self:ShowMessage(format(
-                                                  L["Couldn't make it: the name is empty or taken, or there are %d already."],
-                                                  F.MAX_OWN))
-                    end
-                    if id then F.SetTier(id, key, true, charKey) end
-                end,
-            }, {label = L["Cancel"]},
-        },
+        buttons = {{label = L["Create"], onClick = function(name) self:MakeTier(name, charKey, id) end}, {label = L["Cancel"]}},
     })
 end
 

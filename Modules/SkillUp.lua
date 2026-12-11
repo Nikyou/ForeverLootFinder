@@ -98,11 +98,7 @@ local function read(source)
         found, counts, skills = SkillUp.Read(source,
                                              {equippable = Util.Equippable, professions = professions, checkpoint = checkpoint})
     end, function(ok, err, ms)
-        if not ok then
-            status.error = tostring(err)
-            ns.ReportError(err)
-        end
-        stats.ms, status.ms = ms, ms
+        Util.ReaderDone(status, ok, err, ms)
         if found then
             for key, value in pairs(counts) do stats[key] = value end
             for _, entry in ipairs(found) do entry.professionName = ns.Crafts.Name(entry.profession) end

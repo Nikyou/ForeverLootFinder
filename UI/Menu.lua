@@ -8,7 +8,6 @@ local function insertLink(link)
     if ChatFrameUtil and ChatFrameUtil.InsertLink then return ChatFrameUtil.InsertLink(link) end
     if ChatEdit_InsertLink then return ChatEdit_InsertLink(link) end
 end
-Menu.InsertLink = insertLink
 
 local function firstSource(row, record, test)
     for _, source in ipairs(row and row.sources or record.sources) do if test(source) then return source end end

@@ -32,14 +32,7 @@ local toast
 local function createToast()
     local W = ns.Widgets
     toast = CreateFrame("Button", "ForeverLootFinderToast", UIParent, "BackdropTemplate")
-    toast:SetBackdrop({
-        bgFile = "Interface\\ChatFrame\\ChatFrameBackground",
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        tile = true,
-        tileSize = 16,
-        edgeSize = 16,
-        insets = {left = 4, right = 4, top = 4, bottom = 4},
-    })
+    toast:SetBackdrop(ns.Style.POPUP_BACKDROP)
     toast:SetBackdropColor(0.05, 0.05, 0.05, 0.92)
     toast:SetSize(340, 56)
     toast:SetPoint("TOP", 0, -90)
@@ -82,18 +75,14 @@ function DropAlert.Check(link)
 end
 
 function DropAlert.OnLootReady()
-    local ok, count = pcall(GetNumLootItems)
-    if not ok or isSecret(count) or type(count) ~= "number" then return end
-    for slot = 1, count do
-        local linkOk, link = pcall(GetLootSlotLink, slot)
-        if linkOk then DropAlert.Check(link) end
-    end
+    local count = ns.Util.SafeCall(GetNumLootItems)
+    if isSecret(count) or type(count) ~= "number" then return end
+    for slot = 1, count do DropAlert.Check(ns.Util.SafeCall(GetLootSlotLink, slot)) end
 end
 
 function DropAlert.OnLootRoll(rollID)
     if isSecret(rollID) or rollID == nil then return end
-    local ok, link = pcall(GetLootRollItemLink, rollID)
-    if ok then DropAlert.Check(link) end
+    DropAlert.Check(ns.Util.SafeCall(GetLootRollItemLink, rollID))
 end
 
 -- chat text can be secret inside instances

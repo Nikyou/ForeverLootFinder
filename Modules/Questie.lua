@@ -228,18 +228,20 @@ function Questie.ClassBit(classID)
     return 2 ^ (classID - 1)
 end
 
+local function questieModule(name)
+    local loader = rawget(_G, "QuestieLoader")
+    if type(loader) ~= "table" or type(loader.ImportModule) ~= "function" then return nil end
+    local module = Util.SafeCall(loader.ImportModule, loader, name)
+    return type(module) == "table" and module or nil
+end
+
 -- Questie may still be loading, try again a second later. its hidden list is filled in while it starts
 local corrections, events, modulesTriedAt
 local function questieModules()
     if not corrections and (not modulesTriedAt or GetTime() - modulesTriedAt >= 1) then
         modulesTriedAt = GetTime()
-        local loader = rawget(_G, "QuestieLoader")
-        if type(loader) == "table" then
-            local found = Util.SafeCall(loader.ImportModule, loader, "QuestieCorrections")
-            if type(found) == "table" then corrections = found end
-            found = Util.SafeCall(loader.ImportModule, loader, "QuestieEvent")
-            if type(found) == "table" then events = found end
-        end
+        corrections = questieModule("QuestieCorrections")
+        events = questieModule("QuestieEvent") or events
     end
     return corrections, events
 end
@@ -281,10 +283,7 @@ end
 
 local zoneNames = {}
 local function zoneName(zoneID)
-    if zoneNames[zoneID] == nil then
-        local name = C_Map and Util.SafeCall(C_Map.GetAreaInfo, zoneID)
-        zoneNames[zoneID] = type(name) == "string" and not isSecret(name) and name ~= "" and name or false
-    end
+    if zoneNames[zoneID] == nil then zoneNames[zoneID] = Util.AreaName(zoneID) or false end
     return zoneNames[zoneID] or nil
 end
 
@@ -606,13 +605,6 @@ local function npcEntries(found, item, itemName, kind, list, sodItem)
     return 1
 end
 
-local function questieModule(name)
-    local loader = rawget(_G, "QuestieLoader")
-    if type(loader) ~= "table" or type(loader.ImportModule) ~= "function" then return nil end
-    local module = Util.SafeCall(loader.ImportModule, loader, name)
-    return type(module) == "table" and module or nil
-end
-
 -- the same tables Questie's ZoneDB decodes at start
 local function supportZones()
     local lib = db()
@@ -653,10 +645,10 @@ end
 
 function Questie.MapSources()
     local zoneDB = questieModule("ZoneDB")
-    local maps = supportAreaMaps()
-    local count = 0
-    for _ in pairs(maps or {}) do count = count + 1 end
-    return {zoneDB = zoneDB ~= nil and type(zoneDB.GetUiMapIdByAreaId) == "function", support = count}
+    return {
+        zoneDB = zoneDB ~= nil and type(zoneDB.GetUiMapIdByAreaId) == "function",
+        support = Util.Count(supportAreaMaps() or {}),
+    }
 end
 
 -- 0 means hidden
@@ -835,10 +827,8 @@ local function scan()
     -- classic items first, so their names are known when Forever's copies come up
     table.sort(list)
     status.state, status.error = "scanning", nil
-    stats.items, stats.equippable, stats.rewards, stats.quests, stats.hidden, stats.errors = #list, 0, 0, 0, 0, 0
-    stats.vendors, stats.drops, stats.manyVendors, stats.manyDrops, stats.npcs = 0, 0, 0, 0, 0
-    stats.implausible, stats.implausibleItems = 0, 0
-    stats.sodSkipped, stats.sodNpcs, stats.sodKept, stats.sodRefs = 0, 0, 0, 0
+    for key in pairs(stats) do if key ~= "ms" then stats[key] = 0 end end
+    stats.items = #list
     wipe(skippedSamples)
     wipe(questCache)
     wipe(npcZones)
@@ -851,7 +841,6 @@ local function scan()
     wipe(originals)
     wipe(itemNames)
     wipe(skipReasons)
-    stats.sodItems, stats.worldDrops = 0, 0
     -- foreverNpcs has to be complete before any source is judged
     local questIDs = type(lib.Quest.GetAllIds) == "function" and Util.SafeCall(lib.Quest.GetAllIds) or nil
     foreverNpcs = type(questIDs) == "table" and {} or nil
@@ -993,12 +982,8 @@ end
 
 function Questie.SetEnabled(value)
     ns.addon.db.profile.questie = value and true or false
-    if value then
-        if status.state == "off" then
-            Questie.Init()
-        else
-            ns.RebuildIndex()
-        end
+    if value and status.state == "off" then
+        Questie.Init()
     else
         ns.RebuildIndex()
     end
@@ -1006,11 +991,8 @@ end
 
 -- not Questie's public API, every step is checked
 local function searchResults()
-    local loader = rawget(_G, "QuestieLoader")
-    if type(loader) ~= "table" or type(loader.ImportModule) ~= "function" then return nil end
-    local ok, module = pcall(loader.ImportModule, loader, "QuestieSearchResults")
-    if ok and type(module) == "table" and type(module.GetDetailFrame) == "function" then return module end
-    return nil
+    local module = questieModule("QuestieSearchResults")
+    return module and type(module.GetDetailFrame) == "function" and module or nil
 end
 
 function Questie.CanOpen(questID) return type(questID) == "number" and questie() ~= nil and searchResults() ~= nil end
@@ -1031,8 +1013,8 @@ local function loadCompleted()
     wipe(completed)
     local getAll = C_QuestLog and C_QuestLog.GetAllCompletedQuestIDs
     if type(getAll) == "function" then
-        local ok, list = pcall(getAll)
-        if ok and type(list) == "table" then
+        local list = Util.SafeCall(getAll)
+        if type(list) == "table" then
             for _, id in ipairs(list) do if type(id) == "number" then completed[id] = true end end
             return
         end
@@ -1046,9 +1028,7 @@ function Questie.IsCompleted(questID)
     if known ~= nil then return known end
     if allLoaded then return false end
     local check = (C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted) or rawget(_G, "IsQuestFlaggedCompleted")
-    local ok, done = false, nil
-    if type(check) == "function" then ok, done = pcall(check, questID) end
-    completed[questID] = ok and done == true
+    completed[questID] = Util.SafeCall(check, questID) == true
     return completed[questID]
 end
 

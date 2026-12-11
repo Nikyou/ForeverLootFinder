@@ -55,24 +55,12 @@ function Waypoints.MethodFor(mapID)
     return method
 end
 
-local function playerPosition()
-    local map = rawget(_G, "C_Map")
-    if type(map) ~= "table" then return nil end
-    local mapID = Util.SafeCall(map.GetBestMapForUnit, "player")
-    if type(mapID) ~= "number" or Util.IsSecret(mapID) then return nil end
-    local position = Util.SafeCall(map.GetPlayerMapPosition, mapID, "player")
-    local x, y
-    if type(position) == "table" and type(position.GetXY) == "function" then x, y = Util.SafeCall(position.GetXY, position) end
-    if type(x) ~= "number" or type(y) ~= "number" or Util.IsSecret(x) or Util.IsSecret(y) then return mapID end
-    return mapID, x, y
-end
-
 -- nearest on the player's map, else the first
 function Waypoints.Nearest(points)
     local usable = {}
     for _, point in ipairs(points or {}) do if Waypoints.MethodFor(point.mapID) then usable[#usable + 1] = point end end
     if #usable == 0 then return nil end
-    local mapID, px, py = playerPosition()
+    local mapID, px, py = Util.PlayerPosition()
     local best, bestDistance
     for _, point in ipairs(usable) do
         if point.mapID == mapID then
@@ -104,22 +92,21 @@ function Waypoints.EntranceTarget(placeKey)
     if not place then return nil end
     local name = format(L["%s (entrance)"], ns.DungeonJournal.DungeonName(placeKey))
     local points = {}
+    local function named(point) return {mapID = point.mapID, x = point.x, y = point.y, name = name} end
     local entrance = place.entrance
     if entrance then
-        points[1] = {mapID = entrance.mapID, x = entrance.x, y = entrance.y, name = name}
+        points[1] = named(entrance)
     else
         for area, key in pairs(index.placeByArea or {}) do
             if key == placeKey then
                 local found = ns.Questie.DungeonEntrances(area)
                 if not found or #found == 0 then found = ns.ForeverDB.DungeonEntrances(area) end
-                for _, point in ipairs(found or {}) do
-                    points[#points + 1] = {mapID = point.mapID, x = point.x, y = point.y, name = name}
-                end
+                for _, point in ipairs(found or {}) do points[#points + 1] = named(point) end
             end
         end
         if #points == 0 then
             for _, point in ipairs(ns.ForeverDB.EntrancesNamed(ns.DungeonJournal.DungeonName(placeKey)) or {}) do
-                points[#points + 1] = {mapID = point.mapID, x = point.x, y = point.y, name = name}
+                points[#points + 1] = named(point)
             end
         end
     end

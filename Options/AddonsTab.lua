@@ -69,6 +69,7 @@ local function priorityDropdown(col, parent, group)
 end
 
 local SWITCH_LABELS = {
+    loot = L["Dungeon and raid drops"],
     quests = L["Quest rewards"],
     vendors = L["Vendors"],
     drops = L["Creature drops"],
@@ -164,9 +165,7 @@ local function card(parent, spec)
     c.status:SetWidth(CARD - 46)
     c.kinds = {}
     for _, key in ipairs(spec.switches or {}) do
-        local label = SWITCH_LABELS[key]
-        if key == "loot" then label = L["Dungeon and raid drops"] end
-        local box = W.CheckBox(c, label, function(value) ns.SetSourceSwitch(spec.key, key, value) end)
+        local box = W.CheckBox(c, SWITCH_LABELS[key], function(value) ns.SetSourceSwitch(spec.key, key, value) end)
         box.key = key
         c.kinds[#c.kinds + 1] = box
     end

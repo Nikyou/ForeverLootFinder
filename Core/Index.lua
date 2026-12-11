@@ -8,6 +8,8 @@ Index.SLOTS = {
     "HEAD", "NECK", "SHOULDER", "BACK", "CHEST", "WRIST", "HANDS", "WAIST", "LEGS", "FEET", "FINGER", "TRINKET", "ONEHAND",
     "MAINHAND", "TWOHAND", "OFFHAND", "RANGED", "RELIC",
 }
+Index.SLOT_ORDER = {}
+for i, slot in ipairs(Index.SLOTS) do Index.SLOT_ORDER[slot] = i end
 -- kinds: boss, rare, trash, shared, probable, combine, quest, zoneQuest, craft, reputation, pvp, event, world, vendor,
 -- npcDrop.
 -- a QuestieDB creature drop inside a dungeon or raid becomes boss, rare or trash with creature = true

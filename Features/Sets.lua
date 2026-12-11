@@ -48,8 +48,8 @@ local function tree(id)
     local info = rawget(_G, "C_SpecializationInfo")
     local get = type(info) == "table" and info.GetSpecializationInfo
     if get and data.tab then
-        local ok, found, name, _, icon = pcall(get, data.tab)
-        if ok and found == id and type(name) == "string" and name ~= "" and not ns.Util.IsSecret(name) then
+        local found, name, _, icon = ns.Util.SafeCall(get, data.tab)
+        if found == id and type(name) == "string" and name ~= "" and not ns.Util.IsSecret(name) then
             return name, not ns.Util.IsSecret(icon) and icon or nil
         end
     end
@@ -116,8 +116,6 @@ local function baseKey(info)
     return nil
 end
 
-Sets.BaseKey = baseKey
-
 local cached
 function Sets.KeyOf(info)
     local base = baseKey(info)
@@ -127,8 +125,8 @@ function Sets.KeyOf(info)
     return role and (base .. "|" .. role) or base
 end
 
--- sizeOf(set, item IDs): the set's size from another addon, else nil
-function Sets.Group(records, infoOf, sizeOf)
+-- the listed pieces of each set, by base key, and the keys in first-seen order
+function Sets.ByBase(records, infoOf)
     local byBase, order = {}, {}
     for _, record in ipairs(records) do
         local info = infoOf(record)
@@ -141,6 +139,12 @@ function Sets.Group(records, infoOf, sizeOf)
             table.insert(byBase[base], {record = record, info = info})
         end
     end
+    return byBase, order
+end
+
+-- sizeOf(set, item IDs): the set's size from another addon, else nil
+function Sets.Group(records, infoOf, sizeOf)
+    local byBase, order = Sets.ByBase(records, infoOf)
     local sets = {}
     for _, base in ipairs(order) do
         local pieces, roles, count, infos = byBase[base], {}, 0, {}
@@ -183,8 +187,8 @@ end
 function Sets.Name(set)
     local name = set.name
     if not name and type(set.key) == "number" and C_Item and C_Item.GetItemSetInfo then
-        local ok, found = pcall(C_Item.GetItemSetInfo, set.key)
-        if ok and type(found) == "string" and not ns.Util.IsSecret(found) then name = found end
+        local found = ns.Util.SafeCall(C_Item.GetItemSetInfo, set.key)
+        if type(found) == "string" and not ns.Util.IsSecret(found) then name = found end
     end
     if not name then return "?" end
     if set.role then return format("%s (%s)", name, (Sets.RoleLabel(set.role))) end

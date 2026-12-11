@@ -79,7 +79,7 @@ local function ask(id)
     if not askedAt[id] then inFlight = inFlight + 1 end
     askedAt[id] = GetTime()
     -- may fire GET_ITEM_INFO_RECEIVED synchronously
-    pcall(C_Item.RequestLoadItemDataByID, id)
+    Util.SafeCall(C_Item.RequestLoadItemDataByID, id)
 end
 
 local function settle(id)
@@ -248,8 +248,8 @@ end
 
 local function tooltipLines(id)
     if not (C_TooltipInfo and C_TooltipInfo.GetItemByID) then return nil end
-    local ok, data = pcall(C_TooltipInfo.GetItemByID, id)
-    if not ok or type(data) ~= "table" or isSecret(data) or type(data.lines) ~= "table" then return nil end
+    local data = Util.SafeCall(C_TooltipInfo.GetItemByID, id)
+    if type(data) ~= "table" or isSecret(data) or type(data.lines) ~= "table" then return nil end
     watchTooltip(data.dataInstanceID, id)
     local lines = {}
     for _, line in ipairs(data.lines) do
@@ -338,8 +338,8 @@ local function buildFromFDJ(record, info)
 end
 
 local function instant(record, info)
-    local ok, itemID, _, _, equipLoc, icon, classID, subclassID = pcall(C_Item.GetItemInfoInstant, record.id)
-    if ok and itemID then
+    local itemID, _, _, equipLoc, icon, classID, subclassID = Util.SafeCall(C_Item.GetItemInfoInstant, record.id)
+    if itemID then
         info.icon = icon
         info.slot = Index.SlotFromEquipLoc(equipLoc)
         info.itemType = Index.TypeFromClass(classID, subclassID, equipLoc)
@@ -382,12 +382,8 @@ local function build(record, quick)
         info.bind = BIND[bindType]
         info.setID = (type(setID) == "number" and setID > 0) and setID or nil
         -- the tooltip's "Cosmetic" line covers clients without the flag
-        if C_Item.IsCosmeticItem then
-            local cosmeticOk, cosmetic = pcall(C_Item.IsCosmeticItem, link or id)
-            if cosmeticOk and cosmetic == true then info.cosmetic = true end
-        end
-        local statsOk, raw = pcall(C_Item.GetItemStats, link or ("item:" .. id))
-        info.stats, info.otherStats = StatMap.Convert(statsOk and raw or nil)
+        if Util.SafeCall(C_Item.IsCosmeticItem, link or id) == true then info.cosmetic = true end
+        info.stats, info.otherStats = StatMap.Convert(Util.SafeCall(C_Item.GetItemStats, link or ("item:" .. id)))
         -- ~12k items: a field less often halves the table
         if next(info.otherStats) == nil then info.otherStats = nil end
         if info.stats.DPS then info.dps = info.stats.DPS end
@@ -407,10 +403,7 @@ local function build(record, quick)
             end
             timing.tooltipMs = timing.tooltipMs + (Util.Clock() - clock)
         end
-        if not info.unique and C_Item.GetItemUniquenessByID then
-            local uOk, isUnique = pcall(C_Item.GetItemUniquenessByID, id)
-            if uOk and isUnique == true then info.unique = "unique" end
-        end
+        if not info.unique and Util.SafeCall(C_Item.GetItemUniquenessByID, id) == true then info.unique = "unique" end
     else
         info.name = C_Item.GetItemNameByID and C_Item.GetItemNameByID(id) or nil
         if isSecret(info.name) then info.name = nil end
@@ -525,18 +518,19 @@ buildSlice = function()
 end
 Items.BuildSlice = function() return ns.Guard(buildSlice) end
 
+local function track(id, record)
+    tracked[id], recordOf[id] = true, record
+    trackedCount = trackedCount + 1
+    if isDone(id) then doneCount = doneCount + 1 end
+end
+
 function Items.Track(index)
     wipe(tracked)
     wipe(recordOf)
     trackedCount, doneCount = 0, 0
     for _, record in ipairs(index.records) do
         local id = record.id
-        if id and id > 0 and not tracked[id] then
-            tracked[id] = true
-            recordOf[id] = record
-            trackedCount = trackedCount + 1
-            if isDone(id) then doneCount = doneCount + 1 end
-        end
+        if id and id > 0 and not tracked[id] then track(id, record) end
     end
     -- forever-db's names come in when it's read, after some items were
     if battlegroundOf and namedFor ~= ns.ForeverDB.State() then
@@ -578,11 +572,7 @@ function Items.Request(records, isUrgent)
         local id = record.id
         if id and id > 0 then
             -- a favourite no addon lists isn't in the index, its answer still has to find it
-            if not tracked[id] then
-                tracked[id], recordOf[id] = true, record
-                trackedCount = trackedCount + 1
-                if isDone(id) then doneCount = doneCount + 1 end
-            end
+            if not tracked[id] then track(id, record) end
             if isUrgent then
                 hurry[id] = true
                 if dirty[id] and deferred then buildFirst[#buildFirst + 1] = id end
@@ -716,8 +706,7 @@ local function checkWaiting()
     lastCheck = now
     local changed = false
     -- recounted, so a count that ever drifted can't hold back every request after it
-    local count = 0
-    for _ in pairs(askedAt) do count = count + 1 end
+    local count = Util.Count(askedAt)
     if count ~= inFlight then
         timing.recounts = (timing.recounts or 0) + 1
         inFlight = count
@@ -827,8 +816,7 @@ function Items.LoadState(id)
 end
 
 function Items.QueueInfo()
-    local toBuild = 0
-    for _ in pairs(dirty) do toBuild = toBuild + 1 end
+    local toBuild = Util.Count(dirty)
     return {
         queued = math.max(0, #queue - head + 1),
         urgent = math.max(0, #urgent - urgentHead + 1),
@@ -879,12 +867,11 @@ function Items.Init()
     end
     wake()
     frame:RegisterEvent("GET_ITEM_INFO_RECEIVED")
-    pcall(frame.RegisterEvent, frame, "TOOLTIP_DATA_UPDATE")
+    Util.SafeCall(frame.RegisterEvent, frame, "TOOLTIP_DATA_UPDATE")
     frame:SetScript("OnEvent", function(_, event, id, success)
         if event == "TOOLTIP_DATA_UPDATE" then return ns.Guard(Items.OnTooltipData, id) end
         ns.Guard(Items.OnItemInfo, id, success)
     end)
-    Items.frame = frame
 end
 
 function Items.Link(record)

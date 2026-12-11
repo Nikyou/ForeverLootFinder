@@ -162,7 +162,6 @@ end
 
 local function setup(button)
     button:SetHeight(Row.HEIGHT)
-    button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     W.StyleRow(button)
     button.tint = button:CreateTexture(nil, "BACKGROUND", nil, 1)
     button.tint:SetAllPoints()
@@ -186,9 +185,7 @@ local function setup(button)
         button.cells[column.key] = cell
     end
     button.headerText = W.Label(button, "", 13, Style.ACCENT)
-    button:SetScript("OnEnter", function(self) ns.Guard(Row.ShowTooltip, self) end)
-    button:SetScript("OnLeave", function() Row.HideTooltip() end)
-    button:SetScript("OnClick", function(self, mouse) ns.Guard(Row.OnClick, self, mouse) end)
+    Row.Interactive(button)
     button.created = true
 end
 
@@ -340,13 +337,9 @@ function Row.Bind(button, data, opts)
     button.name:SetText(Labels.QualityHex(info.quality) .. Row.NameOf(record, info) .. "|r")
     button.sub:SetText(Row.SubText(data))
     local tier = data.starTier or (record.id and record.id > 0 and ns.Favourites.Get(record.id, opts.charKey))
-    if ns.addon.db.profile.stars then
-        W.SetStar(button.star, tier)
-        button.star:Show()
-    else
-        button.star:SetShown(tier ~= nil and tier ~= false)
-        if tier then W.SetStar(button.star, tier) end
-    end
+    local starred = ns.addon.db.profile.stars or tier
+    button.star:SetShown(starred and true or false)
+    if starred then W.SetStar(button.star, tier) end
     local cells = button.cells
     cells.source:SetText(sourceCell(data, opts.dungeonByKey))
     if ns.Filter.IsWeapon(info) and info.speed then
@@ -561,8 +554,8 @@ function Row.ShowTooltip(button)
     if row.unlearned then GameTooltip:AddLine(L["You haven't learned its recipe."], 1, 0.5, 0.25) end
     compareLines(GameTooltip, row, optionsOf(button, row))
     GameTooltip:Show()
-    if record.id and record.id > 0 and IsShiftKeyDown() and GameTooltip_ShowCompareItem then
-        pcall(GameTooltip_ShowCompareItem, GameTooltip)
+    if record.id and record.id > 0 and IsShiftKeyDown() then
+        ns.Util.SafeCall(rawget(_G, "GameTooltip_ShowCompareItem"), GameTooltip)
     end
 end
 
@@ -577,13 +570,11 @@ modifierFrame:SetScript("OnEvent", function()
     if hovered and hovered:IsVisible() and GameTooltip:GetOwner() == hovered then ns.Guard(Row.ShowTooltip, hovered) end
 end)
 
-function Row.LinkOf(record) return ns.Items.Link(record) end
-
 function Row.OnClick(button, mouse)
     local row = button.data
     if not row or row.header then return end
     local record = row.record
-    local link = Row.LinkOf(record)
+    local link = ns.Items.Link(record)
     if link and IsModifiedClick() and HandleModifiedItemClick(link) then return end
     local charKey = optionsOf(button, row).charKey
     if mouse == "RightButton" then
@@ -591,4 +582,12 @@ function Row.OnClick(button, mouse)
     elseif record.id and record.id > 0 then
         ns.Favourites.Toggle(record.id, charKey)
     end
+end
+
+-- the tooltip and click handling every list row and card icon shares
+function Row.Interactive(button)
+    button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    button:SetScript("OnEnter", function(self) ns.Guard(Row.ShowTooltip, self) end)
+    button:SetScript("OnLeave", function() Row.HideTooltip() end)
+    button:SetScript("OnClick", function(self, mouse) ns.Guard(Row.OnClick, self, mouse) end)
 end

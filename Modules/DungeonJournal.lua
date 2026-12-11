@@ -35,7 +35,8 @@ for kind, list in pairs(KNOWN) do
 end
 for _, key in ipairs(DungeonJournal.CHANCE_KEYS) do knownSets.loot[key] = true end
 
-local isSecret = ns.Util.IsSecret
+local Util = ns.Util
+local isSecret = Util.IsSecret
 
 local function namespace()
     local fdj = rawget(_G, "ForeverDungeonJournal_NS")
@@ -55,8 +56,12 @@ function DungeonJournal.Installed() return DungeonJournal.Status() ~= "missing" 
 function DungeonJournal.Enabled() return ns.addon.db.profile.fdj ~= false end
 function DungeonJournal.Active() return DungeonJournal.Enabled() and DungeonJournal.Status() == "ok" end
 
+local function blank() return {dungeons = {}, dungeonByKey = {}, entries = {}, skipped = {}, unknown = {}, counts = {}} end
+
 function DungeonJournal.Empty()
-    return {dungeons = {}, dungeonByKey = {}, entries = {}, skipped = {}, unknown = {}, counts = {}, empty = true}
+    local data = blank()
+    data.empty = true
+    return data
 end
 
 -- AtlasLoot matched its dungeons to FDJ's, so it reads again too
@@ -68,8 +73,8 @@ end
 
 function DungeonJournal.Version()
     if not (C_AddOns and C_AddOns.GetAddOnMetadata) then return nil end
-    local ok, version = pcall(C_AddOns.GetAddOnMetadata, FDJ_ADDON, "Version")
-    return ok and type(version) == "string" and version or nil
+    local version = Util.SafeCall(C_AddOns.GetAddOnMetadata, FDJ_ADDON, "Version")
+    return type(version) == "string" and version or nil
 end
 
 local function levelRange(text)
@@ -296,7 +301,7 @@ local function readChain(fdj, add)
     for _, quest in ipairs(page.quests) do
         local id = type(quest) == "table" and tonumber(quest.id)
         if id then
-            local faction = (quest.faction == "Horde" or quest.faction == "Alliance") and quest.faction or nil
+            local faction = Util.Side(quest.faction)
             local class = type(quest.classOnly) == "string" and quest.classOnly:upper() or nil
             for _, s in ipairs(type(chains[id]) == "table" and chains[id] or {}) do
                 local stepID = type(s) == "table" and tonumber(s.id)
@@ -351,7 +356,7 @@ end
 
 -- one entry per item and source, Index merges them
 function DungeonJournal.ReadData(fdj)
-    local data = {dungeons = {}, dungeonByKey = {}, entries = {}, skipped = {}, unknown = {}, counts = {}}
+    local data = blank()
     if type(fdj) ~= "table" or type(fdj.DB) ~= "table" or type(fdj.ORDER) ~= "table" then
         data.error = "invalid"
         return data
@@ -421,8 +426,7 @@ function DungeonJournal.ReadData(fdj)
                         skip(key, boss.name, "copy of its boss group", lootCount)
                     else
                         local kind = boss.rare and "rare" or ((boss.trash or boss.lootChest) and "trash" or "boss")
-                        local faction =
-                          (boss.factionOnly == "Horde" or boss.factionOnly == "Alliance") and boss.factionOnly or nil
+                        local faction = Util.Side(boss.factionOnly)
                         local bossRecord = {
                             index = bossIndex,
                             name = type(boss.name) == "string" and boss.name or "?",
@@ -481,7 +485,7 @@ function DungeonJournal.ReadData(fdj)
             end
             for _, quest in ipairs(type(dungeon.quests) == "table" and dungeon.quests or {}) do
                 if type(quest) == "table" then
-                    local faction = (quest.faction == "Horde" or quest.faction == "Alliance") and quest.faction or nil
+                    local faction = Util.Side(quest.faction)
                     local base = {
                         dungeon = key,
                         kind = "quest",
@@ -510,7 +514,9 @@ function DungeonJournal.Read()
     local fdj = namespace()
     local ok, data = pcall(DungeonJournal.ReadData, fdj)
     if not ok then
-        return {dungeons = {}, dungeonByKey = {}, entries = {}, skipped = {}, unknown = {}, counts = {}, error = data}
+        local failed = blank()
+        failed.error = data
+        return failed
     end
     return data
 end
@@ -519,8 +525,8 @@ local function call(name, ...)
     local fdj = namespace()
     local fn = fdj and fdj[name]
     if type(fn) ~= "function" then return nil end
-    local ok, result = pcall(fn, ...)
-    if not ok or isSecret(result) then return nil end
+    local result = Util.SafeCall(fn, ...)
+    if isSecret(result) then return nil end
     return result
 end
 
@@ -660,4 +666,9 @@ function DungeonJournal.MatchInstance(instanceID, instanceName, mapID)
         end
     end
     return nil
+end
+
+function DungeonJournal.DungeonOf(name)
+    local found = DungeonJournal.MatchInstance(nil, name)
+    return found and found[1] or nil
 end

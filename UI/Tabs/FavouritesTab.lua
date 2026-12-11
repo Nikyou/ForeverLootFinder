@@ -8,8 +8,7 @@ local shown -- nil: the logged-in character
 
 local function charKey() return shown or ns.charKey end
 
-local SLOT_ORDER = {}
-for i, slot in ipairs(ns.Index.SLOTS) do SLOT_ORDER[slot] = i end
+local SLOT_ORDER = ns.Index.SLOT_ORDER
 
 local function characterItems()
     local items = {}
@@ -39,17 +38,12 @@ local function create(parent)
         ns.FireChange("view")
     end)
     ui.group:SetPoint("LEFT", ui.groupLabel, "RIGHT", 8, 0)
-    ui.filters = W.CheckBox(parent, "", function(on)
+    ui.filters = W.SmallCheck(parent, L["Use filters"],
+                              L["Off: every favourite shows, whatever the filters say. The search box still works."], function(on)
         ns.addon.db.profile.favouritesTab.useFilters = on
         ns.FireChange("filters")
     end)
-    ui.filters.Text:SetFontObject("GameFontHighlightSmall")
-    ui.filters:SetLabel(L["Use filters"])
     ui.filters:SetPoint("LEFT", ui.group, "RIGHT", 14, 0)
-    W.AddTooltip(ui.filters, function(tooltip)
-        tooltip:AddLine(L["Use filters"])
-        tooltip:AddLine(L["Off: every favourite shows, whatever the filters say. The search box still works."], 1, 1, 1, true)
-    end)
     -- export, import and FDJ's list in one menu: the bar has no room for three buttons in a narrow window
     ui.share = W.Button(parent, L["Share"], nil, 22, function(self)
         ns.Widgets.ContextMenu(self, function(_, root)
@@ -63,18 +57,12 @@ local function create(parent)
     end)
     ui.share:FitWidth()
     ui.share:SetPoint("TOPRIGHT", -4, -4)
-    W.AddTooltip(ui.share, function(tooltip)
-        tooltip:AddLine(L["Share"])
-        tooltip:AddLine(L["Export or import this character's favourites, or copy its Dungeon Journal favourites once."], 1, 1, 1,
-                        true)
-    end)
+    W.AddInfoTooltip(ui.share, L["Share"],
+                     L["Export or import this character's favourites, or copy its Dungeon Journal favourites once."])
     ui.add = W.Button(parent, L["Add item"], nil, 22, function(self) ns.AddFavourite.Toggle(self) end)
     ui.add:FitWidth()
     ui.add:SetPoint("RIGHT", ui.share, "LEFT", -4, 0)
-    W.AddTooltip(ui.add, function(tooltip)
-        tooltip:AddLine(L["Add item"])
-        tooltip:AddLine(L["Any wearable item, even one no addon lists. It shows only here."], 1, 1, 1, true)
-    end)
+    W.AddInfoTooltip(ui.add, L["Add item"], L["Any wearable item, even one no addon lists. It shows only here."])
     ui.list = ns.SlotTab.CreateList(parent, function(key) ns.MainWindow.SetSort(key) end)
     ui.list:Place(-34, 0, 0, 0)
 end

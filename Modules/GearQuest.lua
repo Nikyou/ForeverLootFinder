@@ -159,8 +159,7 @@ function GearQuest.Score(stats, equipLoc, scale)
 end
 
 local function statsOf(item)
-    local ok, raw = pcall(C_Item.GetItemStats, item)
-    local stats = ns.StatMap.Convert(ok and raw or nil)
+    local stats = ns.StatMap.Convert(Util.SafeCall(C_Item.GetItemStats, item))
     local equipLoc = select(4, Util.SafeCall(C_Item.GetItemInfoInstant, item))
     return stats, equipLoc
 end
@@ -376,10 +375,10 @@ function GearQuest.GuideLists()
     local gq = addon()
     local character = ns.Character()
     if not gq or type(gq.Data) ~= "table" or not character.class then return {} end
-    local ok, lists = pcall(GearQuest.GuideListsFrom, gq.Data, character.class, character.faction or "")
-    if not ok then return {} end
+    local lists = Util.SafeCall(GearQuest.GuideListsFrom, gq.Data, character.class, character.faction or "")
+    if not lists then return {} end
     -- its notes are English, GearQuest translates them for the client
-    local translate = type(gq.TL) == "function" and gq.TL or nil
+    local translate = translator()
     for _, list in ipairs(lists) do
         list.label = specLabel(list.spec)
         for _, item in ipairs(list.items) do

@@ -9,6 +9,15 @@ local Style = {
     GOOD = {0.25, 1, 0.25},
     SELECTED = {1, 0.82, 0, 0.25},
     HIGHLIGHT_TEXTURE = "Interface\\QuestFrame\\UI-QuestTitleHighlight",
+    -- the drop alert, the reminder and the add-item popup
+    POPUP_BACKDROP = {
+        bgFile = "Interface\\ChatFrame\\ChatFrameBackground",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = true,
+        tileSize = 16,
+        edgeSize = 16,
+        insets = {left = 4, right = 4, top = 4, bottom = 4},
+    },
 }
 ns.Style = Style
 
@@ -50,13 +59,6 @@ function W.Group(parent)
 end
 
 W.Panel = W.Group
-
-function W.Divider(parent)
-    local line = parent:CreateTexture(nil, "ARTWORK")
-    line:SetColorTexture(1, 1, 1, 0.15)
-    line:SetHeight(1)
-    return line
-end
 
 function W.StyleRow(row)
     row:SetHighlightTexture(Style.HIGHLIGHT_TEXTURE, "ADD")
@@ -139,6 +141,22 @@ function W.WhyTooltip(widget, title)
     widget:HookScript("OnLeave", function(self) if self.why then GameTooltip:Hide() end end)
 end
 
+function W.AddInfoTooltip(widget, title, text)
+    W.AddTooltip(widget, function(tooltip)
+        tooltip:AddLine(title)
+        tooltip:AddLine(text, 1, 1, 1, true)
+    end)
+end
+
+-- a small-font check box with a tooltip, onChange(checked)
+function W.SmallCheck(parent, label, tip, onChange)
+    local box = W.CheckBox(parent, "", onChange)
+    box.Text:SetFontObject("GameFontHighlightSmall")
+    box:SetLabel(label)
+    W.AddInfoTooltip(box, label, tip)
+    return box
+end
+
 -- shows a cut-short label in full on hover
 function W.FullTextTooltip(widget, label)
     widget:HookScript("OnEnter", function(self)
@@ -149,6 +167,32 @@ function W.FullTextTooltip(widget, label)
         GameTooltip:Show()
     end)
     widget:HookScript("OnLeave", function(self) if GameTooltip:GetOwner() == self then GameTooltip:Hide() end end)
+end
+
+-- a movable dialog on ButtonFrameTemplate with a summary line over a scroll area. x moves it right of the centre
+function W.ToolWindow(name, width, height, x)
+    local frame = CreateFrame("Frame", name, UIParent, "ButtonFrameTemplate")
+    ButtonFrameTemplate_HidePortrait(frame)
+    frame:SetSize(width, height)
+    frame:SetPoint("CENTER", x or 0, 0)
+    frame:SetFrameStrata("DIALOG")
+    frame:SetToplevel(true)
+    frame:SetMovable(true)
+    frame:EnableMouse(true)
+    frame:RegisterForDrag("LeftButton")
+    frame:SetScript("OnDragStart", frame.StartMoving)
+    frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+    tinsert(UISpecialFrames, name)
+    frame.Inset:ClearAllPoints()
+    frame.Inset:SetPoint("TOPLEFT", 4, -26)
+    frame.Inset:SetPoint("BOTTOMRIGHT", -6, 36)
+    frame.summary = W.Label(frame.Inset, "", 11, Style.MUTED)
+    frame.summary:SetPoint("TOPLEFT", 10, -8)
+    frame.summary:SetPoint("RIGHT", -10, 0)
+    frame.scroll = W.ScrollArea(frame.Inset)
+    frame.scroll:SetPoint("TOPLEFT", 8, -28)
+    frame.scroll:SetPoint("BOTTOMRIGHT", -28, 8)
+    return frame
 end
 
 function W.Debounce(delay, fn)
@@ -267,7 +311,6 @@ function W.Slider(parent, text, minValue, maxValue, step, width, onChange)
         slider:Init(value, low, high, (high - low) / step, formatters)
         updating = false
     end
-    holder.slider = slider
     return holder
 end
 
@@ -470,6 +513,11 @@ function W.Column(parent, x, width)
         local label = W.Label(parent, text)
         label:SetWidth(width)
         return add(label, at(label), function() return math.max(LINE, label:GetStringHeight()) + 6 end)
+    end
+    function col.button(text, onClick, height)
+        local button = W.Button(parent, text, nil, 22, onClick)
+        button:FitWidth()
+        return col.place(button, height)
     end
     function col.place(widget, height, indent) return add(widget, at(widget, indent), fixed(height)) end
     function col.row(height, entries)

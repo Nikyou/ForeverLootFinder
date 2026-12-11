@@ -104,6 +104,19 @@ end
 
 function Crafts.SpellName(spell) return spell and spellName(spell) or nil end
 
+-- profession, specialisation and faction names for a reader's entries. factionName(id) may give nil
+function Crafts.NameEntries(found, factionName)
+    local factions = {}
+    for _, entry in ipairs(found) do
+        if entry.profession then entry.professionName = Crafts.Name(entry.profession) end
+        if entry.spec then entry.specName = Crafts.SpellName(entry.spec) end
+        if entry.factionID then
+            if factions[entry.factionID] == nil then factions[entry.factionID] = factionName(entry.factionID) or false end
+            entry.factionName = factions[entry.factionID] or nil
+        end
+    end
+end
+
 -- "Requires Gnomish Engineer" names the spell
 local specByName
 function Crafts.SpecByName(name)
@@ -159,8 +172,8 @@ function Crafts.ReadKnown(index, known, professions)
         for _, source in ipairs(record.sources) do
             local spell = source.kind == "craft" and source.spell
             if spell and not known[spell] and professions[source.profession] then
-                local ok, has = pcall(book.IsSpellKnown, spell)
-                if ok and not isSecret(has) and has then known[spell], changed = source.profession, true end
+                local has = Util.SafeCall(book.IsSpellKnown, spell)
+                if not isSecret(has) and has then known[spell], changed = source.profession, true end
             end
         end
     end
@@ -235,11 +248,7 @@ local function read()
     stats.sections, stats.spells, stats.equippable, stats.missing = 0, 0, 0, 0
     local found = {}
     Util.RunSliced(function(checkpoint) collect(data, storage, found, checkpoint) end, function(ok, err, ms)
-        if not ok then
-            status.error = tostring(err)
-            ns.ReportError(err)
-        end
-        stats.ms, status.ms = ms, ms
+        Util.ReaderDone(status, ok, err, ms)
         atlasEntries = found
         status.state = #found > 0 and "done" or "nodata"
         ns.RebuildIndex()
@@ -325,7 +334,7 @@ end
 
 local function countStored(store)
     local count = 0
-    for _, items in pairs(store) do for _ in pairs(items) do count = count + 1 end end
+    for _, items in pairs(store) do count = count + Util.Count(items) end
     return count
 end
 
