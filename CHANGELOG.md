@@ -1,6 +1,7 @@
 #### 1.7.2
 ##### Fixed
 * Raid items that DungeonJournal lists without an item ID no longer show twice when another addon knows them.
+* On Russian clients, sorting by name ignores capital letters, and an item's class or race list is matched whatever its capitals.
 
 #### 1.7.1
 ##### New
