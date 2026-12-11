@@ -496,8 +496,9 @@ end
 
 -- FDJ names some items it has no ID for (Forever's raids) that other addons list by ID. FDJ's names are English, so
 -- they're matched on what holds in every language: the place, the boss as AtlasLoot or a tied creature names it, and
--- slot and type from GetItemInfoInstant. only one item on each side, or both rows stay. ATT's boss is the client's
--- translated encounter name
+-- slot and type from GetItemInfoInstant. only one item on each side joins. when there are as many IDs as named rows
+-- but no telling which is which, the named rows go: they'd only repeat those items with no stats. ATT's boss is the
+-- client's translated encounter name
 local function foldNamed(index, instant)
     local function bossOf(source)
         if source.kind == "trash" then return "trash" end
@@ -544,12 +545,14 @@ local function foldNamed(index, instant)
             end
         end
     end
-    local picks, pickedBy = {}, {}
+    local picks, pickedBy, matches = {}, {}, {}
     for i, row in ipairs(named) do
         local found
+        matches[i] = 0
         for _, candidate in ipairs(candidates[row.key] or {}) do
             if row.itemType == nil or row.itemType == candidate.itemType then
                 found = found == nil and candidate.record or false
+                matches[i] = matches[i] + 1
             end
         end
         if found then
@@ -566,6 +569,18 @@ local function foldNamed(index, instant)
             gone[row.record] = true
             index.byKey[row.record.key] = nil
             index.merged.byName = (index.merged.byName or 0) + 1
+        elseif matches[i] > 0 then
+            local rivals = 0
+            for _, other in ipairs(named) do
+                if other.key == row.key and (other.itemType == nil or row.itemType == nil or other.itemType == row.itemType) then
+                    rivals = rivals + 1
+                end
+            end
+            if matches[i] >= rivals then
+                gone[row.record] = true
+                index.byKey[row.record.key] = nil
+                index.merged.byNameDropped = (index.merged.byNameDropped or 0) + 1
+            end
         end
     end
     if next(gone) == nil then return end
