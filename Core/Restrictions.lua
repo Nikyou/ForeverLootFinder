@@ -591,12 +591,12 @@ end
 
 function Restrictions.NameSet(names)
     local set = {}
-    for _, name in ipairs(names) do if type(name) == "string" and name ~= "" then set[name:lower()] = true end end
+    for _, name in ipairs(names) do if type(name) == "string" and name ~= "" then set[Util.Lower(name)] = true end end
     return set
 end
 
 function Restrictions.ExcludesName(list, nameSet)
     if not list then return false end
-    for _, name in ipairs(list) do if nameSet[name:lower()] then return false end end
+    for _, name in ipairs(list) do if nameSet[Util.Lower(name)] then return false end end
     return true
 end

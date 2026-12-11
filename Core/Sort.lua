@@ -1,6 +1,6 @@
 -- pure Lua. unknown values always go last
 local _, ns = ...
-local StatMap, Filter = ns.StatMap, ns.Filter
+local StatMap, Filter, Util = ns.StatMap, ns.Filter, ns.Util
 
 local Sort = {}
 ns.Sort = Sort
@@ -33,7 +33,7 @@ local function bestChance(row)
     return best
 end
 
-local function nameOf(row) return (row.info.name or row.record.name or ""):lower() end
+local function nameOf(row) return Util.Lower(row.info.name or row.record.name or "") end
 
 function Sort.Value(row, key, opts)
     local info = row.info
