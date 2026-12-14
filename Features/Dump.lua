@@ -879,7 +879,7 @@ end
 
 -- the sets that come in versions (an armour slot twice: Tier 0.5's roles): every piece's raw stats, FLF's, the role
 -- picked and the tooltip's set line. then every other set FLF has data for: the size it uses, and each piece's size
--- read and set line. left: the Tier 0.5 pieces that never came in
+-- read and set line. left: the Tier 0.5 and Tier 1 pieces that never came in
 -- the tooltip line naming the set, as the client gives it: the set's name with "(x/y)" after it
 local function setLine(id, name)
     if not name then return "" end
@@ -890,7 +890,9 @@ end
 function Dump.SetsText(left)
     local lines = {}
     header(lines, "sets")
-    if left and left > 0 then lines[#lines + 1] = format("%d Tier 0.5 pieces not loaded after %d s", left, LOAD_TIMEOUT) end
+    if left and left > 0 then
+        lines[#lines + 1] = format("%d Tier 0.5 and Tier 1 pieces not loaded after %d s", left, LOAD_TIMEOUT)
+    end
     local index = ns.GetIndex()
     if not index then return lines end
     lines[#lines + 1] = "class: " .. tostring(select(2, UnitClass("player")))
@@ -937,15 +939,15 @@ function Dump.SetsText(left)
     return lines
 end
 
--- other classes' pieces never load on their own (FLF shows only what the character can use): every Tier 0.5 piece is
--- asked for first, and the dump opens once they're all in
+-- other classes' pieces never load on their own (FLF shows only what the character can use): every Tier 0.5 and Tier 1
+-- piece is asked for first, and the dump opens once they're all in
 function Dump.Sets()
     local index = ns.GetIndex()
     if not index then return end
     local wanted = {}
     for _, record in ipairs(index.records) do
         for _, source in ipairs(record.sources) do
-            if source.chainPage then
+            if source.chainPage or source.token then
                 wanted[#wanted + 1] = record
                 break
             end
@@ -960,7 +962,7 @@ function Dump.Sets()
         return left
     end
     ns.Items.Request(wanted, true)
-    ns.Print(format(L["Asking the game for %d Tier 0.5 pieces, the dump opens when they're in."], #wanted))
+    ns.Print(format(L["Asking the game for %d Tier 0.5 and Tier 1 pieces, the dump opens when they're in."], #wanted))
     whenLoaded(0.5, function() return waiting() > 0 end, function() show(L["Sets dump"], Dump.SetsText(waiting())) end)
 end
 
