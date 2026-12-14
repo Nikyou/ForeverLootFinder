@@ -381,6 +381,24 @@ function DungeonJournal.TokenPieces(id)
     return tokenMap[id] and DungeonJournal.Active() and tokenMap[id] or nil
 end
 
+-- a Tier 1 piece's role from TIER1_SETS: each set is one spec's, with its own set ID. no role: the class has one set
+local roleOf, roleFdj
+function DungeonJournal.TierRole(itemID)
+    local fdj = DungeonJournal.Active() and namespace()
+    if not fdj then return nil end
+    if roleFdj ~= fdj then
+        roleOf, roleFdj = {}, fdj
+        for _, classSets in pairs(type(fdj.TIER1_SETS) == "table" and fdj.TIER1_SETS or {}) do
+            for _, set in ipairs(type(classSets) == "table" and classSets or {}) do
+                if type(set) == "table" and type(set.role) == "string" then
+                    for _, id in ipairs(set) do if type(id) == "number" then roleOf[id] = set.role end end
+                end
+            end
+        end
+    end
+    return roleOf[itemID]
+end
+
 -- every token gets a line with no boss, which Index drops where another line names the token. Loren Ravenlock's
 -- quests (TIER1Q_PAGE, not in ORDER) take the token. Index turns both into the pieces' lines
 local function readTokens(fdj, add, entries)

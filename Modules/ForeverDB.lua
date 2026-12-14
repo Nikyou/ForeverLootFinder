@@ -105,14 +105,6 @@ local function sets()
     return setItems, setOfItem
 end
 
--- the set's size, only when one of ids is in its list: the game's own count once every piece has loaded
-function ForeverDB.SetSize(setID, ids)
-    local list, setOf = sets()
-    if not (list and list[setID]) then return nil end
-    for _, id in ipairs(ids) do if setOf[id] == setID then return #list[setID] end end
-    return nil
-end
-
 function ForeverDB.SetPieces(itemID)
     local list, setOf = sets()
     local items = list and setOf[itemID] and list[setOf[itemID]]

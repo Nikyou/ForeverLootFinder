@@ -46,8 +46,6 @@ if not L then return end
 -- L["Skipped:"] = true -- Translation missing
 
 -- Features/Sets.lua
--- L["%d of %d pieces listed"] = true -- Translation missing
--- L["%d pieces listed"] = true -- Translation missing
 
 -- Features/Tooltip.lua
 -- L["Quest: %s"] = true -- Translation missing
@@ -222,7 +220,6 @@ if not L then return end
 -- L["Unique: already owned"] = true -- Translation missing
 -- L["Slot empty."] = true -- Translation missing
 -- L["Pawn (%s): %.1f"] = true -- Translation missing
--- L["Set: %s (%s)"] = true -- Translation missing
 -- L["Item data still loading."] = true -- Translation missing
 -- L["Not in the game data yet"] = true -- Translation missing
 -- L["Price"] = true -- Translation missing
@@ -787,7 +784,6 @@ if not L then return end
 -- L["Quest %d"] = true -- Translation missing
 
 -- UI/Tabs/SetsTab.lua
--- L["%d of %d pieces"] = true -- Translation missing
 -- L["Sets"] = true -- Translation missing
 -- L["No set pieces match the filters."] = true -- Translation missing
 

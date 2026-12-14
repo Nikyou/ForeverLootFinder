@@ -81,7 +81,7 @@ function Sets.RoleLabel(role)
     return name, icon, spec.hybrid
 end
 
--- [set] = true when it comes in versions: an armour slot twice, more than one role. set by Group. not by the
+-- [set] = true when it comes in versions: an armour slot with pieces of two roles. set by Group. not by the
 -- tooltip's "(0/8)": its count isn't the set's size on Forever
 local split = {}
 local SINGLE = {
@@ -142,27 +142,21 @@ function Sets.ByBase(records, infoOf)
     return byBase, order
 end
 
--- sizeOf(set, item IDs): the set's size from another addon, else nil
-function Sets.Group(records, infoOf, sizeOf)
+function Sets.Group(records, infoOf)
     local byBase, order = Sets.ByBase(records, infoOf)
     local sets = {}
     for _, base in ipairs(order) do
-        local pieces, roles, count, infos = byBase[base], {}, 0, {}
-        for i, piece in ipairs(pieces) do infos[i] = piece.info end
+        -- versions only where one slot has pieces of two roles: Tier 1's crafted copies share the raid set's ID, and
+        -- the healer's helm there reads as a caster's (more spell damage than healing)
+        local pieces, roleIn, versions = byBase[base], {}, false
         for _, piece in ipairs(pieces) do
-            local role = roleOf(piece.info)
-            if role and not roles[role] then
-                roles[role] = true
-                count = count + 1
+            local slot, role = piece.info.slot, roleOf(piece.info)
+            if SINGLE[slot] and role then
+                if roleIn[slot] and roleIn[slot] ~= role then versions = true end
+                roleIn[slot] = roleIn[slot] or role
             end
         end
-        split[base] = count > 1 and Sets.Versions(infos) or nil
-        local size
-        if sizeOf and not split[base] and type(base) == "number" then
-            local ids = {}
-            for i, piece in ipairs(pieces) do ids[i] = piece.record.id end
-            size = sizeOf(base, ids)
-        end
+        split[base] = versions or nil
         for _, piece in ipairs(pieces) do
             local info, role = piece.info, split[base] and roleOf(piece.info) or nil
             local key = role and (base .. "|" .. role) or base
@@ -172,13 +166,12 @@ function Sets.Group(records, infoOf, sizeOf)
                 sets[key] = set
             end
             set.name = set.name or info.setName
-            -- the tooltip's "(0/y)" counts the pieces the client has loaded so far, a piece read early gives too
-            -- few: the largest any piece gives, and never fewer than the pieces listed
-            if info.setTotal and info.setTotal > (set.total or 0) then set.total = info.setTotal end
-            if size and size > (set.total or 0) then set.total = size end
+            if not split[base] and not set.role then
+                local tier = ns.DungeonJournal.TierRole(piece.record.id)
+                set.role = ROLE_NAMES[tier] and tier or nil
+            end
             if not set.bonuses and info.setBonuses and #info.setBonuses > 0 then set.bonuses = info.setBonuses end
             set.pieces[#set.pieces + 1] = piece.record
-            if set.total and #set.pieces > set.total then set.total = #set.pieces end
         end
     end
     return sets
@@ -223,17 +216,10 @@ function Sets.Sourceless(key, itemID, index)
     return list
 end
 
--- extra: pieces shown besides the set's own
-function Sets.Summary(set, L, extra)
-    local count = #set.pieces + (extra or 0)
-    if set.total then return format(L["%d of %d pieces listed"], count, math.max(set.total, count)) end
-    return format(L["%d pieces listed"], count)
-end
-
 function Sets.All()
     if not cached then
         local index = ns.GetIndex()
-        cached = index and Sets.Group(index.records, ns.Items.Info, ns.ForeverDB.SetSize) or {}
+        cached = index and Sets.Group(index.records, ns.Items.Info) or {}
     end
     return cached
 end

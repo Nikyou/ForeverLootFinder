@@ -96,14 +96,6 @@ end
 
 -- the set's lowest required level: a card for each step of levelling, in order
 local function onSource(card, _, _, row)
-    card.pieces = card.pieces or {}
-    if card.pieces[row] then return end
-    card.pieces[row] = true
-    card.count = (card.count or 0) + 1
-    local set = ns.Sets.For(row.record)
-    local total = math.max(row.info.setTotal or 0, set and set.total or 0)
-    if total > (card.total or 0) then card.total = total end
-    card.setID = card.setID or row.info.setID
     local level = row.info.minLevel or 0
     if not card.level or level < card.level then card.level = level end
 end
@@ -115,10 +107,7 @@ local function entries(_, order)
     end)
     local list = {}
     for _, card in ipairs(order) do
-        -- a size read too early is smaller than what's listed (see Sets.Group)
-        local info = card.total and format(L["%d of %d pieces"], card.count or 0, math.max(card.total, card.count or 0))
-                       or format(L["%d items"], card.count or 0)
-        if card.level and card.level > 1 then info = info .. "   " .. format(L["level %d"], card.level) end
+        local info = card.level and card.level > 1 and format(L["level %d"], card.level) or nil
         list[#list + 1] = {title = card.title, info = info, groups = card.list, inline = true}
     end
     return list

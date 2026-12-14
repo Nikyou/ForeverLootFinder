@@ -46,8 +46,6 @@ L["no ID"] = true
 L["Skipped:"] = true
 
 -- Features/Sets.lua
-L["%d of %d pieces listed"] = true
-L["%d pieces listed"] = true
 
 -- Features/Tooltip.lua
 L["Quest: %s"] = true
@@ -222,7 +220,6 @@ L["Unique: already equipped"] = true
 L["Unique: already owned"] = true
 L["Slot empty."] = true
 L["Pawn (%s): %.1f"] = true
-L["Set: %s (%s)"] = true
 L["Item data still loading."] = true
 L["Not in the game data yet"] = true
 L["Price"] = true
@@ -789,7 +786,6 @@ L["You can still add it."] = true
 L["Quest %d"] = true
 
 -- UI/Tabs/SetsTab.lua
-L["%d of %d pieces"] = true
 L["Sets"] = true
 L["No set pieces match the filters."] = true
 

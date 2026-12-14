@@ -497,8 +497,6 @@ local function compareLines(tooltip, row, opts)
             tooltip:AddLine(L["Not seen at auction for 21+ days."], 0.7, 0.7, 0.7, true)
         end
     end
-    local set = (info.setID or info.setName) and ns.Sets.For(record)
-    if set then tooltip:AddLine(format(L["Set: %s (%s)"], ns.Sets.Name(set), ns.Sets.Summary(set, L)), 1, 0.82, 0, true) end
     if row.status == "unknown" then
         tooltip:AddLine(info.loaded and L["Not scored yet."] or L["Item data still loading."], 0.7, 0.7, 0.7, true)
     end

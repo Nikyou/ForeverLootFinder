@@ -53,8 +53,6 @@ L["no ID"] = "нет ID"
 L["Skipped:"] = "Пропущено:"
 
 -- Features/Sets.lua
-L["%d of %d pieces listed"] = "В списке %d из %d"
-L["%d pieces listed"] = "Предметов комплекта в списке: %d"
 
 -- Features/Tooltip.lua
 L["Quest: %s"] = "Задание: %s"
@@ -238,7 +236,6 @@ L["Unique: already equipped"] = "Уникальный: уже надет"
 L["Unique: already owned"] = "Уникальный: уже есть"
 L["Slot empty."] = "Ячейка пуста."
 L["Pawn (%s): %.1f"] = "Pawn (%s): %.1f"
-L["Set: %s (%s)"] = "Комплект: %s (%s)"
 L["Item data still loading."] = "Данные предмета ещё загружаются."
 L["Not in the game data yet"] = "Пока нет в данных игры"
 L["Price"] = "Цена"
@@ -872,7 +869,6 @@ L["You can still add it."] = "Его всё равно можно добавит
 L["Quest %d"] = "Задание %d"
 
 -- UI/Tabs/SetsTab.lua
-L["%d of %d pieces"] = "%d из %d предметов"
 L["Sets"] = "Комплекты"
 L["No set pieces match the filters."] = "Нет предметов комплектов под эти фильтры."
 

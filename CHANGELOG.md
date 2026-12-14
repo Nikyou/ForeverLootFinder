@@ -1,3 +1,11 @@
+#### 1.7.4
+##### Changed
+* Tier 1 sets show their spec beside the name, like Tier 0.5 sets.
+* The Sets tab and set window no longer show a piece count, and item tooltips no longer repeat the set line.
+
+##### Fixed
+* Tier 1 sets show as one set each in the Sets tab, instead of splitting off a piece as another spec.
+
 #### 1.7.3
 ##### New
 * Tier 1 pieces are listed under the raid boss that drops their token, with the token's name and drop chance, and the quest that turns the token into the piece. Pieces whose token no boss is known to drop yet are listed too.

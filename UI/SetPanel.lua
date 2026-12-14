@@ -63,7 +63,7 @@ function SetPanel.Refresh()
         if not ns.Items.Info(record).missing then frame.sourceless[#frame.sourceless + 1] = record end
     end
     frame:SetTitle(ns.Sets.Name(current))
-    frame.summary:SetText(ns.Sets.Summary(current, L, #frame.sourceless) .. "  " .. L["Scores don't count set bonuses."])
+    frame.summary:SetText(L["Scores don't count set bonuses."])
     for _, row in ipairs(frame.rows) do row:Hide() end
     local y = 0
     local ctx = ns.FilterContext()

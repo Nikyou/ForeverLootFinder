@@ -878,8 +878,8 @@ function Dump.PawnText()
 end
 
 -- the sets that come in versions (an armour slot twice: Tier 0.5's roles): every piece's raw stats, FLF's, the role
--- picked and the tooltip's set line. then every other set FLF has data for: the size it uses, and each piece's size
--- read and set line. left: the Tier 0.5 and Tier 1 pieces that never came in
+-- picked and the tooltip's set line. then every other set FLF has data for: each piece's size read
+-- and set line. left: the Tier 0.5 and Tier 1 pieces that never came in
 -- the tooltip line naming the set, as the client gives it: the set's name with "(x/y)" after it
 local function setLine(id, name)
     if not name then return "" end
@@ -922,13 +922,11 @@ function Dump.SetsText(left)
     -- only pieces the client has sent: another class's sets show once their gear has been looked at
     lines[#lines + 1] = ""
     lines[#lines + 1] = format("# other sets (%d): pieces FLF has data for", #ordinary)
-    local all = ns.Sets.All()
     table.sort(ordinary, function(a, b) return tostring(byBase[a][1].info.setName) < tostring(byBase[b][1].info.setName) end)
     for _, base in ipairs(ordinary) do
-        local pieces, set = byBase[base], all[base]
+        local pieces = byBase[base]
         lines[#lines + 1] = ""
-        lines[#lines + 1] = format("## %s (%s): %d pieces, size used %s", tostring(pieces[1].info.setName), tostring(base),
-                                   #pieces, tostring(set and set.total))
+        lines[#lines + 1] = format("## %s (%s): %d pieces", tostring(pieces[1].info.setName), tostring(base), #pieces)
         lines[#lines + 1] = "id;slot;set total read;tooltip set line;name"
         for _, piece in ipairs(pieces) do
             local info, id = piece.info, piece.record.id
