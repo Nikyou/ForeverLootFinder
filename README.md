@@ -16,7 +16,7 @@ Forever LootFinder has no item lists of its own: it reads them from other addons
 
 Recommended:
 * **Pawn**: its scales for item scores, upgrade percent and the "Upgrades only" filter.
-* **DungeonJournal**: Forever's dungeons with their bosses, loot and quests, the Tier 0.5 quest chain, PvP rewards, and drop chances when it has them.
+* **DungeonJournal**: Forever's dungeons with their bosses, loot and quests, the Tier 0.5 quest chain, Tier 1 tokens, PvP rewards, and drop chances when it has them.
 * **Questie**: quest rewards, vendors, creature drops and world drops.
 * **AtlasLoot Classic Forever**: crafted gear, reputation, PvP and event rewards, world drops and drop chances. Its BiS lists can be added to your favourites.
 * **forever-db**: every recipe with the item it makes, Forever's own included, and quest rewards, vendors, creature drops, reputation rewards and what boxes hold that the others miss, with drop chances (mostly Classic's). The CurseForge app installs it with Forever LootFinder.

@@ -1,3 +1,7 @@
+#### 1.7.3
+##### New
+* Tier 1 pieces are listed under the raid boss that drops their token, with the token's name and drop chance, and the quest that turns the token into the piece. Pieces whose token no boss is known to drop yet are listed too.
+
 #### 1.7.2
 ##### Fixed
 * Raid items that DungeonJournal lists without an item ID no longer show twice when another addon knows them.
