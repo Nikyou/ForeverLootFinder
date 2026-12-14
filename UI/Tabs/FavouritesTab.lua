@@ -136,6 +136,7 @@ local function refresh(ctx, kinds)
         end
         if source.kind == "world" then return "world", L["World drop"], 3400 end
         if source.kind == "container" then return "container", L["Containers"], 3450 end
+        if source.kind == "token" then return "token", L["Raids"], 1950 end
         if source.chainPage then return "chain:" .. source.chainPage, ns.DungeonJournal.DungeonName(source.chainPage), 1900 end
         -- vendors and creatures go with their zone's quests
         if (source.kind == "vendor" or source.kind == "npcDrop") and not source.zoneKey then

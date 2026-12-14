@@ -202,7 +202,7 @@ Index.PVP_FACTIONS = {
 
 -- the Addons tab's boxes and the kinds each one stands for
 Index.SWITCH_KINDS = {
-    loot = {"boss", "rare", "trash", "shared", "probable", "combine"},
+    loot = {"boss", "rare", "trash", "shared", "probable", "combine", "token"},
     quests = {"quest", "zoneQuest"},
     vendors = {"vendor"},
     drops = {"npcDrop"},
@@ -282,17 +282,18 @@ local function shareChances(record)
     if #sources < 2 then return end
     for _, from in ipairs(sources) do
         if from.chance and not from.chanceGuess and from.dungeon and Index.DROP_KINDS[from.kind] then
-            local same, sameBoss = {}, nil
+            local same, sameBoss = {}, {}
             local boss = lower(from.bossName)
             for _, to in ipairs(sources) do
                 if to ~= from and to.provider ~= from.provider and to.dungeon == from.dungeon and Index.DROP_KINDS[to.kind]
                   and (not to.chance or to.chanceGuess) then
                     same[#same + 1] = to
-                    if boss and lower(to.bossName) == boss then sameBoss = to end
+                    if boss and lower(to.bossName) == boss then sameBoss[#sameBoss + 1] = to end
                 end
             end
-            local to = sameBoss or (#same == 1 and same[1]) or nil
-            if to then
+            -- all of them: the overlap keeps only one, and it may not be the first
+            if #sameBoss == 0 and #same == 1 then sameBoss = same end
+            for _, to in ipairs(sameBoss) do
                 to.chance = from.chance
                 to.chanceFrom = from.provider
             end
@@ -362,6 +363,7 @@ end
 local KIND_ORDER = {
     zoneQuest = 1000,
     vendor = 1500,
+    token = 1550,
     npcDrop = 1600,
     craft = 2000,
     reputation = 3000,
@@ -801,6 +803,28 @@ local function dropRaids(record, index)
     if #kept < #record.sources then record.sources = kept end
 end
 
+-- a token no addon has a boss for gets a line of its own, until one has
+local function dropTokenLines(record)
+    local named = {}
+    for _, source in ipairs(record.sources) do
+        if source.token and source.kind ~= "token" and not Index.IsQuest(source) then named[source.token.id] = true end
+    end
+    if not next(named) then return end
+    local kept = {}
+    for _, source in ipairs(record.sources) do
+        if not (source.kind == "token" and named[source.token.id]) then kept[#kept + 1] = source end
+    end
+    record.sources = kept
+end
+
+-- a raid token's line, for one of its pieces
+local function pieceOf(entry, piece, token)
+    local copy = {}
+    for key, value in pairs(entry) do copy[key] = value end
+    copy.id, copy.name, copy.slotText, copy.quality, copy.token = piece, "", nil, nil, token
+    return copy
+end
+
 local function sourceOrder(a, b)
     if a.order ~= b.order then return a.order < b.order end
     local bossA, bossB = a.bossIndex or 999, b.bossIndex or 999
@@ -813,11 +837,18 @@ end
 
 -- extras: entry lists or {entries, dungeons, provider}, their dungeons go after FDJ's. quests: Questie's word on a
 -- quest, hidden(questID) leaves it out (FDJ's are checked on Forever and stay), holiday(questID) is its holiday's key.
--- use: the Addons tab's boxes, off[provider][kind] leaves those lines out, noChance[provider] drops its chances
+-- use: the Addons tab's boxes, off[provider][kind] leaves those lines out, noChance[provider] drops its chances.
+-- use.tokens(id): a raid token's pieces, its lines become theirs
 function Index.Build(data, extras, priority, quests, use)
     local hiddenQuest, holiday = quests and quests.hidden, quests and quests.holiday
     local off, noChance = use and use.off or {}, use and use.noChance or {}
-    local unobtainable = use and use.unobtainable
+    local unobtainable, tokens = use and use.unobtainable, use and use.tokens
+    local function eachPiece(entry, add)
+        local pieces = tokens and entry.id and tokens(entry.id)
+        if not pieces then return add(entry) end
+        local token = {id = entry.id, name = entry.name ~= "" and entry.name or nil}
+        for _, piece in ipairs(pieces) do add(pieceOf(entry, piece, token)) end
+    end
     local function switchedOff(entry, provider)
         local kinds = off[entry.provider or provider]
         return kinds ~= nil and kinds[entry.kind] == true
@@ -874,17 +905,20 @@ function Index.Build(data, extras, priority, quests, use)
         end
     end
     local fdjHonor = false
-    for _, entry in ipairs(data.entries or {}) do
-        -- AtlasLoot's classic ranks stay out with FDJ's PvP box off too, they aren't Forever's
-        if entry.pvpKey == "honor" then fdjHonor = true end
+    local function addFdj(entry)
         if switchedOff(entry, "fdj") then
             index.switchedOff = index.switchedOff + 1
         else
             addSource(index, entry, "fdj", noChance.fdj)
         end
     end
+    for _, entry in ipairs(data.entries or {}) do
+        -- AtlasLoot's classic ranks stay out with FDJ's PvP box off too, they aren't Forever's
+        if entry.pvpKey == "honor" then fdjHonor = true end
+        eachPiece(entry, addFdj)
+    end
     for _, extra in ipairs(extras or {}) do
-        for _, entry in ipairs(extra.entries or extra) do
+        local function addExtra(entry)
             if switchedOff(entry, extra.provider) then
                 index.switchedOff = index.switchedOff + 1
             elseif hiddenQuest and entry.questID and Index.IsQuest(entry) and hiddenQuest(entry.questID) then
@@ -897,6 +931,7 @@ function Index.Build(data, extras, priority, quests, use)
                 addSource(index, entry, extra.provider, noChance[entry.provider or extra.provider])
             end
         end
+        for _, entry in ipairs(extra.entries or extra) do eachPiece(entry, addExtra) end
     end
     priority = priority or Index.DEFAULT_PRIORITY
     for _, record in ipairs(index.records) do
@@ -911,6 +946,7 @@ function Index.Build(data, extras, priority, quests, use)
         dropRepeatedRares(record)
         for _, source in ipairs(record.sources) do tieToPlace(source, index.placeByArea, index.dungeonByKey) end
         if not Index.CLASSIC_RAIDS then dropRaids(record, index) end
+        dropTokenLines(record)
         crossCheckQuests(record)
         holidayLine(record, holiday, index.merged)
         foldIntoLists(record, index.merged)

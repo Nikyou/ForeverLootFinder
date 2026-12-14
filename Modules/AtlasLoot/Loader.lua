@@ -34,6 +34,29 @@ function AtlasLoot.SetPieces(itemID)
     return type(pieces) == "table" and pieces or nil
 end
 
+-- "Token for..." rows (type 6): class markers ("CLASS_DRUID"), that class's pieces, 0 between classes. Forever's own
+-- tokens only, classic's give pieces of raids FLF leaves out. its whole list is debug-only, so one token at a time
+local FOREVER_ITEM_FIRST, TOKEN_FOR = 245000, 6
+local tokens = {}
+function AtlasLoot.TokenPieces(id)
+    if type(id) ~= "number" or id < FOREVER_ITEM_FIRST or tokens[id] == false then return nil end
+    if not (AtlasLoot.Installed() and AtlasLoot.Enabled()) then return nil end
+    if tokens[id] == nil then
+        local data = AtlasLoot.Get().Data
+        local token = type(data) == "table" and type(data.Token) == "table" and data.Token
+        local row = token and Util.SafeCall(token.GetTokenData, id)
+        local pieces = {}
+        if type(row) == "table" and row.type == TOKEN_FOR then
+            for _, value in ipairs(row) do
+                if type(value) == "number" and value > 0 then pieces[#pieces + 1] = value end
+            end
+        end
+        table.sort(pieces)
+        tokens[id] = #pieces > 0 and pieces or false
+    end
+    return tokens[id] or nil
+end
+
 -- AtlasLoot's own loader first, else the client's. done runs once
 function AtlasLoot.LoadModule(name, done)
     if ns.inCombat then return C_Timer.After(2, function() AtlasLoot.LoadModule(name, done) end) end

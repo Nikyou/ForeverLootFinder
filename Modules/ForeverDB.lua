@@ -15,6 +15,7 @@ local MAX_SKILL = 300
 -- Forever's own spells and items start here, a name shared with a classic item goes by it
 local FOREVER_SPELL_FIRST, FOREVER_ITEM_FIRST = 1000000, 245000
 local RECIPE_CLASS, LEARN_TRIGGER = 9, 6
+local MISC_CLASS = 15 -- raid tokens
 -- Season of Discovery's creatures, quests and items are still in the data, the same rules as for QuestieDB's
 local SOD_NPC_FIRST, SOD_NPC_LAST = 200000, 244999
 local SOD_QUEST_FIRST, FOREVER_QUEST_FIRST = 70000, 90000
@@ -41,6 +42,7 @@ local function newCounts()
         unused = 0,
         containers = 0,
         reputation = 0,
+        tokens = 0,
     }
 end
 
@@ -433,6 +435,27 @@ function ForeverDB.Read(D, opt)
         counts.reputation = counts.reputation + 1
     end
 
+    local function drops(id, row, sodItem)
+        local npcIDs, chances = {}, {}
+        local dropRow = list(D.drop[id])
+        for i = 1, #dropRow - 1, 2 do
+            local npcID, rate = dropRow[i], dropRow[i + 1]
+            if type(npcID) == "number" and keepNpc(npcID, sodItem) then
+                if opt.implausible and opt.implausible(npcOf(npcID), row[3], row[4]) then
+                    counts.implausible = counts.implausible + 1
+                else
+                    npcIDs[#npcIDs + 1] = npcID
+                    -- hundredths of a percent, 0 when unknown
+                    if type(rate) == "number" and rate > 0 then
+                        chances[npcID] = rate / 100
+                        counts.chances = counts.chances + 1
+                    end
+                end
+            end
+        end
+        counts.drops = counts.drops + npcEntries(out, id, "npcDrop", npcIDs, chances, npcOf, zoneName)
+    end
+
     local byName = {} -- English, lowercased: gear only
     local gear = {}
     local recipes = {} -- [spell] = recipe item
@@ -464,24 +487,7 @@ function ForeverDB.Read(D, opt)
                 local first = #out + 1
                 counts.vendors = counts.vendors + npcEntries(out, id, "vendor", keptVendors(id, sodItem), nil, npcOf, zoneName)
                 for i = first, #out do if out[i].npcID then out[i].restock = restockOf(D, out[i].npcID, id) end end
-                local drops, chances = {}, {}
-                local dropRow = list(D.drop[id])
-                for i = 1, #dropRow - 1, 2 do
-                    local npcID, rate = dropRow[i], dropRow[i + 1]
-                    if type(npcID) == "number" and keepNpc(npcID, sodItem) then
-                        if opt.implausible and opt.implausible(npcOf(npcID), row[3], row[4]) then
-                            counts.implausible = counts.implausible + 1
-                        else
-                            drops[#drops + 1] = npcID
-                            -- hundredths of a percent, 0 when unknown
-                            if type(rate) == "number" and rate > 0 then
-                                chances[npcID] = rate / 100
-                                counts.chances = counts.chances + 1
-                            end
-                        end
-                    end
-                end
-                counts.drops = counts.drops + npcEntries(out, id, "npcDrop", drops, chances, npcOf, zoneName)
+                drops(id, row, sodItem)
                 local level = D.world and D.world[id]
                 if type(level) == "number" then
                     out[#out + 1] = {id = id, kind = "world", worldDrop = true, levelMin = level > 0 and level or nil}
@@ -489,6 +495,10 @@ function ForeverDB.Read(D, opt)
                 end
                 containers(id, sodItem)
                 if not sodItem then reputation(id) end
+            elseif row[5] == MISC_CLASS and opt.token and opt.token(id) then
+                -- a raid token's drops, Index makes them its pieces' lines
+                counts.tokens = counts.tokens + 1
+                drops(id, row, false)
             end
         end
         checkpoint()
@@ -706,6 +716,7 @@ local function read()
     Util.RunSliced(function(checkpoint)
         found, counts, areas, instances, items, spells = ForeverDB.Read(db, {
             equippable = Util.Equippable,
+            token = ns.TokenPieces,
             npcName = function(id) return loc and type(loc.npc) == "table" and loc.npc[id] or nil end,
             questName = function(id) return loc and type(loc.quest) == "table" and loc.quest[id] or nil end,
             zoneName = zoneName,

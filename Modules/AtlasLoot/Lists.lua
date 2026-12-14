@@ -288,7 +288,7 @@ local function readModule(module, storage, classify, out, byName, checkpoint)
                                         end
                                     end
                                     for _, row in ipairs(rowItems(item.row, item.faction)) do
-                                        if equippable(row.id) then
+                                        if equippable(row.id) or ns.AtlasLoot.TokenPieces(row.id) then
                                             local entry = {
                                                 id = row.id,
                                                 provider = "atlasloot",

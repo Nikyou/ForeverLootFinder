@@ -103,6 +103,8 @@ end
 local function boxName(box)
     local name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(box.id)
     if type(name) ~= "string" or isSecret(name) or name == "" then name = box.name end
+    -- FDJ has no name for a token no boss drops yet: the next tooltip gets the client's
+    if not name and C_Item and C_Item.RequestLoadItemDataByID then ns.Util.SafeCall(C_Item.RequestLoadItemDataByID, box.id) end
     return name or ("#" .. tostring(box.id))
 end
 
@@ -219,6 +221,8 @@ function Tooltip.SourceText(source, dungeonByKey, withDungeon)
         if withDungeon == false or not where then return text end
         return text .. " — " .. where
     end
+    -- a raid token no addon has a boss for yet
+    if source.kind == "token" then return withNotes(boxName(source.token), {L["boss not known yet"]}) end
     if source.kind == "container" then
         local names = {}
         for i = 1, math.min(#source.boxes, MAX_BOXES) do
@@ -249,6 +253,7 @@ function Tooltip.SourceText(source, dungeonByKey, withDungeon)
         where = ns.DungeonJournal.BossName(source.bossName or "?") or "?"
     end
     local notes = {}
+    if source.token then notes[#notes + 1] = boxName(source.token) end
     if source.kind == "rare" then notes[#notes + 1] = L["rare"] end
     if source.kind == "shared" then notes[#notes + 1] = L["shared, low chance"] end
     if source.kind == "probable" then notes[#notes + 1] = L["unconfirmed"] end
@@ -363,14 +368,14 @@ end
 function Tooltip.Lines(record, dungeonByKey, opts)
     local lines = {}
     local sources = opts.sources or record.sources
-    -- FDJ's line already covers its own loot and quests, not its PvP rewards or its Tier 0.5 page
+    -- FDJ's line already covers its own loot and quests, not its PvP rewards, its Tier 0.5 page or a token's pieces
     if opts.fdjLineOn then
         local rest = {}
         for _, source in ipairs(sources) do
             -- AtlasLoot's and ATT's own places aren't FDJ's
             local place = source.dungeon and tostring(source.dungeon)
             local fdjQuest = source.kind == "quest" and place and not place:find("^al:") and not place:find("^att:")
-            local fdjLoot = source.provider == "fdj" and source.kind ~= "pvp" and not source.chainPage
+            local fdjLoot = source.provider == "fdj" and source.kind ~= "pvp" and not source.chainPage and not source.token
             if source.kind == "probable" or not (fdjLoot or fdjQuest) then rest[#rest + 1] = source end
         end
         sources = rest

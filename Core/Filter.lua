@@ -324,6 +324,8 @@ end
 local function kindOn(kind, kinds, raid)
     -- a combined item follows its dungeon's drops
     if kind == "combine" then kind = "boss" end
+    -- a raid token with no boss yet
+    if kind == "token" then return kinds.raid ~= false end
     if Index.DROP_KINDS[kind] then
         if raid then
             if kinds.raid == false then return false end

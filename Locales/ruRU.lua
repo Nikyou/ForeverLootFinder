@@ -102,6 +102,7 @@ L["+%d%% upgrade"] = "+%d%% улучшение"
 L["With: %s"] = "Вместе с: %s"
 L["(bank)"] = "(банк)"
 L["limited, every %s"] = "ограничено, раз в %s"
+L["boss not known yet"] = "босс пока неизвестен"
 
 -- Features/Reminder.lua
 L["Favourites in this dungeon"] = "Избранное в этом подземелье"

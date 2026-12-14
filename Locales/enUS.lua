@@ -95,6 +95,7 @@ L["+%d%% upgrade"] = true
 L["With: %s"] = true
 L["(bank)"] = true
 L["limited, every %s"] = true
+L["boss not known yet"] = true
 
 -- Features/Reminder.lua
 L["Favourites in this dungeon"] = true

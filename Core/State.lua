@@ -126,12 +126,16 @@ local function instantSlot(id)
     return ns.Index.SlotFromEquipLoc(equipLoc), ns.Index.TypeFromClass(classID, subclassID, equipLoc)
 end
 
+-- a raid token's pieces: FDJ's own tables, else AtlasLoot's token list
+function ns.TokenPieces(id) return ns.DungeonJournal.TokenPieces(id) or ns.AtlasLoot.TokenPieces(id) end
+
 local function switchesOff()
     local use = {
         off = {},
         noChance = {foreverdb = not ns.SourceSwitch("foreverdb", "chances") or nil},
         unobtainable = neverImplemented,
         instant = instantSlot,
+        tokens = ns.TokenPieces,
     }
     for provider, keys in pairs(ns.SOURCE_SWITCHES) do
         for _, key in ipairs(keys) do

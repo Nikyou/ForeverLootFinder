@@ -17,6 +17,7 @@ local KNOWN = {
         "fightSig", "optional", "killWith", "lootChest", "listHidden", "portraitNpcID", "probableLoot", "summonItem",
         "customIcon", "factionOnly", "lootNote", "rareLabel", "chestLabel", "children", "displayID", "killedBefore",
         "runLogHidden", "spawnQuest", "summonChain", "trackerOnlyIfKilled", "questLink", "pairNpcID", "deadWith", "rareSig",
+        "deadWithAlso", "groupNames", "groupNpcIDs", "lootSteps", "partnerEvents", "silverPortrait",
     },
     loot = {"allTrash", "tip", "dropNote", "makes", "sourceTip", "lootFirst", "byFaction"},
 }
@@ -346,6 +347,70 @@ local function readChain(fdj, add)
     end
 end
 
+-- FDJ 3.0.9's Tier 1 tokens: TIER1_TOKENS[slot][group], TIER1_GROUP[class] = group, TIER1_SETS[class] = sets with one
+-- piece per slot. a token gives each class of its group that slot's piece
+function DungeonJournal.TokenMap(fdj)
+    local tokens = type(fdj.TIER1_TOKENS) == "table" and fdj.TIER1_TOKENS or {}
+    local groups = type(fdj.TIER1_GROUP) == "table" and fdj.TIER1_GROUP or {}
+    local sets = type(fdj.TIER1_SETS) == "table" and fdj.TIER1_SETS or {}
+    local map = {}
+    for slot, ids in ipairs(tokens) do
+        for group, token in ipairs(type(ids) == "table" and ids or {}) do
+            local pieces = {}
+            for class, classGroup in pairs(groups) do
+                if classGroup == group then
+                    for _, set in ipairs(type(sets[class]) == "table" and sets[class] or {}) do
+                        local piece = type(set) == "table" and tonumber(set[slot])
+                        if piece then pieces[#pieces + 1] = piece end
+                    end
+                end
+            end
+            table.sort(pieces)
+            if type(token) == "number" and #pieces > 0 then map[token] = pieces end
+        end
+    end
+    return map
+end
+
+-- Index asks for every line it reads
+local tokenMap, tokenFdj
+function DungeonJournal.TokenPieces(id)
+    local fdj = namespace()
+    if not fdj then return nil end
+    if tokenFdj ~= fdj then tokenMap, tokenFdj = DungeonJournal.TokenMap(fdj), fdj end
+    return tokenMap[id] and DungeonJournal.Active() and tokenMap[id] or nil
+end
+
+-- every token gets a line with no boss, which Index drops where another line names the token. Loren Ravenlock's
+-- quests (TIER1Q_PAGE, not in ORDER) take the token. Index turns both into the pieces' lines
+local function readTokens(fdj, add, entries)
+    local map = DungeonJournal.TokenMap(fdj)
+    local names, ids = {}, {}
+    for _, entry in ipairs(entries) do if map[entry.id] and entry.name ~= "" then names[entry.id] = entry.name end end
+    local pageKey = fdj.TIER1Q_PAGE
+    local page = type(pageKey) == "string" and fdj.DB[pageKey]
+    for _, quest in ipairs(type(page) == "table" and type(page.quests) == "table" and page.quests or {}) do
+        local required = type(quest) == "table" and type(quest.requiredItems) == "table" and quest.requiredItems[1]
+        local token = type(required) == "table" and tonumber(required[1])
+        if token and map[token] and tonumber(quest.id) then
+            if not names[token] and type(required[2]) == "string" then names[token] = required[2] end
+            add({
+                kind = "zoneQuest",
+                id = token,
+                name = names[token] or "",
+                chainPage = pageKey,
+                questID = tonumber(quest.id),
+                questName = type(quest.name) == "string" and quest.name or "?",
+                questLevel = tonumber(quest.level),
+                reqLevel = tonumber(quest.requires),
+            })
+        end
+    end
+    for token in pairs(map) do ids[#ids + 1] = token end
+    table.sort(ids)
+    for _, token in ipairs(ids) do add({kind = "token", id = token, name = names[token] or ""}) end
+end
+
 local function unknownKeys(tbl, kind, unknown)
     for key in pairs(tbl) do
         if type(key) == "string" and not knownSets[kind][key] and not key:match("^fdj") then
@@ -507,6 +572,7 @@ function DungeonJournal.ReadData(fdj)
     end
     readPvP(fdj, add)
     readChain(fdj, add)
+    readTokens(fdj, add, data.entries)
     return data
 end
 
