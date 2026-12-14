@@ -518,6 +518,7 @@ L["One card for the whole tab, without the names it's split by."] = true
 L["Rows with names, levels and scores instead of icons."] = true
 L["loot list incomplete"] = true
 L["Raid, from AtlasLoot"] = true
+L["Tier 1 tokens, boss not known yet"] = true
 L["From AtlasLoot"] = true
 L["Shift-click: waypoint to the entrance"] = true
 L["Combined"] = true

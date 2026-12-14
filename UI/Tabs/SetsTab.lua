@@ -1,7 +1,6 @@
 -- one card per item set with pieces the character can use, like the Dungeon Journal's tier pages. the game has no
 -- piece list for a set: DungeonJournal's, AtlasLoot's and ForeverDB's set lists add the pieces no addon gives a source
--- for, marked. the "of N" is the game's own count, or ForeverDB's copy of it before every piece has loaded. the filters
--- choose the sets, a chosen set shows all its pieces
+-- for, marked. the filters choose the sets, a chosen set shows all its pieces
 local _, ns = ...
 local L = ns.L
 

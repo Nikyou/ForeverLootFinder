@@ -556,6 +556,7 @@ L["Rows with names, levels and scores instead of icons."] =
   "Строки с названиями, уровнями и оценками вместо значков."
 L["loot list incomplete"] = "список добычи неполный"
 L["Raid, from AtlasLoot"] = "Рейд, из AtlasLoot"
+L["Tier 1 tokens, boss not known yet"] = "Жетоны Тир 1, босс пока неизвестен"
 L["From AtlasLoot"] = "Из AtlasLoot"
 L["Shift-click: waypoint to the entrance"] = "Shift+щелчок: путевая точка ко входу"
 L["Combined"] = "Сборные"

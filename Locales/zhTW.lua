@@ -519,6 +519,7 @@ if not L then return end
 -- L["Rows with names, levels and scores instead of icons."] = true -- Translation missing
 -- L["loot list incomplete"] = true -- Translation missing
 -- L["Raid, from AtlasLoot"] = true -- Translation missing
+-- L["Tier 1 tokens, boss not known yet"] = true -- Translation missing
 -- L["From AtlasLoot"] = true -- Translation missing
 -- L["Shift-click: waypoint to the entrance"] = true -- Translation missing
 -- L["Combined"] = true -- Translation missing

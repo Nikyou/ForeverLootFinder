@@ -71,8 +71,9 @@ function Sets.RoleLabel(role)
         icon = icon or treeIcon
     end
     if #names < #spec[1] then return ROLE_NAMES[role], nil end
-    if not icon and C_Spell and C_Spell.GetSpellTexture then
-        icon = ns.Util.SafeCall(C_Spell.GetSpellTexture, spec[2])
+    local spell = rawget(_G, "C_Spell")
+    if not icon and type(spell) == "table" and spell.GetSpellTexture then
+        icon = ns.Util.SafeCall(spell.GetSpellTexture, spec[2])
         if ns.Util.IsSecret(icon) then icon = nil end
     end
     local name = table.concat(names, " / ")

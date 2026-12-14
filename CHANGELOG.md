@@ -1,4 +1,7 @@
 #### 1.7.4
+##### New
+* The Raids tab has a card for Tier 1 pieces whose token no boss is known to drop yet, like the gloves and legs.
+
 ##### Changed
 * Tier 1 sets show their spec beside the name, like Tier 0.5 sets.
 * The Sets tab and set window no longer show a piece count, and item tooltips no longer repeat the set line.

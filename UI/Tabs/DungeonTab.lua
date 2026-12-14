@@ -5,6 +5,9 @@ local L = ns.L
 -- FDJ's bosses first, in its order; then AtlasLoot's sections it doesn't have, in AtlasLoot's; then the rest
 local AFTER_FDJ, UNNAMED, QUESTS, COMBINED = 1000, 2000, 3000, 4000
 
+-- the card for Tier 1 pieces whose token no addon puts on a boss or in a raid (gloves and legs so far)
+local TOKENS = {}
+
 -- FDJ's own trash section, not a chest
 local function trashName(place)
     for _, boss in ipairs(place and place.bosses or {}) do if boss.kind == "trash" and not boss.chest then return boss.name end end
@@ -18,7 +21,11 @@ local function bossOrder(place, name, source)
 end
 
 -- trash with no name of its own (AtlasLoot's trash list, creatures) joins FDJ's trash section
-local function bossGroup(source, ctx)
+local function bossGroup(source, ctx, row)
+    if source.kind == "token" then
+        local slot = row.info.slot
+        return slot or "?", slot and ns.Labels.Slot(slot) or L["Other"], ns.Index.SLOT_ORDER[slot] or 99
+    end
     if source.kind == "combine" then return L["Combined"], L["Combined"], COMBINED end
     if source.kind == "quest" then
         local label = format(L["Quest: %s"], source.questName or source.section or "?")
@@ -73,6 +80,14 @@ local function placeEntries(raids)
                 }
             end
         end
+        local tokens = raids and cards[TOKENS]
+        if tokens then
+            list[#list + 1] = {
+                title = L["Tier 1 tokens, boss not known yet"],
+                info = format(L["%d items"], tokens.items),
+                groups = tokens.list,
+            }
+        end
         return list
     end
 end
@@ -82,10 +97,11 @@ local function placeSpec(key, label, raids)
         key = key,
         label = label,
         accept = function(source, ctx)
+            if source.kind == "token" then return raids end
             local place = source.dungeon and ctx.dungeonByKey[source.dungeon]
             return place ~= nil and (place.raid == true) == raids
         end,
-        card = function(source) return source.dungeon end,
+        card = function(source) return source.dungeon or TOKENS end,
         own = {raids and "raid" or "dungeon"},
         groups = {{key = "boss", label = L["Boss"], group = bossGroup}},
         entries = placeEntries(raids),
