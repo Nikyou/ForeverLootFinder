@@ -156,6 +156,20 @@ function Dump.FDJText(index, data)
     add(format("## not on this server (%d)", #failed))
     for _, text in ipairs(failed) do add(text) end
 
+    -- a token line stays only while no other line names its token: every line such a piece has
+    local tokenOnly = {}
+    for _, record in ipairs(index.records) do
+        local token, all = nil, {}
+        for _, source in ipairs(record.sources) do
+            if source.kind == "token" then token = source.token and source.token.id end
+            all[#all + 1] = format("%s/%s/%s/%s/%s", tostring(source.provider), tostring(source.kind), tostring(source.dungeon),
+                                   tostring(source.bossName), tostring(source.token and source.token.id))
+        end
+        if token then tokenOnly[#tokenOnly + 1] = format("%d<%d: %s", record.id, token, table.concat(all, " ")) end
+    end
+    add(format("## Tier 1 pieces with a token-only line (%d): piece<token: provider/kind/place/boss/token", #tokenOnly))
+    for _, text in ipairs(tokenOnly) do add(text) end
+
     local ctx = ns.FilterContext()
     local hidden = {}
     for _, record in ipairs(index.records) do
