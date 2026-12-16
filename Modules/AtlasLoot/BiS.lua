@@ -8,7 +8,7 @@ ns.AtlasLootBiS = BiS
 local ADDON = "AtlasBIStooltips"
 
 -- sliccNote.BIS: id -> {class, spec, comment}. sliccNote.Items: itemID -> {bis id -> rank}.
--- a spec ending in _P2 or _P3 is that phase, anything else is phase 1
+-- a spec ending in _P0, _P2 or _P3 is that phase, anything else is phase 1
 local function data()
     local note = rawget(_G, "sliccNote")
     if type(note) ~= "table" or type(note.BIS) ~= "table" or type(note.Items) ~= "table" then return nil end
