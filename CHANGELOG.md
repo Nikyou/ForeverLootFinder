@@ -1,3 +1,7 @@
+#### 1.7.5
+##### Fixed
+* Hyjal Summit no longer shows AtlasLoot's list of items with no known boss as if it were a boss.
+
 #### 1.7.4
 ##### New
 * The Raids tab has a card for Tier 1 pieces whose token no boss is known to drop yet, like the gloves and legs.

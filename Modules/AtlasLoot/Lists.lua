@@ -355,6 +355,8 @@ local function questWord() return localeText("Quest") end
 
 local function dungeonSection(sectionName, section)
     local text = sectionName or "?"
+    -- a raid's "UNCONFIRMED WICH BOSS DROPS THIS" list (English on every client): no boss, the user left it out
+    if text:lower():find("unconfirmed", 1, true) then return nil end
     if section.ExtraList then
         if hasWord(text, "Quest", questWord()) then
             local faction = (hasWord(text, "Horde", rawget(_G, "FACTION_HORDE")) and "Horde")
