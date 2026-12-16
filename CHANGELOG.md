@@ -1,4 +1,7 @@
 #### 1.7.5
+##### Changed
+* The Sets tab shows raid pieces even with "Raids and world bosses" off, like the Raids tab, so Tier 1 sets are whole.
+
 ##### Fixed
 * Hyjal Summit no longer shows AtlasLoot's list of items with no known boss as if it were a boss.
 * Weapon scores no longer come out a tenth off.

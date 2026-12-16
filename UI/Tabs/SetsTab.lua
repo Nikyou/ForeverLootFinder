@@ -27,9 +27,11 @@ local function wholeSets(state)
     return loose
 end
 
+-- raid pieces count whatever "Raids and world bosses" says: Tier 1's gloves and legs have no other source
 local function rows(slot, ctx)
+    local filters = ns.MainWindow.Filters("sets")
     local shown
-    shown, ctx = ns.MainWindow.Rows(nil, slot, nil, ctx)
+    shown, ctx = ns.MainWindow.Rows(nil, slot, nil, ctx, filters)
     wipe(maybePieces)
     for _, row in ipairs(shown) do
         if row.status == "unknown" and not row.info.loaded and row.record.id > 0 then
@@ -58,9 +60,8 @@ local function rows(slot, ctx)
     end
     -- the search box and the level limit are read from the context, not the filters
     local looseCtx = setmetatable({search = "", maxLevel = false}, {__index = ctx})
-    local whole = ns.Filter.Run(records, ns.Items.Info, wholeSets(ns.Filters()), looseCtx)
+    local whole = ns.Filter.Run(records, ns.Items.Info, wholeSets(filters), looseCtx)
     -- a piece the filters would hide stays, greyed (red when it's only the level), and its tooltip says why
-    local filters = ns.Filters()
     local noLevel = setmetatable({maxLevel = false}, {__index = ctx})
     for _, row in ipairs(whole) do
         if not passed[row.record] then
@@ -116,6 +117,7 @@ ns.Cards.Tab({
     key = "sets",
     label = L["Sets"],
     wholeItems = true,
+    own = {"raid"},
     -- every source of an item puts it on the same card, the card view counts it once
     accept = function(_, _, row) return setOf(row) ~= nil end,
     card = function(_, _, row)
