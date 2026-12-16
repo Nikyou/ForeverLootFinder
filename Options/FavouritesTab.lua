@@ -77,33 +77,6 @@ local function characterItems()
     return items
 end
 
-local function refresh()
-    controls.defaultTier:SetValue(F().DefaultTier(), true)
-    if not selected or not ns.addon.db.global.characters[selected] then selected = ns.charKey end
-    controls.character:SetValue(selected, true)
-    controls.delete:SetEnabled(selected ~= ns.charKey)
-    local tiers = F().TiersFor(selected)
-    for i, row in ipairs(controls.tiers) do
-        local tier = tiers[i]
-        row:SetShown(tier ~= nil)
-        if tier then
-            row.key = tier.key
-            W.SetStar(row.star, tier.key)
-            row.label:SetText(F().TierColor(tier.key) .. tier.label .. "|r")
-            -- the three are everyone's
-            for _, button in ipairs(row.buttons) do button:SetShown(tier.charKey ~= nil) end
-            row.buttons[2]:SetShown(tier.charKey ~= nil and Options.HasColourPicker())
-        end
-    end
-    controls.newTier:SetEnabled(#tiers - #F().TIERS < F().MAX_OWN)
-    local hasFDJ = F().HasFDJList()
-    controls.fdj:SetShown(hasFDJ)
-    controls.fdjTitle:SetShown(hasFDJ)
-    controls.fdjHelp:SetShown(hasFDJ)
-    refreshBiS()
-    refreshGuide()
-end
-
 -- buttons right to left: Delete, Colour. the star opens Blizzard's icon popup, which renames an own tier too
 local function tierRow(parent)
     local row = CreateFrame("Frame", nil, parent)
@@ -142,6 +115,38 @@ local function tierRow(parent)
     return row
 end
 
+local function refresh()
+    controls.defaultTier:SetValue(F().DefaultTier(), true)
+    if not selected or not ns.addon.db.global.characters[selected] then selected = ns.charKey end
+    controls.character:SetValue(selected, true)
+    controls.delete:SetEnabled(selected ~= ns.charKey)
+    local tiers = F().TiersFor(selected)
+    for i = #controls.tiers + 1, #tiers do
+        controls.tiers[i] = tierRow(controls.tierList)
+        controls.tiers[i]:SetPoint("TOPLEFT", 0, -(i - 1) * 26)
+    end
+    controls.shownTiers = #tiers
+    for i, row in ipairs(controls.tiers) do
+        local tier = tiers[i]
+        row:SetShown(tier ~= nil)
+        if tier then
+            row.key = tier.key
+            W.SetStar(row.star, tier.key)
+            row.label:SetText(F().TierColor(tier.key) .. tier.label .. "|r")
+            -- the three are everyone's
+            for _, button in ipairs(row.buttons) do button:SetShown(tier.charKey ~= nil) end
+            row.buttons[2]:SetShown(tier.charKey ~= nil and Options.HasColourPicker())
+        end
+    end
+    controls.newTier:SetEnabled(#tiers - #F().TIERS < F().MAX_OWN)
+    local hasFDJ = F().HasFDJList()
+    controls.fdj:SetShown(hasFDJ)
+    controls.fdjTitle:SetShown(hasFDJ)
+    controls.fdjHelp:SetShown(hasFDJ)
+    refreshBiS()
+    refreshGuide()
+end
+
 local function create(parent)
     local left = W.Column(parent, 0, Options.COLUMN)
     left.title(L["Characters"])
@@ -168,11 +173,11 @@ local function create(parent)
     left.help(
       L["BiS, Must have and Nice to have are every character's, the rest the selected one's own. An item can be in several: right-click it."],
       0)
-    controls.tiers = {}
-    for i = 1, #F().TIERS + F().MAX_OWN do
-        controls.tiers[i] = tierRow(parent)
-        left.place(controls.tiers[i], 26)
-    end
+    -- rows are made as the character's tiers need them
+    controls.tiers, controls.shownTiers = {}, 0
+    controls.tierList = CreateFrame("Frame", nil, parent)
+    controls.tierList:SetSize(Options.COLUMN, 1)
+    left.row(function() return controls.shownTiers * 26 end, {{controls.tierList, 0}})
     controls.newTier = left.button(L["New tier..."], function() Options:NewTier(selected) end, 34)
 
     local right = W.Column(parent, Options.RIGHT, Options.COLUMN)
@@ -194,7 +199,9 @@ local function create(parent)
     controls.fdj = right.button(L["Import FDJ favourites"], function() Options:ImportFDJ() end, 30)
 
     right.title(L["AtlasLoot BiS lists"])
-    right.help(L["Adds a list's items as \"BiS\". Nothing is imported until you click."], 0)
+    right.help(
+      L["Makes two tiers for a list, its BiS and its Nice to have: each slot's best item goes in the first, the rest in the second. Nothing is imported until you click."],
+      0)
     controls.bis = W.Dropdown(parent, Options.COLUMN - 20, bisItems, function(value) bisList = value end)
     right.place(controls.bis, 34)
     controls.bisImport = right.button(L["Import BiS list"], function()

@@ -1,3 +1,8 @@
+#### 1.7.6
+##### Changed
+* Importing an AtlasLoot BiS list makes two tiers for it, its BiS and its Nice to have: each slot's best item goes in the first, the rest in the second.
+* A character can have up to 100 tiers of their own, up from 12.
+
 #### 1.7.5
 ##### Changed
 * The Sets tab shows raid pieces even with "Raids and world bosses" off, like the Raids tab, so Tier 1 sets are whole.

@@ -153,7 +153,8 @@ if not L then return end
 -- L["Merge"] = true -- Translation missing
 -- L["Nothing new to import."] = true -- Translation missing
 -- L["Copy this character's Dungeon Journal favourites as \"Nice to have\"?"] = true -- Translation missing
--- L["Add %s to your favourites as \"BiS\"?"] = true -- Translation missing
+-- L["Add %s to your favourites? Each slot's best item goes in \"%s\", the rest in \"%s\"."] = true -- Translation missing
+-- L["No room for its tiers: delete one first. A character can have %d of its own."] = true -- Translation missing
 -- L["New tier"] = true -- Translation missing
 -- L["Couldn't make it: the name is empty or taken, or there are %d already."] = true -- Translation missing
 -- L["A tier of %s's own. An item can be in several."] = true -- Translation missing
@@ -606,7 +607,7 @@ if not L then return end
 -- L["Click adds items with this tier:"] = true -- Translation missing
 -- L["It has no lists for your class yet."] = true -- Translation missing
 -- L["AtlasLoot BiS lists"] = true -- Translation missing
--- L["Adds a list's items as \"BiS\". Nothing is imported until you click."] = true -- Translation missing
+-- L["Makes two tiers for a list, its BiS and its Nice to have: each slot's best item goes in the first, the rest in the second. Nothing is imported until you click."] = true -- Translation missing
 -- L["Import BiS list"] = true -- Translation missing
 -- L["Delete the tier \"%s\"? Its items stay in their other tiers, or stop being favourites."] = true -- Translation missing
 -- L["Colour"] = true -- Translation missing

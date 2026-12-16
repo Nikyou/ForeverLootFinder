@@ -119,8 +119,15 @@ function Menu.Row(owner, record, row, charKey)
         if id then
             local function isTier(tier) return ns.Favourites.Has(id, tier, charKey) end
             local function setTier(tier) ns.Favourites.SetTier(id, tier, not isTier(tier), charKey) end
-            for _, tier in ipairs(ns.Favourites.TiersFor(charKey)) do
-                root:CreateCheckbox(ns.Favourites.TierColor(tier.key) .. tier.label .. "|r", isTier, setTier, tier.key)
+            local tiers = ns.Favourites.TiersFor(charKey)
+            -- a long list goes in a submenu that scrolls, the menu's other lines stay in reach
+            local menu = root
+            if #tiers > 15 then
+                menu = root:CreateButton(L["Tiers"])
+                menu:SetScrollMode(400)
+            end
+            for _, tier in ipairs(tiers) do
+                menu:CreateCheckbox(ns.Favourites.TierColor(tier.key) .. tier.label .. "|r", isTier, setTier, tier.key)
             end
             root:CreateButton(L["New tier..."], function() ns.Options:NewTier(charKey, id) end)
             if ns.Favourites.Get(id, charKey) then

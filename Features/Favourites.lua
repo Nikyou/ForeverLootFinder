@@ -20,7 +20,7 @@ Favourites.PALETTE = {
     {0.25, 0.9, 0.35}, {1, 0.3, 0.3}, {1, 0.9, 0.25}, {0.3, 0.9, 0.9}, {1, 0.5, 0.8}, {0.65, 0.45, 1}, {0.8, 0.8, 0.8},
     {0.7, 0.55, 0.3},
 }
-Favourites.MAX_OWN = 12
+Favourites.MAX_OWN = 100
 
 local PREFIX = "!FLFF1!"
 local PAYLOAD_VERSION = 1
@@ -475,11 +475,48 @@ function Favourites.FDJPlan()
     return Favourites.PlanImport(ns.DungeonJournal.FavouriteItems(), Favourites.List(), Favourites.CanAdd)
 end
 
-function Favourites.BiSPlan(list) return Favourites.PlanImport(list.items, Favourites.List(), Favourites.CanAdd) end
+-- AtlasLoot ranks each slot's items from 1: the first goes in the list's own BiS tier, the others in its Nice to have.
+-- the tiers are made on the first import and found by name after
+function Favourites.BiSTierNames(list)
+    return format("AL (%s) %s", list.spec, L["BiS"]), format("AL (%s) %s", list.spec, L["Nice to have"])
+end
 
+local function tierNamed(label, charKey)
+    for _, tier in ipairs(Favourites.TiersFor(charKey)) do if tier.label == label then return tier.key end end
+end
+
+function Favourites.BiSPlan(list, charKey)
+    local best, rest = Favourites.BiSTierNames(list)
+    local plan = Favourites.PlanImport(list.items, nil, Favourites.CanAdd)
+    plan.labels, plan.charKey = {}, charKey or ns.charKey
+    for _, item in ipairs(list.items) do plan.labels[item.id] = item.rank == 1 and best or rest end
+    local new, needed = {}, {}
+    for _, id in ipairs(plan.new) do
+        local key = tierNamed(plan.labels[id], plan.charKey)
+        if key and Favourites.Has(id, key, plan.charKey) then
+            plan.existing[#plan.existing + 1] = id
+        else
+            new[#new + 1] = id
+            if not key then needed[plan.labels[id]] = true end
+        end
+    end
+    plan.new, plan.missing = new, 0
+    for _ in pairs(needed) do plan.missing = plan.missing + 1 end
+    return plan
+end
+
+-- false when there's no room for its tiers
 function Favourites.ApplyBiS(plan)
-    Favourites.ApplyImport(global().favourites, ns.charKey, plan, "BIS")
+    if #Favourites.OwnTiers(plan.charKey) + plan.missing > Favourites.MAX_OWN then return false end
+    local store, keys = global().favourites, {}
+    for _, id in ipairs(plan.new) do
+        local label = plan.labels[id]
+        keys[label] = keys[label] or tierNamed(label, plan.charKey) or Favourites.CreateTier(label, plan.charKey)
+        local value = Favourites.GetIn(store, plan.charKey, id)
+        Favourites.SetIn(store, plan.charKey, id, value and value .. "," .. keys[label] or keys[label])
+    end
     ns.FireChange("favourites")
+    return true
 end
 
 function Favourites.FDJSummary(plan)

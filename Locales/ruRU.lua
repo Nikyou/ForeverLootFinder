@@ -167,7 +167,10 @@ L["Merge"] = "Объединить"
 L["Nothing new to import."] = "Нечего импортировать."
 L["Copy this character's Dungeon Journal favourites as \"Nice to have\"?"] =
   "Скопировать избранное Dungeon Journal этого персонажа как «Желательно»?"
-L["Add %s to your favourites as \"BiS\"?"] = "Добавить %s в избранное как «БиС»?"
+L["Add %s to your favourites? Each slot's best item goes in \"%s\", the rest in \"%s\"."] =
+  "Добавить %s в избранное? Лучший предмет каждого слота пойдёт в «%s», остальные — в «%s»."
+L["No room for its tiers: delete one first. A character can have %d of its own."] =
+  "Нет места для его приоритетов: сначала удалите один. У персонажа может быть не больше %d своих."
 L["New tier"] = "Новый приоритет"
 L["Couldn't make it: the name is empty or taken, or there are %d already."] =
   "Не получилось: название пустое или занято, или их уже %d."
@@ -655,8 +658,8 @@ L["The selected character's favourites and tiers, as a string."] =
 L["Click adds items with this tier:"] = "Щелчок добавляет с приоритетом:"
 L["It has no lists for your class yet."] = "Для вашего класса списков пока нет."
 L["AtlasLoot BiS lists"] = "Списки БиС из AtlasLoot"
-L["Adds a list's items as \"BiS\". Nothing is imported until you click."] =
-  "Добавляет предметы списка как «БиС». Без нажатия ничего не импортируется."
+L["Makes two tiers for a list, its BiS and its Nice to have: each slot's best item goes in the first, the rest in the second. Nothing is imported until you click."] =
+  "Создаёт для списка два приоритета, его «БиС» и «Желательно»: лучший предмет каждого слота идёт в первый, остальные — во второй. Без нажатия ничего не импортируется."
 L["Import BiS list"] = "Импорт списка БиС"
 L["Delete the tier \"%s\"? Its items stay in their other tiers, or stop being favourites."] =
   "Удалить приоритет «%s»? Его предметы останутся в других приоритетах или уйдут из избранного."

@@ -427,7 +427,13 @@ function Options:ImportBiS(list)
         self:ShowMessage(L["Nothing new to import."] .. "\n\n" .. F.FDJSummary(plan))
         return
     end
-    self:Confirm(format(L["Add %s to your favourites as \"BiS\"?"], ns.AtlasLootBiS.Label(list)) .. "\n\n" .. F.FDJSummary(plan),
+    if #F.OwnTiers(ns.charKey) + plan.missing > F.MAX_OWN then
+        return self:ShowMessage(format(L["No room for its tiers: delete one first. A character can have %d of its own."],
+                                       F.MAX_OWN))
+    end
+    local best, rest = F.BiSTierNames(list)
+    self:Confirm(format(L["Add %s to your favourites? Each slot's best item goes in \"%s\", the rest in \"%s\"."],
+                        ns.AtlasLootBiS.Label(list), best, rest) .. "\n\n" .. F.FDJSummary(plan),
                  {{label = L["Import"], onClick = function() F.ApplyBiS(plan) end}, {label = L["Cancel"]}})
 end
 
