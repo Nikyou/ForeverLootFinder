@@ -1,6 +1,7 @@
 #### 1.7.5
 ##### Fixed
 * Hyjal Summit no longer shows AtlasLoot's list of items with no known boss as if it were a boss.
+* Weapon scores no longer come out a tenth off.
 
 #### 1.7.4
 ##### New

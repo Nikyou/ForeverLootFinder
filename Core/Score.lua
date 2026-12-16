@@ -6,7 +6,7 @@ local Score = {}
 ns.Score = Score
 
 -- bump when a score would come out different: the saved values of every scale start over
-Score.VERSION = 1
+Score.VERSION = 2
 
 -- rating per 1% (defense: per point of "Increased Defense +5"). Forever's "%" equip spells divide by these in their own
 -- text (hit /10, crit /14, block /5, expertise /10); parry, dodge and defense from GetItemStats on items with such a
@@ -128,8 +128,16 @@ local UNUSABLE = -1000000
 
 local function add(stats, key, amount) if amount and amount ~= 0 then stats[key] = (stats[key] or 0) + amount end end
 
+-- Pawn works DPS out from the tooltip's whole damage numbers; GetItemStats' DPS comes from the exact ones
+local function pawnDps(item)
+    if item.speed and item.speed > 0 and (item.minDamage or item.maxDamage) then
+        return ((item.minDamage or 0) + (item.maxDamage or 0)) / item.speed / 2
+    end
+    return item.dps
+end
+
 local function weapon(stats, prefix, item)
-    add(stats, prefix .. "Dps", item.dps)
+    add(stats, prefix .. "Dps", pawnDps(item))
     add(stats, prefix .. "Speed", item.speed)
     add(stats, prefix .. "MinDamage", item.minDamage)
     add(stats, prefix .. "MaxDamage", item.maxDamage)
@@ -168,7 +176,7 @@ end
 function Score.DamageValue(item, weights, normalization, total)
     local hand = HANDS[item.equipLoc]
     if not hand or hand == "Ranged" or not item.dps then return 0 end
-    local damage, stats = {dps = item.dps, minDamage = item.minDamage, maxDamage = item.maxDamage}, {}
+    local damage, stats = {dps = pawnDps(item), minDamage = item.minDamage, maxDamage = item.maxDamage}, {}
     weapon(stats, "", damage)
     weapon(stats, hand, damage)
     weapon(stats, "Melee", damage)
