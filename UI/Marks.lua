@@ -86,7 +86,8 @@ Marks.LIST = {
         create = texture(nil, 14),
         show = function(region, item, env)
             local id = item.row.record.id
-            local tier = env.stars and id > 0 and ns.Favourites.Get(id)
+            -- on the Favourites tab, the tier of the card it's on
+            local tier = env.stars and id > 0 and (item.row.starTier or ns.Favourites.Get(id))
             if tier then ns.Widgets.SetStar(region, tier) end
             return tier and true or false
         end,

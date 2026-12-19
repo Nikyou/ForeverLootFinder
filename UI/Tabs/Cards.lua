@@ -1,4 +1,4 @@
--- the card view behind every tab except By slot and Favourites
+-- the card view behind every tab except By slot, and Favourites with List view off
 local _, ns = ...
 local L = ns.L
 local W, Style, Labels = ns.Widgets, ns.Style, ns.Labels

@@ -123,7 +123,7 @@ local defaults = {
         -- a column with no data hides whatever the choice
         columns = {upgrade = true, pawn = true, weapon = true, chance = true, source = true, price = false},
         -- off: every favourite shows, only the search box narrows them
-        favouritesTab = {useFilters = false, group = "place"},
+        favouritesTab = {useFilters = false, group = "place", list = false},
         tabs = {dungeon = true, raids = true, quests = true, crafts = true, reputation = true, pvp = true, events = true},
         craftTab = {learnedFirst = true},
         -- priority = {drops = "fdj>atlasloot", ...}, see Core/State.lua

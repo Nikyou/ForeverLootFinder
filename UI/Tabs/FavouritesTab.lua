@@ -24,7 +24,7 @@ end
 local function create(parent)
     ui.charLabel = W.Label(parent, L["Character:"], 11, Style.MUTED)
     ui.charLabel:SetPoint("TOPLEFT", 4, -6)
-    ui.character = W.Dropdown(parent, 170, characterItems, function(value)
+    ui.character = W.Dropdown(parent, 140, characterItems, function(value)
         shown = value ~= ns.charKey and value or nil
         ns.FireChange("filters")
     end)
@@ -44,6 +44,11 @@ local function create(parent)
         ns.FireChange("filters")
     end)
     ui.filters:SetPoint("LEFT", ui.group, "RIGHT", 14, 0)
+    ui.asList = W.SmallCheck(parent, L["List view"], L["Rows with names, levels and scores instead of icons."], function(on)
+        ns.addon.db.profile.favouritesTab.list = on
+        ns.FireChange("view")
+    end)
+    ui.asList:SetPoint("LEFT", ui.filters, "RIGHT", ui.filters.Text:GetStringWidth() + 16, 0)
     -- export, import and FDJ's list in one menu: the bar has no room for three buttons in a narrow window
     ui.share = W.Button(parent, L["Share"], nil, 22, function(self)
         ns.Widgets.ContextMenu(self, function(_, root)
@@ -65,6 +70,7 @@ local function create(parent)
     W.AddInfoTooltip(ui.add, L["Add item"], L["Any wearable item, even one no addon lists. It shows only here."])
     ui.list = ns.SlotTab.CreateList(parent, function(key) ns.MainWindow.SetSort(key) end)
     ui.list:Place(-34, 0, 0, 0)
+    ui.cards = ns.Cards.Create(parent, 34)
 end
 
 local function refresh(ctx, kinds)
@@ -169,35 +175,54 @@ local function refresh(ctx, kinds)
             table.insert(entry.groups[place].rows, row)
         end
     end
-    local list = {}
+    local list, cards = {}, {}
     for _, tier in ipairs(ns.Favourites.TiersFor(key)) do
         local entry = byTier[tier.key]
         if entry then
-            list[#list + 1] = {
-                header = ns.Favourites.IconText(tier.key) .. " " .. ns.Favourites.TierColor(tier.key) .. tier.label .. "|r",
-            }
+            local title = ns.Favourites.IconText(tier.key) .. " " .. ns.Favourites.TierColor(tier.key) .. tier.label .. "|r"
+            list[#list + 1] = {header = title}
+            local card = {title = title, groups = {}, inline = bySlot}
+            local count = 0
             table.sort(entry.order, function(a, b)
                 if a.order ~= b.order then return a.order < b.order end
                 return a.label < b.label
             end)
             for _, group in ipairs(entry.order) do
                 list[#list + 1] = {header = group.label, indent = 1}
+                local copies = {}
                 for _, row in ipairs(group.rows) do
                     -- a copy each: an item in two tiers shows each heading's star
                     local copy = {}
                     for k, v in pairs(row) do copy[k] = v end
                     copy.starTier = tier.key
                     list[#list + 1] = copy
+                    copies[#copies + 1] = copy
                 end
+                card.groups[#card.groups + 1] = {label = group.label, rows = copies}
+                count = count + #copies
             end
+            card.info = format(L["%d items"], count)
+            cards[#cards + 1] = card
         end
     end
     ns.MainWindow.shownCount = #rows
     ns.MainWindow.shownText = format(L["%d of %d favourites shown"], #rows, total)
     local empty = total == 0 and L["No favourites yet. Click an item to add it."] or L["No favourites match the filters."]
-    local toTop = (kinds and kinds.tab) or ui.shownKey ~= key
-    ui.shownKey = key
-    ui.list:SetRows(list, ns.MainWindow.RowOptions(key, nil, ctx), empty, toTop)
+    local asList = ns.addon.db.profile.favouritesTab.list == true
+    ui.asList:SetChecked(asList)
+    local toTop = (kinds and kinds.tab) or ui.shownKey ~= key or ui.shownAsList ~= asList
+    ui.shownKey, ui.shownAsList = key, asList
+    ui.list:SetShown(asList)
+    ui.cards.scroll:SetShown(not asList)
+    if asList then
+        ui.cards.empty:Hide()
+        ui.list:SetRows(list, ns.MainWindow.RowOptions(key, nil, ctx), empty, toTop)
+    else
+        ui.cards:Render(cards, ns.MainWindow.RowOptions(key, nil, ctx), ns.Marks.Env(ctx, "favourites", useFilters))
+        if toTop then ui.cards:ScrollToTop() end
+        ui.cards.empty:SetText(empty)
+        ui.cards.empty:SetShown(#rows == 0)
+    end
 end
 
 table.insert(ns.MainTabs, {key = "favourites", label = L["Favourites"], Create = create, Refresh = refresh, CharKey = charKey})
