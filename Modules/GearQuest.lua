@@ -50,6 +50,13 @@ local STATS = {
     parry = {"PARRY"},
     blockRating = {"BLOCK"},
     blockValue = {"BLOCKVALUE"},
+    spellPen = {"SPELLPEN"},
+    resArcane = {"ARCANERES"},
+    resFire = {"FIRERES"},
+    resFrost = {"FROSTRES"},
+    resNature = {"NATURERES"},
+    resShadow = {"SHADOWRES"},
+    -- before 1.5.0, one weight for every school
     resist = {"ARCANERES", "FIRERES", "FROSTRES", "NATURERES", "SHADOWRES"},
 }
 local RANGED = {INVTYPE_RANGED = true, INVTYPE_RANGEDRIGHT = true, INVTYPE_THROWN = true}
