@@ -115,9 +115,17 @@ function Filter.CharacterContext(character)
     return ctx
 end
 
--- "class" and "race" are final, "faction" is up to the faction filter. class quests often have one copy per race
+-- "class" and "race" are final, "faction" is up to the faction filter. class quests often have one copy per race.
+-- classOnly: a class, or a list of them (Quel'Serrar's quest is for warriors and paladins)
 function Filter.SourceBlock(source, ctx)
-    if source.classOnly and source.classOnly ~= ctx.class then return "class" end
+    local only = source.classOnly
+    if type(only) == "table" then
+        local allowed = false
+        for _, class in ipairs(only) do allowed = allowed or class == ctx.class end
+        if not allowed then return "class" end
+    elseif only and only ~= ctx.class then
+        return "class"
+    end
     local mask = source.classMask
     if mask and mask > 0 and ctx.classBit and not Filter.HasBit(mask, ctx.classBit) then return "class" end
     mask = source.raceMask

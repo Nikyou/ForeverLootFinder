@@ -400,9 +400,11 @@ function DungeonJournal.TierRole(itemID)
 end
 
 -- every token gets a line with no boss, which Index drops where another line names the token. Loren Ravenlock's
--- quests (TIER1Q_PAGE, not in ORDER) take the token. Index turns both into the pieces' lines
+-- quests (TIER1Q_PAGE, not in ORDER) take the token. Index turns both into the pieces' lines. since FDJ 3.0.12 each
+-- class has its own quest, for its own pieces; an ID below 0 stands in for one FDJ learns in game
 local function readTokens(fdj, add, entries)
     local map = DungeonJournal.TokenMap(fdj)
+    local sets = type(fdj.TIER1_SETS) == "table" and fdj.TIER1_SETS or {}
     local names, ids = {}, {}
     for _, entry in ipairs(entries) do if map[entry.id] and entry.name ~= "" then names[entry.id] = entry.name end end
     local pageKey = fdj.TIER1Q_PAGE
@@ -412,16 +414,31 @@ local function readTokens(fdj, add, entries)
         local token = type(required) == "table" and tonumber(required[1])
         if token and map[token] and tonumber(quest.id) then
             if not names[token] and type(required[2]) == "string" then names[token] = required[2] end
-            add({
-                kind = "zoneQuest",
-                id = token,
-                name = names[token] or "",
-                chainPage = pageKey,
-                questID = tonumber(quest.id),
-                questName = type(quest.name) == "string" and quest.name or "?",
-                questLevel = tonumber(quest.level),
-                reqLevel = tonumber(quest.requires),
-            })
+            local classes = type(quest.classOnly) == "table" and quest.classOnly or {}
+            local class = #classes == 1 and type(classes[1]) == "string" and classes[1]:upper() or nil
+            local slot = tonumber(quest.fdjSlot)
+            local pieces = {token}
+            if class and slot then
+                pieces = {}
+                for _, set in ipairs(type(sets[class]) == "table" and sets[class] or {}) do
+                    local piece = type(set) == "table" and tonumber(set[slot])
+                    if piece then pieces[#pieces + 1] = piece end
+                end
+            end
+            for _, id in ipairs(pieces) do
+                add({
+                    kind = "zoneQuest",
+                    id = id,
+                    name = id == token and names[token] or "",
+                    token = id ~= token and {id = token, name = names[token]} or nil,
+                    chainPage = pageKey,
+                    questID = tonumber(quest.id) > 0 and tonumber(quest.id) or nil,
+                    questName = type(quest.name) == "string" and quest.name or "?",
+                    questLevel = tonumber(quest.level),
+                    reqLevel = tonumber(quest.requires),
+                    classOnly = class,
+                })
+            end
         end
     end
     for token in pairs(map) do ids[#ids + 1] = token end
@@ -569,6 +586,11 @@ function DungeonJournal.ReadData(fdj)
             for _, quest in ipairs(type(dungeon.quests) == "table" and dungeon.quests or {}) do
                 if type(quest) == "table" then
                     local faction = Util.Side(quest.faction)
+                    local classes = type(quest.classOnly) == "string" and {quest.classOnly} or quest.classOnly
+                    local classOnly = {}
+                    for _, class in ipairs(type(classes) == "table" and classes or {}) do
+                        if type(class) == "string" then classOnly[#classOnly + 1] = class:upper() end
+                    end
                     local base = {
                         dungeon = key,
                         kind = "quest",
@@ -577,7 +599,7 @@ function DungeonJournal.ReadData(fdj)
                         questID = tonumber(quest.id),
                         questLevel = tonumber(quest.level),
                         reqLevel = tonumber(quest.requires),
-                        classOnly = type(quest.classOnly) == "string" and quest.classOnly:upper() or nil,
+                        classOnly = #classOnly > 1 and classOnly or classOnly[1],
                     }
                     for _, field in ipairs(QUEST_REWARD_FIELDS) do
                         for _, item in ipairs(type(quest[field]) == "table" and quest[field] or {}) do
