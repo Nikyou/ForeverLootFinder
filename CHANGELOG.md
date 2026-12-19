@@ -1,17 +1,18 @@
 #### 1.7.6
 ##### New
-* Scores can count gear that gives more at Night, during the Day or on Water: pick the time in the new Time dropdown, and tick Water under Area.
+* The Favourites tab shows icons, a card per tier. Tick List view for the rows.
+* Scores can count gear that gives more at Night, by Day or on Water: pick the time in the new Time dropdown and tick Water under Area.
 
 ##### Changed
-* Area takes several kinds at once, as a place can be forest, mountainous and snowy together.
-* With GearQuest, items with a random bonus ("of the Owl") score with their best bonus for your scale; a copy you own scores as it is, and its tooltip names the best bonus too.
-* Importing an AtlasLoot BiS list makes two tiers for it, its BiS and its Nice to have: each slot's best item goes in the first, the rest in the second.
-* A character can have up to 100 tiers of their own, up from 12.
-* The dungeon reminder and the drop alert leave out favourites you already have.
+* Area takes several kinds at once, as a place can be forest, mountainous and snowy.
+* With GearQuest, items with a random bonus ("of the Owl") score with their best bonus for your scale; a copy you own scores as it is.
+* Importing an AtlasLoot BiS list makes two tiers: BiS with each slot's best item, Nice to have with the rest.
+* Characters can have up to 100 tiers of their own, up from 12.
+* The dungeon reminder and the drop alert skip favourites you already have.
 
 ##### Fixed
-* Tier 1 pieces show only their own class's token quest, now that DungeonJournal has one for every class and piece.
-* GearQuest scores count resistances and spell penetration again with GearQuest 1.5.
+* Tier 1 pieces show only your class's token quest.
+* GearQuest 1.5 scores count resistances and spell penetration again.
 * Quel'Serrar's quest shows only for warriors and paladins.
 * Items in the dungeon reminder show in their quality colour, not white.
 
