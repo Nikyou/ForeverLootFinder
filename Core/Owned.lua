@@ -543,10 +543,11 @@ end
 function Owned.Env(scale, class, level)
     local dualWield = DUAL_WIELD[class] ~= nil and (level or 1) >= DUAL_WIELD[class]
     local Scoring = ns.Scoring
-    local creature, area
-    if scale then creature, area = Scoring.Target() end
+    local creature, areas, time
+    if scale then creature, areas, time = Scoring.Target() end
     local key = table.concat({
-        tostring(scale), tostring(dualWield), tostring(creature), tostring(area), tostring(class), tostring(level),
+        tostring(scale), tostring(dualWield), tostring(creature), table.concat(areas or {}, ","), tostring(time), tostring(class),
+        tostring(level),
     }, "\001")
     if envCache[key] then return envCache[key] end
     local usePawn = scale and Scoring.IsReady() and Scoring.Exists(scale)

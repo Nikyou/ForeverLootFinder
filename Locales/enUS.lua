@@ -253,6 +253,9 @@ L["not an upgrade"] = true
 L["Score"] = true
 L["Pick a scale at the top."] = true
 L["Scores count base stats only; the bonus is random."] = true
+L["Scored with its best bonus: %s."] = true
+L["Scored as yours: %s."] = true
+L["Best bonus: %s, %.1f."] = true
 L["Scores don't count set bonuses."] = true
 L["Not scored yet."] = true
 L["Source unknown: no addon lists where it comes from."] = true
@@ -466,7 +469,11 @@ L["Creature type"] = true
 L["Scores count what gear adds against this creature type."] = true
 L["Area:"] = true
 L["Area type"] = true
-L["Scores count what gear adds in this kind of area."] = true
+L["Scores count what gear adds in the kinds of area ticked."] = true
+L["%d picked"] = true
+L["Time:"] = true
+L["Time of day"] = true
+L["Scores count what gear adds at this time of day."] = true
 L["Beast"] = true
 L["Demon"] = true
 L["Dragonkin"] = true
@@ -488,7 +495,10 @@ L["Marsh"] = true
 L["Cavernous"] = true
 L["Underground"] = true
 L["Strongholds and Cities"] = true
--- the creature and area dropdowns' first entry: "None", its own key for the translations
+L["Water"] = true
+L["Day"] = true
+L["Night"] = true
+-- the creature, area and time dropdowns' first entry: "None", its own key for the translations
 L["None (no creature or area)"] = "None"
 
 -- UI/Tabs/SlotTab.lua
@@ -805,7 +815,7 @@ L["Tint what I'm wearing"] = true
 L["Tint what I own"] = true
 L["On every tab. Owned: bags, bank and, with Syndicator, mail."] = true
 L["Scores, like Pawn's"] = true
-L["In brackets: with the creature and area picked."] = true
+L["In brackets: with the creature, areas and time picked."] = true
 L["Only where Pawn shows scores"] = true
 L["Each of Pawn's scales, where the number differs from Pawn's."] = true
 L["Scores"] = true

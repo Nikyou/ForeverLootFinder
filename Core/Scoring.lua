@@ -30,6 +30,8 @@ local listeners = {}
 local changePending = false
 -- [scale] = {weights, normalization, total} of a Pawn scale
 local ownWeights = {}
+-- [scale .. id] = {value, roll}: the best random bonus of an item not owned
+local bestRolls = {}
 -- [scale .. link] = value of an owned copy with a random bonus, this session
 local linkValues = {}
 Scoring.timing = {count = 0, ms = 0, lastPassMs = nil, longestFrame = 0, fromCache = 0, own = 0, ownMs = 0, toPawn = 0}
@@ -90,11 +92,19 @@ end
 
 local function usesOwn(scale) return not isGearQuest(scale) and not Scoring.UsesPawn(scale) end
 
--- the creature type and area picked beside the scale, nil for none
+-- the creature type, areas (a sorted list) and time of day picked beside the scale, nil for none
 function Scoring.Target()
     local target = ns.addon and ns.addon.db.char.target
-    if type(target) ~= "table" then return nil, nil end
-    return target.creature, target.area
+    if type(target) ~= "table" then return nil, nil, nil end
+    local areas
+    for area, on in pairs(type(target.areas) == "table" and target.areas or {}) do
+        if on then
+            areas = areas or {}
+            areas[#areas + 1] = area
+        end
+    end
+    if areas then table.sort(areas) end
+    return target.creature, areas, target.time
 end
 
 local function weightsOf(scale)
@@ -145,18 +155,46 @@ local function ownValue(id, scale, now)
     return value > 0 and value or false
 end
 
--- what the creature type and area picked add to the item's score, 0 for nothing
-function Scoring.Bonus(id, scale)
-    local creature, area = Scoring.Target()
-    if not (creature or area) or not id or id <= 0 or not scale then return 0 end
-    local info = infoOf(id)
-    local stats = info and Score.Bonus(info.bonuses, creature, area)
-    if not stats then return 0 end
+-- stats on top of an item's own (a bonus line, a random bonus), on the scale
+local function extraValue(stats, scale)
     if isGearQuest(scale) then return GearQuest.Score(Score.AsRatings(stats), nil, scale) or 0 end
     local scaleWeights = weightsOf(scale)
     local pawnStats = scaleWeights and Score.PawnStats({stats = stats})
     if not pawnStats then return 0 end
     return Score.Value(pawnStats, scaleWeights.weights, scaleWeights.normalization, scaleWeights.total)
+end
+
+-- what the creature type, areas and time picked add to the item's score, 0 for nothing
+function Scoring.Bonus(id, scale)
+    local creature, areas, time = Scoring.Target()
+    if not (creature or areas or time) or not id or id <= 0 or not scale then return 0 end
+    local info = infoOf(id)
+    local stats = info and Score.Bonus(info.bonuses, creature, areas, time)
+    if not stats then return 0 end
+    return extraValue(stats, scale)
+end
+
+-- GearQuest's rolls give dodge and block as percents
+local ROLL_PERCENT = {DODGE = "DODGEPCT", BLOCK = "BLOCKPCT"}
+
+-- a random-bonus item: the bonus GearQuest lists for it that scores best and what it adds, as GearQuest's hunts
+-- score them. 0 without its list
+function Scoring.BestRoll(id, scale)
+    if not id or id <= 0 or not scale or not (isGearQuest(scale) or weightsOf(scale)) then return 0, nil end
+    local key = scale .. "\001" .. id
+    local best = bestRolls[key]
+    if best then return best.value, best.roll end
+    local rolls = GearQuest.Rolls(id)
+    if not rolls then return 0, nil end
+    best = {value = 0}
+    for _, roll in ipairs(rolls) do
+        local stats = {}
+        for stat, amount in pairs(roll.stats) do stats[ROLL_PERCENT[stat] or stat] = amount end
+        local value = extraValue(stats, scale)
+        if value > best.value then best.value, best.roll = value, roll end
+    end
+    bestRolls[key] = best
+    return best.value, best.roll
 end
 
 -- a scale that makes a main-hand weapon worthless is made for the off hand ("Rogue: Off Hand")
@@ -352,7 +390,8 @@ end
 -- for /flf dump pawn: FLF's score and why not
 function Scoring.OwnScore(id, scale) return ownValue(id, scale) end
 
--- with what the creature type and area picked add. an owned copy with a random bonus is scored as it is
+-- with what the creature type, areas and time picked add. an owned copy with a random bonus is scored as it is,
+-- one not owned with its best bonus
 function Scoring.Total(id, scale)
     local owned = ns.Owned and ns.Owned.RandomLink(id)
     local value
@@ -360,6 +399,10 @@ function Scoring.Total(id, scale)
         value = Scoring.LinkValue(id, Util.WithoutEnchant(owned), scale)
     else
         value = Scoring.Lookup(id, scale)
+        if value ~= nil then
+            local roll = Scoring.BestRoll(id, scale)
+            if roll > 0 then value = (value or 0) + roll end
+        end
     end
     if value == nil then return nil end
     local bonus = Scoring.Bonus(id, scale)
@@ -568,6 +611,7 @@ end
 local function dropDerived()
     wipe(ownWeights)
     wipe(linkValues)
+    wipe(bestRolls)
     wipe(laterTries)
     wipe(noValue)
     wipe(waiting)

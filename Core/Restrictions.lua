@@ -26,20 +26,21 @@ end
 
 -- equip spells that give more against a creature type or in some areas have no format string: "+30 Attack Power,
 -- doubled against Mechanical units.", "This effect is tripled in Forest and Grassland areas.", "Gain an additional 4
--- to all Resistances in ...". their words in each language, lower case, from the client's spell texts. areas and
--- creatures: a word stem, then its type. stats: the first whose words are all in the text wins; damage and healing
+-- to all Resistances in ...", "doubled at Night". their words in each language, lower case, from the client's spell texts.
+-- areas, times and creatures: a word stem, then its type. stats: the first whose words are all in the text wins; damage and healing
 -- with two numbers is healing then damage in every language
 Restrictions.BONUS_WORDS = {
     enUS = {
         areas = {
             "forest", "FOREST", "grassland", "GRASSLAND", "snowy", "SNOWY", "mountainous", "MOUNTAINOUS", "desert", "DESERT",
             "wasteland", "WASTELAND", "haunted", "HAUNTED", "volcanic", "VOLCANIC", "swamp", "SWAMP", "marsh", "MARSH",
-            "cavernous", "CAVERNOUS", "underground", "UNDERGROUND", "stronghold", "STRONGHOLDS",
+            "cavernous", "CAVERNOUS", "underground", "UNDERGROUND", "stronghold", "STRONGHOLDS", "on water", "WATER",
         },
         creatures = {
             "undead", "UNDEAD", "demon", "DEMON", "beast", "BEAST", "dragonkin", "DRAGONKIN", "elemental", "ELEMENTAL",
             "humanoid", "HUMANOID", "giant", "GIANT", "mechanical", "MECHANICAL",
         },
+        times = {"night", "NIGHT", "the day", "DAY"},
         twice = {"doubled"},
         thrice = {"tripled"},
         more = {" additional "},
@@ -49,19 +50,21 @@ Restrictions.BONUS_WORDS = {
         stats = {
             {{"damage", "healing"}, "SPELLDMG", "HEAL"}, {"damage", "SPELLDMG"}, {"healing", "HEAL"},
             {"attack power", "AP", "RAP"}, {"pierc", "SPELLPEN"}, {"resistances", unpack(RESISTS)}, {"mana", "MP5"},
-            {"health", "HP5"}, {"spirit", "SPI"}, {"strength", "STR"}, {"critical", "CRITPCT"}, {"block", "BLOCKPCT"},
+            {"health", "HP5"}, {"spirit", "SPI"}, {"strength", "STR"}, {"intellect", "INT"}, {"critical", "CRITPCT"},
+            {"block", "BLOCKPCT"},
         },
     },
     deDE = {
         areas = {
             "wäld", "FOREST", "grünland", "GRASSLAND", "schneereich", "SNOWY", "berg", "MOUNTAINOUS", "wüste", "DESERT",
             "Ödland", "WASTELAND", "heimgesucht", "HAUNTED", "vulkanisch", "VOLCANIC", "sumpf", "SWAMP", "marsch", "MARSH",
-            "höhle", "CAVERNOUS", "untergrund", "UNDERGROUND", "festung", "STRONGHOLDS",
+            "höhle", "CAVERNOUS", "untergrund", "UNDERGROUND", "festung", "STRONGHOLDS", "dem wasser", "WATER",
         },
         creatures = {
             "untot", "UNDEAD", "dämon", "DEMON", "wildtier", "BEAST", "drachkin", "DRAGONKIN", "elementar", "ELEMENTAL",
             "humanoid", "HUMANOID", "riese", "GIANT", "mechanisch", "MECHANICAL",
         },
+        times = {"nacht", "NIGHT", "tages", "DAY"},
         twice = {"verdoppelt"},
         thrice = {"verdreifacht"},
         more = {"zusätzlich"},
@@ -71,7 +74,8 @@ Restrictions.BONUS_WORDS = {
         stats = {
             {{"schaden", "heilung"}, "SPELLDMG", "HEAL"}, {"schaden", "SPELLDMG"}, {"heilung", "HEAL"},
             {"angriffskraft", "AP", "RAP"}, {"durchdring", "SPELLPEN"}, {"widerstände", unpack(RESISTS)}, {"mana", "MP5"},
-            {"gesundheit", "HP5"}, {"willenskraft", "SPI"}, {"stärke", "STR"}, {"kritisch", "CRITPCT"}, {"blocken", "BLOCKPCT"},
+            {"gesundheit", "HP5"}, {"willenskraft", "SPI"}, {"stärke", "STR"}, {"intelligenz", "INT"}, {"kritisch", "CRITPCT"},
+            {"blocken", "BLOCKPCT"},
         },
     },
     frFR = {
@@ -79,12 +83,13 @@ Restrictions.BONUS_WORDS = {
             "forêt", "FOREST", "prairie", "GRASSLAND", "enneigée", "SNOWY", "montagneuse", "MOUNTAINOUS", "de désert",
             "DESERT", "zones désertiques", "DESERT", "déserts", "DESERT", "terres désertiques", "WASTELAND", "hantée",
             "HAUNTED", "volcanique", "VOLCANIC", "marécageuse", "SWAMP", "marécageuse", "MARSH", "caverneuse", "CAVERNOUS",
-            "souterraine", "UNDERGROUND", "bastions", "STRONGHOLDS",
+            "souterraine", "UNDERGROUND", "bastions", "STRONGHOLDS", "sur l’eau", "WATER", "sur l'eau", "WATER",
         },
         creatures = {
             "morts-vivants", "UNDEAD", "démon", "DEMON", "bête", "BEAST", "draconien", "DRAGONKIN", "élémentaire",
             "ELEMENTAL", "humanoïde", "HUMANOID", "géant", "GIANT", "mécanique", "MECHANICAL",
         },
+        times = {"nuit", "NIGHT", "de jour", "DAY"},
         twice = {"doublé"},
         thrice = {"triplé"},
         more = {", plus "},
@@ -94,7 +99,8 @@ Restrictions.BONUS_WORDS = {
         stats = {
             {{"dégâts", "soins"}, "SPELLDMG", "HEAL"}, {"dégâts", "SPELLDMG"}, {"soins", "HEAL"},
             {"puissance d", "AP", "RAP"}, {"pénètr", "SPELLPEN"}, {"résistances", unpack(RESISTS)}, {"mana", "MP5"},
-            {"de vie", "HP5"}, {"esprit", "SPI"}, {"force", "STR"}, {"critique", "CRITPCT"}, {"bloquer", "BLOCKPCT"},
+            {"de vie", "HP5"}, {"esprit", "SPI"}, {"force", "STR"}, {"intelligence", "INT"}, {"critique", "CRITPCT"},
+            {"bloquer", "BLOCKPCT"},
         },
     },
     esES = {
@@ -102,12 +108,13 @@ Restrictions.BONUS_WORDS = {
             "bosque", "FOREST", "pradera", "GRASSLAND", "nevada", "SNOWY", "montañosa", "MOUNTAINOUS", "desértic", "DESERT",
             "desierto", "DESERT", "páramo", "WASTELAND", "encantad", "HAUNTED", "embrujad", "HAUNTED", "volcánica", "VOLCANIC",
             "pantano", "SWAMP", "marisma", "MARSH", "cavern", "CAVERNOUS", "subterráne", "UNDERGROUND", "bastiones",
-            "STRONGHOLDS", "fortalezas y ciudades", "STRONGHOLDS",
+            "STRONGHOLDS", "fortalezas y ciudades", "STRONGHOLDS", "el agua", "WATER",
         },
         creatures = {
             "no-muerto", "UNDEAD", "demonio", "DEMON", "bestia", "BEAST", "dragonante", "DRAGONKIN", "elemental", "ELEMENTAL",
             "humanoide", "HUMANOID", "gigante", "GIANT", "mecánica", "MECHANICAL",
         },
+        times = {"noche", "NIGHT", "de día", "DAY", "el día", "DAY"},
         twice = {"duplica"},
         thrice = {"triplica"},
         more = {" más"},
@@ -117,7 +124,8 @@ Restrictions.BONUS_WORDS = {
         stats = {
             {{"daño", "sanación"}, "SPELLDMG", "HEAL"}, {"daño", "SPELLDMG"}, {"sanación", "HEAL"},
             {"poder de ataque", "AP", "RAP"}, {"perfora", "SPELLPEN"}, {"resistencias", unpack(RESISTS)}, {"maná", "MP5"},
-            {"salud", "HP5"}, {"espíritu", "SPI"}, {"fuerza", "STR"}, {"crítico", "CRITPCT"}, {"bloquear", "BLOCKPCT"},
+            {"salud", "HP5"}, {"espíritu", "SPI"}, {"fuerza", "STR"}, {"intelecto", "INT"}, {"crítico", "CRITPCT"},
+            {"bloquear", "BLOCKPCT"},
         },
     },
     ptBR = {
@@ -125,12 +133,13 @@ Restrictions.BONUS_WORDS = {
             "floresta", "FOREST", "campina", "GRASSLAND", "nevada", "SNOWY", "montanhosa", "MOUNTAINOUS", "desértic", "DESERT",
             "deserto", "DESERT", "ermas", "WASTELAND", "assombrad", "HAUNTED", "vulcânica", "VOLCANIC", "pântano", "SWAMP",
             "brejo", "MARSH", "cavernosa", "CAVERNOUS", "subterrânea", "UNDERGROUND", "fortalezas", "STRONGHOLDS", "baluartes",
-            "STRONGHOLDS",
+            "STRONGHOLDS", "d'água", "WATER",
         },
         creatures = {
             "mortos-vivos", "UNDEAD", "demônio", "DEMON", "fera", "BEAST", "draconiano", "DRAGONKIN", "elementa", "ELEMENTAL",
             "humanoide", "HUMANOID", "gigante", "GIANT", "mecânic", "MECHANICAL",
         },
+        times = {"noite", "NIGHT", "o dia", "DAY"},
         twice = {"dobra"},
         thrice = {"triplica"},
         more = {" mais "},
@@ -140,7 +149,8 @@ Restrictions.BONUS_WORDS = {
         stats = {
             {{"dano", "cura"}, "SPELLDMG", "HEAL"}, {"dano", "SPELLDMG"}, {"cura", "HEAL"}, {"poder de ataque", "AP", "RAP"},
             {"perfura", "SPELLPEN"}, {"ignoram", "SPELLPEN"}, {"resistências", unpack(RESISTS)}, {"mana", "MP5"},
-            {"vida", "HP5"}, {"espírito", "SPI"}, {"força", "STR"}, {"crítico", "CRITPCT"}, {"bloquear", "BLOCKPCT"},
+            {"vida", "HP5"}, {"espírito", "SPI"}, {"força", "STR"}, {"intelecto", "INT"}, {"crítico", "CRITPCT"},
+            {"bloquear", "BLOCKPCT"},
         },
     },
     ruRU = {
@@ -148,13 +158,14 @@ Restrictions.BONUS_WORDS = {
             "лес", "FOREST", "поля", "GRASSLAND", "заснежен", "SNOWY", "горн", "MOUNTAINOUS", "пустын",
             "DESERT", "пустош", "WASTELAND", "проклят", "HAUNTED", "вулканич", "VOLCANIC", "болот",
             "SWAMP", "топях", "MARSH", "пещер", "CAVERNOUS", "подземел", "UNDERGROUND", "крепост",
-            "STRONGHOLDS",
+            "STRONGHOLDS", "воде", "WATER",
         },
         creatures = {
             "нежит", "UNDEAD", "демон", "DEMON", "животн", "BEAST", "дракон", "DRAGONKIN",
             "элементал", "ELEMENTAL", "гуманоид", "HUMANOID", "великан", "GIANT", "механизм",
             "MECHANICAL",
         },
+        times = {"ночью", "NIGHT", "днем", "DAY", "днём", "DAY"},
         twice = {"удваивается"},
         thrice = {"утраивается"},
         more = {" еще ", " ещё "},
@@ -165,7 +176,7 @@ Restrictions.BONUS_WORDS = {
             {{"урон", "исцелен"}, "SPELLDMG", "HEAL"}, {"урон", "SPELLDMG"}, {"исцелен", "HEAL"},
             {"сопротивления магии", "SPELLPEN"}, {"виды сопротивления", unpack(RESISTS)},
             {"атаки", "AP", "RAP"}, {"маны", "MP5"}, {"здоровья", "HP5"}, {"дух", "SPI"},
-            {"сила повыш", "STR"}, {"критического удара", "CRITPCT"},
+            {"сила повыш", "STR"}, {"интеллект", "INT"}, {"критического удара", "CRITPCT"},
             {"блокирования", "BLOCKPCT"},
         },
     },
@@ -173,12 +184,13 @@ Restrictions.BONUS_WORDS = {
         areas = {
             "숲", "FOREST", "초원", "GRASSLAND", "설원", "SNOWY", "산악", "MOUNTAINOUS", "사막", "DESERT", "황무지",
             "WASTELAND", "원혼", "HAUNTED", "화산", "VOLCANIC", "늪", "SWAMP", "습지", "MARSH", "동굴", "CAVERNOUS",
-            "지하", "UNDERGROUND", "요새", "STRONGHOLDS",
+            "지하", "UNDERGROUND", "요새", "STRONGHOLDS", "물속", "WATER", "물 위", "WATER",
         },
         creatures = {
             "언데드", "UNDEAD", "악마", "DEMON", "야수", "BEAST", "용족", "DRAGONKIN", "정령", "ELEMENTAL",
             "인간형", "HUMANOID", "거인", "GIANT", "기계", "MECHANICAL",
         },
+        times = {"밤 시간", "NIGHT", "낮 시간", "DAY"},
         twice = {"2배"},
         thrice = {"3배"},
         more = {"추가로"},
@@ -189,19 +201,21 @@ Restrictions.BONUS_WORDS = {
             {{"피해", "치유량"}, "SPELLDMG", "HEAL"}, {{"공격력", "치유량"}, "SPELLDMG", "HEAL"},
             {"피해", "SPELLDMG"}, {"공격력", "SPELLDMG"}, {"치유량", "HEAL"}, {"전투력", "AP", "RAP"},
             {"관통", "SPELLPEN"}, {"저항력", unpack(RESISTS)}, {"마나", "MP5"}, {"생명력", "HP5"}, {"정신력", "SPI"},
-            {"힘이", "STR"}, {"치명타", "CRITPCT"}, {"막을", "BLOCKPCT"},
+            {"힘이", "STR"}, {"지능", "INT"}, {"치명타", "CRITPCT"}, {"막을", "BLOCKPCT"},
         },
     },
     zhCN = {
         areas = {
             "森林", "FOREST", "草地", "GRASSLAND", "雪地", "SNOWY", "山地", "MOUNTAINOUS", "山区", "MOUNTAINOUS",
             "沙漠", "DESERT", "废土", "WASTELAND", "闹鬼", "HAUNTED", "魂萦", "HAUNTED", "火山", "VOLCANIC", "沼泽",
-            "SWAMP", "泥沼", "MARSH", "洞穴", "CAVERNOUS", "地下", "UNDERGROUND", "据点", "STRONGHOLDS",
+            "SWAMP", "泥沼", "MARSH", "洞穴", "CAVERNOUS", "地下", "UNDERGROUND", "据点", "STRONGHOLDS", "水中",
+            "WATER",
         },
         creatures = {
             "亡灵", "UNDEAD", "恶魔", "DEMON", "野兽", "BEAST", "龙类", "DRAGONKIN", "元素生物", "ELEMENTAL",
             "人形生物", "HUMANOID", "巨人", "GIANT", "机械", "MECHANICAL",
         },
+        times = {"夜间", "NIGHT", "白天", "DAY"},
         twice = {"翻倍"},
         thrice = {"三倍"},
         more = {"额外"},
@@ -211,19 +225,21 @@ Restrictions.BONUS_WORDS = {
         stats = {
             {{"伤害", "治疗"}, "SPELLDMG", "HEAL"}, {"伤害", "SPELLDMG"}, {"治疗", "HEAL"}, {"攻击强度", "AP", "RAP"},
             {"穿透", "SPELLPEN"}, {"抗性", unpack(RESISTS)}, {"法力", "MP5"}, {"生命", "HP5"}, {"精神", "SPI"},
-            {"力量", "STR"}, {"爆击", "CRITPCT"}, {"格挡", "BLOCKPCT"},
+            {"力量", "STR"}, {"智力", "INT"}, {"爆击", "CRITPCT"}, {"格挡", "BLOCKPCT"},
         },
     },
     zhTW = {
         areas = {
             "森林", "FOREST", "草地", "GRASSLAND", "雪地", "SNOWY", "山區", "MOUNTAINOUS", "山巒", "MOUNTAINOUS",
             "沙漠", "DESERT", "廢土", "WASTELAND", "鬧鬼", "HAUNTED", "火山", "VOLCANIC", "沼澤", "SWAMP", "沼地",
-            "MARSH", "洞穴", "CAVERNOUS", "地底", "UNDERGROUND", "要塞", "STRONGHOLDS",
+            "MARSH", "洞穴", "CAVERNOUS", "地底", "UNDERGROUND", "要塞", "STRONGHOLDS", "水中", "WATER", "水上",
+            "WATER",
         },
         creatures = {
             "不死", "UNDEAD", "惡魔", "DEMON", "野獸", "BEAST", "龍類", "DRAGONKIN", "元素生物", "ELEMENTAL",
             "人形生物", "HUMANOID", "巨人", "GIANT", "機械", "MECHANICAL",
         },
+        times = {"夜間", "NIGHT", "白天", "DAY"},
         twice = {"加倍"},
         thrice = {"三倍"},
         more = {"額外"},
@@ -233,7 +249,7 @@ Restrictions.BONUS_WORDS = {
         stats = {
             {{"傷害", "治療"}, "SPELLDMG", "HEAL"}, {"傷害", "SPELLDMG"}, {"治療", "HEAL"}, {"攻擊強度", "AP", "RAP"},
             {"穿透", "SPELLPEN"}, {"抗性", unpack(RESISTS)}, {"法力", "MP5"}, {"生命", "HP5"}, {"精神", "SPI"},
-            {"力量", "STR"}, {"致命一擊", "CRITPCT"}, {"格擋", "BLOCKPCT"},
+            {"力量", "STR"}, {"智力", "INT"}, {"致命一擊", "CRITPCT"}, {"格擋", "BLOCKPCT"},
         },
     },
 }
@@ -429,8 +445,8 @@ local function sentenceStart(text, at)
     return math.max(before:match(".*%.%s()") or 1, before:match(".*\227\128\130()") or 1)
 end
 
--- what an equip line adds against a creature type or in some areas: {kind = "area" or "creature", keys = {"FOREST",
--- "GRASSLAND"}, stats = {SPELLDMG = 16, HEAL = 16}}, or nil. p: a pattern set from Restrictions.BuildPatterns
+-- what an equip line adds against a creature type, in some areas or at a time of day: {kind = "area", "time" or
+-- "creature", keys = {"FOREST", "GRASSLAND"}, stats = {SPELLDMG = 16, HEAL = 16}}, or nil. p: from BuildPatterns
 function Restrictions.BonusLine(left, p)
     for _, entry in ipairs(p.versus or {}) do
         local amount = number(left:match(entry.pattern))
@@ -443,6 +459,7 @@ function Restrictions.BonusLine(left, p)
     if not (words and equip and left:sub(1, #equip) == equip) then return nil end
     local text = Util.Lower(left:sub(#equip + 1))
     local kind, keys = "area", found(text, words.areas)
+    if not keys then kind, keys = "time", found(text, words.times) end
     if not keys then kind, keys = "creature", found(text, words.creatures) end
     if not keys or anyOf(text, words.notStat or {}) then return nil end
     local stats = {}

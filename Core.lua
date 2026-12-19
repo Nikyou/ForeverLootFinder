@@ -132,7 +132,7 @@ local defaults = {
         filters = ns.Filter.Defaults(),
         sort = {stat = "SPELLDMG"},
         pawnScale = nil,
-        target = {}, -- creature, area: picked beside the scale
+        target = {}, -- creature, areas = {[area] = true}, time: picked beside the scale
         hidden = {}, -- [item key] = true
         bank = {items = {}, links = {}, seen = false}, -- links: copies with a random bonus
         reminder = {}, -- the instance it last showed for
@@ -154,7 +154,7 @@ local defaults = {
 ns.DEFAULTS = defaults
 
 -- MIGRATIONS[scope][n] upgrades from version n - 1
-local SCHEMA = {profile = 6, char = 1, global = 1}
+local SCHEMA = {profile = 6, char = 2, global = 1}
 local MIGRATIONS = {
     profile = {
         [1] = function() end,
@@ -207,7 +207,15 @@ local MIGRATIONS = {
             end
         end,
     },
-    char = {[1] = function() end},
+    char = {
+        [1] = function() end,
+        -- one area became a set of them: a place can be several kinds at once
+        [2] = function(char)
+            local target = char.target
+            if type(target) == "table" and type(target.area) == "string" then target.areas = {[target.area] = true} end
+            if type(target) == "table" then target.area = nil end
+        end,
+    },
     global = {[1] = function() end},
 }
 ns.SCHEMA_VERSION = SCHEMA.profile

@@ -253,6 +253,9 @@ if not L then return end
 -- L["Score"] = true -- Translation missing
 -- L["Pick a scale at the top."] = true -- Translation missing
 -- L["Scores count base stats only; the bonus is random."] = true -- Translation missing
+-- L["Scored with its best bonus: %s."] = true -- Translation missing
+-- L["Scored as yours: %s."] = true -- Translation missing
+-- L["Best bonus: %s, %.1f."] = true -- Translation missing
 -- L["Scores don't count set bonuses."] = true -- Translation missing
 -- L["Not scored yet."] = true -- Translation missing
 -- L["Source unknown: no addon lists where it comes from."] = true -- Translation missing
@@ -466,7 +469,11 @@ if not L then return end
 -- L["Scores count what gear adds against this creature type."] = true -- Translation missing
 -- L["Area:"] = true -- Translation missing
 -- L["Area type"] = true -- Translation missing
--- L["Scores count what gear adds in this kind of area."] = true -- Translation missing
+-- L["Scores count what gear adds in the kinds of area ticked."] = true -- Translation missing
+-- L["%d picked"] = true -- Translation missing
+-- L["Time:"] = true -- Translation missing
+-- L["Time of day"] = true -- Translation missing
+-- L["Scores count what gear adds at this time of day."] = true -- Translation missing
 -- L["Beast"] = true -- Translation missing
 -- L["Demon"] = true -- Translation missing
 -- L["Dragonkin"] = true -- Translation missing
@@ -488,8 +495,11 @@ if not L then return end
 -- L["Cavernous"] = true -- Translation missing
 -- L["Underground"] = true -- Translation missing
 -- L["Strongholds and Cities"] = true -- Translation missing
+-- L["Water"] = true -- Translation missing
+-- L["Day"] = true -- Translation missing
+-- L["Night"] = true -- Translation missing
 
--- the creature and area dropdowns' first entry: "None", its own key for the translations
+-- the creature, area and time dropdowns' first entry: "None", its own key for the translations
 -- L["None (no creature or area)"] = true -- Translation missing
 
 -- UI/Tabs/SlotTab.lua
@@ -802,7 +812,7 @@ if not L then return end
 -- L["Tint what I own"] = true -- Translation missing
 -- L["On every tab. Owned: bags, bank and, with Syndicator, mail."] = true -- Translation missing
 -- L["Scores, like Pawn's"] = true -- Translation missing
--- L["In brackets: with the creature and area picked."] = true -- Translation missing
+-- L["In brackets: with the creature, areas and time picked."] = true -- Translation missing
 -- L["Only where Pawn shows scores"] = true -- Translation missing
 -- L["Each of Pawn's scales, where the number differs from Pawn's."] = true -- Translation missing
 -- L["Scores"] = true -- Translation missing

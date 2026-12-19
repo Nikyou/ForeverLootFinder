@@ -397,14 +397,14 @@ function Dump.PawnLine()
     for _, entry in ipairs(Scoring.ScalesInUse()) do
         scales[#scales + 1] = format("%s (%s, %d values)", entry.scale, tostring(entry.signature), entry.values)
     end
-    local creature, area = Scoring.Target()
+    local creature, areas, time = Scoring.Target()
     return format("Pawn: ready %s, queue %d, values computed %d in %.1f ms (longest frame %.1f ms), last full pass %s ms, "
                     .. "%d values from the cache; scales in use: %s; scores %s, FLF's %d in %.1f ms, Pawn's for %d it can't "
-                    .. "weigh; creature %s, area %s", tostring(Scoring.IsReady()), Scoring.QueueLength(), timing.count, timing.ms,
-                  timing.longestFrame, timing.lastPassMs and format("%.0f", timing.lastPassMs) or "-", timing.fromCache,
-                  #scales > 0 and table.concat(scales, ", ") or "none",
+                    .. "weigh; creature %s, areas %s, time %s", tostring(Scoring.IsReady()), Scoring.QueueLength(), timing.count,
+                  timing.ms, timing.longestFrame, timing.lastPassMs and format("%.0f", timing.lastPassMs) or "-",
+                  timing.fromCache, #scales > 0 and table.concat(scales, ", ") or "none",
                   ns.ActiveScale() and Scoring.UsesPawn(ns.ActiveScale()) and "Pawn's" or "FLF's", timing.own, timing.ownMs,
-                  timing.toPawn, tostring(creature), tostring(area))
+                  timing.toPawn, tostring(creature), areas and table.concat(areas, ",") or "nil", tostring(time))
 end
 
 -- GetItemStats' ratings to the percents Pawn reads off the same tooltip
@@ -456,13 +456,13 @@ end
 
 local function equipLines(id) return table.concat(equipLineList(id), " | ") end
 
--- an equip line naming an area type or a creature type, in the client's language
+-- an equip line naming an area type, a time of day or a creature type, in the client's language
 local function namesBonus(lines)
     local words = ns.Restrictions.BONUS_WORDS[GetLocale()]
     if not words then return false end
     for _, line in ipairs(lines) do
         local lower = ns.Util.Lower(line)
-        for _, stems in ipairs({words.areas, words.creatures}) do
+        for _, stems in ipairs({words.areas, words.times, words.creatures}) do
             for i = 1, #stems - 1, 2 do if lower:find(stems[i], 1, true) then return true end end
         end
     end

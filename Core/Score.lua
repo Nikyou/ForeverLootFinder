@@ -16,8 +16,9 @@ Score.PER_PERCENT = {HIT = 10, CRIT = 14, BLOCK = 5, EXPERTISE = 10, PARRY = 15,
 Score.CREATURES = {"BEAST", "DEMON", "DRAGONKIN", "ELEMENTAL", "GIANT", "HUMANOID", "MECHANICAL", "UNDEAD"}
 Score.AREAS = {
     "FOREST", "GRASSLAND", "SNOWY", "MOUNTAINOUS", "DESERT", "WASTELAND", "HAUNTED", "VOLCANIC", "SWAMP", "MARSH", "CAVERNOUS",
-    "UNDERGROUND", "STRONGHOLDS",
+    "UNDERGROUND", "STRONGHOLDS", "WATER",
 }
+Score.TIMES = {"DAY", "NIGHT"}
 
 local PLAIN = {
     STR = "Strength",
@@ -211,13 +212,16 @@ local function has(list, key)
     return false
 end
 
--- what an item adds against the creature type and in the area picked, in GetItemStats' units (a percent from the
--- tooltip stays as ...PCT). bonuses: info.bonuses, read off its equip lines. nil when nothing
-function Score.Bonus(bonuses, creature, area)
+-- what an item adds against the creature type, in the areas and at the time picked, in GetItemStats' units (a percent
+-- from the tooltip stays as ...PCT). bonuses: info.bonuses, read off its equip lines. areas: a list. nil when nothing
+function Score.Bonus(bonuses, creature, areas, time)
     local stats
     for _, bonus in ipairs(bonuses or {}) do
-        local picked = bonus.kind == "area" and area or bonus.kind == "creature" and creature or nil
-        if picked and has(bonus.keys, picked) then
+        local counts = bonus.kind == "creature" and creature and has(bonus.keys, creature)
+        if bonus.kind == "time" and time then counts = has(bonus.keys, time) end
+        -- one line counts once, however many of its areas are picked
+        for _, area in ipairs(bonus.kind == "area" and areas or {}) do counts = counts or has(bonus.keys, area) end
+        if counts then
             stats = stats or {}
             for key, amount in pairs(bonus.stats) do add(stats, key, amount) end
         end

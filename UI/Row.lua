@@ -430,19 +430,21 @@ end
 local hovered
 local function optionsOf(button, row) return button.opts or row.opts or {} end
 
--- a random-bonus item: the bonuses it can roll, or those that fit the stat filters when some are set
+-- a random-bonus item: the bonuses it can roll, or those that fit the stat filters when some are set. named: the
+-- score line named its best one, the whole list isn't needed
 local MAX_ROLLS = 6
-local function randomLines(tooltip, record, info)
+local function randomLines(tooltip, record, info, named)
     local state = ns.Filters()
     local rolls, own = ns.Filter.FittingRolls(record, info, state, ns.FilterContext())
     if not own then tooltip:AddLine(L["Random bonus: which ones it can roll isn't known."], 0.7, 0.7, 0.7, true) end
     if not rolls or #rolls == 0 then return end
+    local filtered = false
+    for _, mode in pairs(state.stats or {}) do if mode ~= 0 then filtered = true end end
+    if named and not filtered then return end
     local names = {}
     for i = 1, math.min(#rolls, MAX_ROLLS) do names[i] = rolls[i].label end
     local text = table.concat(names, ", ")
     if #rolls > MAX_ROLLS then text = text .. " " .. format(L["(+%d more)"], #rolls - MAX_ROLLS) end
-    local filtered = false
-    for _, mode in pairs(state.stats or {}) do if mode ~= 0 then filtered = true end end
     local line = filtered and L["Random bonuses that fit: %s"] or L["Random bonuses: %s"]
     tooltip:AddLine(format(line, text), 0.7, 0.7, 0.7, true)
 end
@@ -464,6 +466,7 @@ local function compareLines(tooltip, row, opts)
     end
     if compare.empty then tooltip:AddLine(L["Slot empty."], 0.7, 0.7, 0.7) end
     if compare.unscored then tooltip:AddLine(L["Neither worn trinket has anything the scale scores."], 0.7, 0.7, 0.7, true) end
+    local named = false
     -- no stat diff, the game's Shift compare already shows it
     if scale then
         local value = row.pawn or ns.Scoring.Value(record.id, scale)
@@ -481,12 +484,28 @@ local function compareLines(tooltip, row, opts)
                 tooltip:AddLine(note, 0.7, 0.7, 0.7, true)
             end
         end
-        if record.randomBonus then
+        -- a copy with a random bonus is scored as it is, one not owned with the best bonus GearQuest lists for it
+        local owned = ns.Owned.RandomLink(record.id)
+        local _, best = ns.Scoring.BestRoll(record.id, scale)
+        if owned then
+            local name = owned:match("|h%[(.-)%]|h")
+            local suffix = name and info.name and name:sub(1, #info.name + 1) == info.name .. " " and name:sub(#info.name + 2)
+                             or name
+            if suffix then tooltip:AddLine(format(L["Scored as yours: %s."], suffix), 0.7, 0.7, 0.7, true) end
+            local base = ns.Scoring.Lookup(record.id, scale)
+            if best and base ~= nil then
+                local withBest = (base or 0) + ns.Scoring.BestRoll(record.id, scale) + ns.Scoring.Bonus(record.id, scale)
+                tooltip:AddLine(format(L["Best bonus: %s, %.1f."], best.label, withBest), 0.7, 0.7, 0.7, true)
+            end
+        elseif best then
+            tooltip:AddLine(format(L["Scored with its best bonus: %s."], best.label), 0.7, 0.7, 0.7, true)
+        elseif record.randomBonus then
             tooltip:AddLine(L["Scores count base stats only; the bonus is random."], 0.7, 0.7, 0.7, true)
         end
+        named = best ~= nil
         if info.setID or info.setName then tooltip:AddLine(L["Scores don't count set bonuses."], 0.7, 0.7, 0.7, true) end
     end
-    if record.randomBonus then randomLines(tooltip, record, info) end
+    if record.randomBonus then randomLines(tooltip, record, info, named) end
     local price = row.auction or (opts.price and ns.Auctionator.ForRecord(record, info))
     if price and (price.old or not price.exact) then
         tooltip:AddLine(format(L["Auction price: %s"], ns.Auctionator.Text(price, true)), 1, 1, 1)

@@ -202,7 +202,9 @@ local AREA_NAMES = {
     CAVERNOUS = L["Cavernous"],
     UNDERGROUND = L["Underground"],
     STRONGHOLDS = L["Strongholds and Cities"],
+    WATER = L["Water"],
 }
+local TIME_NAMES = {DAY = L["Day"], NIGHT = L["Night"]}
 
 local function targetItems(keys, names)
     local items = {}
@@ -216,6 +218,33 @@ local function setTarget(field, value)
     ns.addon.db.char.target[field] = value ~= "NONE" and value or nil
     ns.Owned.InvalidateEnv()
     ns.FireChange("pawn")
+end
+
+local function areaTicked(area)
+    local areas = ns.addon.db.char.target.areas
+    return areas ~= nil and areas[area] == true
+end
+
+local function toggleArea(area)
+    local areas = ns.addon.db.char.target.areas or {}
+    areas[area] = not areas[area] or nil
+    setTarget("areas", next(areas) and areas or "NONE")
+end
+
+-- the names when they fit the button, else how many
+local function areaSummary()
+    local _, areas = ns.Scoring.Target()
+    if not areas then return L["None (no creature or area)"] end
+    local names = {}
+    for i, area in ipairs(areas) do names[i] = AREA_NAMES[area] end
+    table.sort(names)
+    local joined, text = table.concat(names, ", "), frame.area.Text
+    if #names == 1 or not (text and text.IsTruncated) then return joined end
+    local shown = text:GetText()
+    text:SetText(joined)
+    local cut = text:IsTruncated()
+    text:SetText(shown)
+    return cut and format(L["%d picked"], #names) or joined
 end
 
 -- By slot and Favourites can't be hidden
@@ -310,10 +339,10 @@ local function layoutBar()
         local width = 6 + step.search + 14 + step.dropdown
         if step.labels then width = width + frame.sortLabel:GetStringWidth() + 6 end
         if pawn then
-            width = width + 14 + step.dropdown + 4 + frame.pawnRefresh:GetWidth() + 2 * (10 + step.target)
+            width = width + 14 + step.dropdown + 4 + frame.pawnRefresh:GetWidth() + 3 * (10 + step.target)
             if step.labels then
                 width = width + frame.pawnLabel:GetStringWidth() + frame.creatureLabel:GetStringWidth()
-                          + frame.areaLabel:GetStringWidth() + 18
+                          + frame.areaLabel:GetStringWidth() + frame.timeLabel:GetStringWidth() + 24
             end
         end
         return width + right
@@ -333,10 +362,12 @@ local function layoutBar()
     frame.pawnLabel:SetShown(pick.labels and pawn)
     frame.creatureLabel:SetShown(pick.labels and pawn)
     frame.areaLabel:SetShown(pick.labels and pawn)
+    frame.timeLabel:SetShown(pick.labels and pawn)
     frame.sort:SetWidth(pick.dropdown)
     frame.pawn:SetWidth(pick.dropdown)
     frame.creature:SetWidth(pick.target)
     frame.area:SetWidth(pick.target)
+    frame.time:SetWidth(pick.target)
     frame.sort:ClearAllPoints()
     frame.sort:SetPoint("LEFT", pick.labels and frame.sortLabel or frame.search, "RIGHT", pick.labels and 6 or 14, 0)
     frame.pawn:ClearAllPoints()
@@ -345,6 +376,9 @@ local function layoutBar()
     frame.creature:SetPoint("LEFT", pick.labels and frame.creatureLabel or frame.pawnRefresh, "RIGHT", pick.labels and 6 or 10, 0)
     frame.area:ClearAllPoints()
     frame.area:SetPoint("LEFT", pick.labels and frame.areaLabel or frame.creature, "RIGHT", pick.labels and 6 or 10, 0)
+    frame.time:ClearAllPoints()
+    frame.time:SetPoint("LEFT", pick.labels and frame.timeLabel or frame.area, "RIGHT", pick.labels and 6 or 10, 0)
+    frame.area:ShowTicked()
 end
 
 local function create()
@@ -464,12 +498,60 @@ local function create()
     end)
     frame.areaLabel = W.Label(bar, L["Area:"], 11, Style.MUTED)
     frame.areaLabel:SetPoint("LEFT", frame.creature, "RIGHT", 10, 0)
-    frame.area = W.Dropdown(bar, 110, function() return targetItems(ns.Score.AREAS, AREA_NAMES) end,
-                            function(value) setTarget("area", value) end)
+    -- ticked, not picked: a place can be forest, mountainous and snowy at once
+    frame.area = CreateFrame("DropdownButton", nil, bar, "WowStyle1DropdownTemplate")
+    frame.area:SetWidth(110)
     frame.area:SetPoint("LEFT", frame.areaLabel, "RIGHT", 6, 0)
+    -- the stock text joins every ticked name
+    if frame.area.SetSelectionText then frame.area:SetSelectionText(function() return areaSummary() end) end
+    function frame.area:ShowTicked()
+        local text = areaSummary()
+        if self.summary == text then return end
+        if self.OverrideText then
+            self:OverrideText(text)
+        elseif self.IsMenuOpen and self:IsMenuOpen() then
+            -- rebuilding an open menu redraws it under the mouse, wait till it closes
+            self.pending = true
+            return
+        else
+            self:SetDefaultText(text)
+            self:GenerateMenu()
+        end
+        self.pending = nil
+        self.summary = text
+    end
+    if frame.area.RegisterCallback and DropdownButtonMixin and DropdownButtonMixin.Event and DropdownButtonMixin.Event.OnMenuClose then
+        frame.area:RegisterCallback(DropdownButtonMixin.Event.OnMenuClose, function()
+            if frame.area.pending then C_Timer.After(0, function() ns.Guard(frame.area.ShowTicked, frame.area) end) end
+        end, frame.area)
+    end
+    frame.area:SetupMenu(function(_, root)
+        root:CreateButton(L["None (no creature or area)"], function() setTarget("areas", "NONE") end)
+        root:CreateDivider()
+        local terrain = {}
+        for _, area in ipairs(ns.Score.AREAS) do if area ~= "WATER" then terrain[#terrain + 1] = area end end
+        table.sort(terrain, function(a, b) return AREA_NAMES[a] < AREA_NAMES[b] end)
+        for _, area in ipairs(terrain) do root:CreateCheckbox(AREA_NAMES[area], areaTicked, toggleArea, area) end
+        root:CreateDivider()
+        root:CreateCheckbox(AREA_NAMES.WATER, areaTicked, toggleArea, "WATER")
+    end)
     W.AddTooltip(frame.area, function(tooltip)
         tooltip:AddLine(L["Area type"], 1, 1, 1)
-        tooltip:AddLine(L["Scores count what gear adds in this kind of area."], nil, nil, nil, true)
+        tooltip:AddLine(L["Scores count what gear adds in the kinds of area ticked."], nil, nil, nil, true)
+        local _, areas = ns.Scoring.Target()
+        local names = {}
+        for i, area in ipairs(areas or {}) do names[i] = AREA_NAMES[area] end
+        table.sort(names)
+        if #names > 1 then tooltip:AddLine(table.concat(names, ", "), 1, 1, 1, true) end
+    end)
+    frame.timeLabel = W.Label(bar, L["Time:"], 11, Style.MUTED)
+    frame.timeLabel:SetPoint("LEFT", frame.area, "RIGHT", 10, 0)
+    frame.time = W.Dropdown(bar, 110, function() return targetItems(ns.Score.TIMES, TIME_NAMES) end,
+                            function(value) setTarget("time", value) end)
+    frame.time:SetPoint("LEFT", frame.timeLabel, "RIGHT", 6, 0)
+    W.AddTooltip(frame.time, function(tooltip)
+        tooltip:AddLine(L["Time of day"], 1, 1, 1)
+        tooltip:AddLine(L["Scores count what gear adds at this time of day."], nil, nil, nil, true)
     end)
 
     frame.filtersToggle = W.Button(bar, L["Filters"], nil, 22, function()
@@ -660,11 +742,13 @@ function MainWindow.Refresh(kinds)
         frame.pawnRefresh:SetShown(hasPawn)
         frame.creature:SetShown(hasPawn)
         frame.area:SetShown(hasPawn)
+        frame.time:SetShown(hasPawn)
         if hasPawn then
-            local creature, area = ns.Scoring.Target()
+            local creature, _, time = ns.Scoring.Target()
             frame.pawn:SetValue(ns.ActiveScale())
             frame.creature:SetValue(creature or "NONE")
-            frame.area:SetValue(area or "NONE")
+            frame.area:ShowTicked()
+            frame.time:SetValue(time or "NONE")
         end
         local sort = MainWindow.SortSettings()
         frame.sort:SetValue(sort.key == "stat" and ("stat:" .. tostring(sort.stat)) or sort.key)

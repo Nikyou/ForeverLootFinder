@@ -274,6 +274,9 @@ L["Score"] = "Оценка"
 L["Pick a scale at the top."] = "Выберите шкалу вверху."
 L["Scores count base stats only; the bonus is random."] =
   "Оценка учитывает только базовые характеристики, бонус случаен."
+L["Scored with its best bonus: %s."] = "Оценка с лучшим бонусом: %s."
+L["Scored as yours: %s."] = "Оценка вашего предмета: %s."
+L["Best bonus: %s, %.1f."] = "Лучший бонус: %s, %.1f."
 L["Scores don't count set bonuses."] = "Оценка не учитывает бонусы комплекта."
 L["Not scored yet."] = "Ещё не оценён."
 L["Source unknown: no addon lists where it comes from."] =
@@ -500,8 +503,13 @@ L["Scores count what gear adds against this creature type."] =
   "Оценки учитывают, что снаряжение дает против этого типа существ."
 L["Area:"] = "Местность:"
 L["Area type"] = "Тип местности"
-L["Scores count what gear adds in this kind of area."] =
-  "Оценки учитывают, что снаряжение дает в такой местности."
+L["Scores count what gear adds in the kinds of area ticked."] =
+  "Оценки учитывают, что снаряжение дает в отмеченной местности."
+L["%d picked"] = "Выбрано: %d"
+L["Time:"] = "Время:"
+L["Time of day"] = "Время суток"
+L["Scores count what gear adds at this time of day."] =
+  "Оценки учитывают, что снаряжение дает в это время суток."
 L["Beast"] = "Животное"
 L["Demon"] = "Демон"
 L["Dragonkin"] = "Дракон"
@@ -523,8 +531,11 @@ L["Marsh"] = "Топи"
 L["Cavernous"] = "Пещеры"
 L["Underground"] = "Подземелья"
 L["Strongholds and Cities"] = "Крепости и города"
+L["Water"] = "Вода"
+L["Day"] = "День"
+L["Night"] = "Ночь"
 
--- the creature and area dropdowns' first entry: "None", its own key for the translations
+-- the creature, area and time dropdowns' first entry: "None", its own key for the translations
 L["None (no creature or area)"] = "Не выбрано"
 
 -- UI/Tabs/SlotTab.lua
@@ -890,8 +901,8 @@ L["Tint what I own"] = "Подсвечивать имеющееся"
 L["On every tab. Owned: bags, bank and, with Syndicator, mail."] =
   "На всех вкладках. Имеющееся: сумки, банк и, с Syndicator, почта."
 L["Scores, like Pawn's"] = "Оценки, как у Pawn"
-L["In brackets: with the creature and area picked."] =
-  "В скобках: с выбранными существом и местностью."
+L["In brackets: with the creature, areas and time picked."] =
+  "В скобках: с выбранными существом, местностью и временем суток."
 L["Only where Pawn shows scores"] = "Только где Pawn показывает оценки"
 L["Each of Pawn's scales, where the number differs from Pawn's."] =
   "Каждая шкала Pawn, если число отличается от его числа."
