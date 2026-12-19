@@ -7,11 +7,13 @@
 * With GearQuest, items with a random bonus ("of the Owl") score with their best bonus for your scale; a copy you own scores as it is, and its tooltip names the best bonus too.
 * Importing an AtlasLoot BiS list makes two tiers for it, its BiS and its Nice to have: each slot's best item goes in the first, the rest in the second.
 * A character can have up to 100 tiers of their own, up from 12.
+* The dungeon reminder and the drop alert leave out favourites you already have.
 
 ##### Fixed
 * Tier 1 pieces show only their own class's token quest, now that DungeonJournal has one for every class and piece.
 * GearQuest scores count resistances and spell penetration again with GearQuest 1.5.
 * Quel'Serrar's quest shows only for warriors and paladins.
+* Items in the dungeon reminder show in their quality colour, not white.
 
 #### 1.7.5
 ##### Changed
