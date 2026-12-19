@@ -66,7 +66,8 @@ function DropAlert.Check(link)
     local id = ns.Util.ItemIDFromLink(link)
     if not id then return end
     local value = ns.Favourites.Value(id)
-    if not value then return end
+    -- one the character already has isn't news
+    if not value or ns.Owned.Where(id) then return end
     if not DropAlert.ShouldAlert(seen, id, GetTime()) then return end
     local settings = ns.addon.db.profile.dropAlert
     if settings.toast then showToast(link, value, id) end

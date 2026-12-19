@@ -7,15 +7,16 @@ ns.Reminder = Reminder
 
 local CHECK_DELAY = 2 -- the map and instance info settle after the loading screen
 local MAX_ROWS = 14
+local CHAT_WAIT = 5 -- the chat lines wait for their items' links, this long at most
 
--- pure. one group per wing
-function Reminder.Collect(index, favourites, keys, doable)
+-- pure. one group per wing, without the favourites the character already has
+function Reminder.Collect(index, favourites, keys, doable, owned)
     local groups = {}
     for _, key in ipairs(keys) do
         local group = {dungeon = key, items = {}}
         for id, tier in pairs(favourites) do
             local record = index.byKey[id]
-            if record then
+            if record and not (owned and owned[id]) then
                 local bosses, seen = {}, {}
                 local sources = doable(record.sources)
                 for _, source in ipairs(sources) do
@@ -51,7 +52,8 @@ end
 
 local function itemText(entry)
     local info = ns.Items.Info(entry.record)
-    local name = info.link or info.name or entry.record.name
+    -- the saved cache has no link: an item the client hasn't loaded this session would be white
+    local name = info.link or (ns.Labels.QualityHex(info.quality) .. "[" .. (info.name or entry.record.name or "?") .. "]|r")
     local bosses = {}
     for _, boss in ipairs(entry.bosses) do bosses[#bosses + 1] = bossText(boss) end
     return format("%s %s — %s", ns.Favourites.TiersText(entry.tier), name, table.concat(bosses, ", "))
@@ -118,6 +120,7 @@ function Reminder.ShowWindow(groups, wings)
     if not frame then createFrame() end
     local W = ns.Widgets
     frame.title:SetText(L["Favourites in this dungeon"])
+    frame.groups, frame.wings = groups, wings
     for _, line in ipairs(frame.lines) do line:Hide() end
     for _, b in ipairs(frame.items) do
         b:Hide()
@@ -168,6 +171,22 @@ function Reminder.ShowWindow(groups, wings)
     frame:Show()
 end
 
+local pendingChat
+
+local function loading(records)
+    for _, record in ipairs(records) do
+        local state = record.id and record.id > 0 and ns.Items.LoadState(record.id)
+        if state == "waiting" or state == "queued" then return true end
+    end
+    return false
+end
+
+local function printPending()
+    local pending = pendingChat
+    pendingChat = nil
+    Reminder.ShowChat(pending.groups, pending.wings)
+end
+
 function Reminder.ShowChat(groups, wings)
     ns.Print(L["Favourites in this dungeon"])
     for _, group in ipairs(groups) do
@@ -208,10 +227,17 @@ function Reminder.Check(isReload)
     if not keys then keys = Reminder.MatchPlace(index, name) end
     if not keys then return end
     local groups = Reminder.Collect(index, ns.Favourites.List(), keys,
-                                    function(sources) return ns.DoableSources(sources, nil, true) end)
+                                    function(sources) return ns.DoableSources(sources, nil, true) end, ns.Owned.Set())
     if #groups == 0 then return end
+    local wanted = {}
+    for _, group in ipairs(groups) do for _, entry in ipairs(group.items) do wanted[#wanted + 1] = entry.record end end
+    -- not urgent: the main window's items keep their turn
+    ns.Items.Request(wanted)
     if mode == "chat" then
-        Reminder.ShowChat(groups, wings)
+        local pending = {groups = groups, wings = wings, records = wanted}
+        pendingChat = pending
+        if not loading(wanted) then return printPending() end
+        C_Timer.After(CHAT_WAIT, function() if pendingChat == pending then ns.Guard(printPending) end end)
     else
         Reminder.ShowWindow(groups, wings)
     end
@@ -219,5 +245,12 @@ end
 
 function Reminder.OnEnteringWorld(isReload)
     close()
+    pendingChat = nil
     C_Timer.After(CHECK_DELAY, function() ns.Guard(Reminder.Check, isReload) end)
 end
+
+ns.OnChange(function(kinds)
+    if not kinds.items then return end
+    if pendingChat and not loading(pendingChat.records) then printPending() end
+    if frame and frame:IsShown() then Reminder.ShowWindow(frame.groups, frame.wings) end
+end)
