@@ -68,6 +68,28 @@ function BiS.Lists(classFile)
     return ns.Util.SafeCall(BiS.ListsFrom, note, classFile) or {}
 end
 
+-- every class's lists: item ID -> {"Shaman Enhance_P0", ...}
+function BiS.ItemLists()
+    local note = data()
+    if not note then return {} end
+    return ns.Util.SafeCall(function()
+        local out = {}
+        for itemID, ranks in pairs(note.Items) do
+            local id = tonumber(itemID)
+            if id and id > 0 and type(ranks) == "table" then
+                for listID in pairs(ranks) do
+                    local list = note.BIS[listID]
+                    if type(list) == "table" then
+                        out[id] = out[id] or {}
+                        out[id][#out[id] + 1] = tostring(list.class) .. " " .. tostring(list.spec)
+                    end
+                end
+            end
+        end
+        return out
+    end) or {}
+end
+
 function BiS.Label(list)
     local text = format(L["%s, phase %d"], list.spec, list.phase)
     if list.comment then text = text .. " (" .. list.comment .. ")" end
