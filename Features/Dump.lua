@@ -978,9 +978,72 @@ function Dump.Sets()
     whenLoaded(0.5, function() return waiting() > 0 end, function() show(L["Sets dump"], Dump.SetsText(waiting())) end)
 end
 
+local function statList(stats)
+    local parts = {}
+    for _, key in ipairs(sortedKeys(stats or {})) do
+        local value = stats[key]
+        parts[#parts + 1] = key .. "=" .. (type(value) == "number" and format("%.4g", value) or tostring(value))
+    end
+    return table.concat(parts, ",")
+end
+
+-- one line per item on AtlasLoot's BiS lists, any class: the client's stats, FLF's, its equip lines, and FLF's score
+-- beside Pawn's (with the stats Pawn read) on the scale picked. Pawn reads a hidden tooltip per item: a slice a frame
+local function bisLines(records, lists, left)
+    local lines = {}
+    header(lines, "bis")
+    local scale = ns.ActiveScale()
+    local pawnScale = scale and not ns.GearQuest.IsScale(scale)
+    lines[#lines + 1] = format("scale %s; %d items, %d not loaded after %d s", tostring(scale), #records, left, LOAD_TIMEOUT)
+    lines[#lines + 1] = "id;name;slot;lists;client stats;FLF stats;FLF bonuses;FLF;Pawn;Pawn's stats;equip lines"
+    ns.Util.RunSliced(function(checkpoint)
+        for _, record in ipairs(records) do
+            local id = record.id
+            local info = ns.Items.Info(record)
+            local own, why
+            if scale then own, why = ns.Scoring.OwnScore(id, scale) end
+            local pawn, pawnStats
+            if pawnScale and clientHas(id) then pawn, pawnStats = ns.Pawn.Reading(id, scale) end
+            lines[#lines + 1] = format("%d;%s;%s;%s;%s;%s;%s;%s;%s;%s;%s", id, tostring(info.name), tostring(info.slot),
+                                       table.concat(lists[id], " "), statsText(id), statList(info.stats), bonusText(info.bonuses),
+                                       own and format("%.2f", own) or tostring(why), pawn and format("%.2f", pawn) or "-",
+                                       statList(pawnStats), equipLines(id))
+            checkpoint()
+        end
+    end, function(ok, err)
+        if not ok then lines[#lines + 1] = "stopped: " .. tostring(err) end
+        show(L["Scores dump"], lines)
+    end)
+end
+
+-- other classes' items never load on their own: all are asked for first
+function Dump.BiS()
+    local lists = ns.AtlasLootBiS.ItemLists()
+    local ids, records = {}, {}
+    local index = ns.GetIndex()
+    for id in pairs(lists) do ids[#ids + 1] = id end
+    table.sort(ids)
+    for _, id in ipairs(ids) do
+        records[#records + 1] = index and index.byKey[id] or {key = id, id = id, sources = {}, noSource = true}
+    end
+    local function waiting()
+        local left = 0
+        for _, record in ipairs(records) do
+            local info = ns.Items.Info(record)
+            if not (info.missing or info.loaded and info.tooltipLoaded) then left = left + 1 end
+        end
+        return left
+    end
+    ns.Items.Request(records, true)
+    ns.Print(L["Loading items; the dump opens when done."])
+    whenLoaded(0.5, function() return waiting() > 0 end, function() bisLines(records, lists, waiting()) end)
+end
+
 function Dump.Start(arg)
     if arg == "stats" then
         Dump.Stats()
+    elseif arg == "bis" then
+        Dump.BiS()
     elseif arg == "fdj" then
         Dump.FDJ()
     elseif arg == "questie" then
@@ -1000,6 +1063,6 @@ function Dump.Start(arg)
     elseif arg == "all" then
         show(L["Full dump"], Dump.AllText(ns.GetIndex()))
     else
-        ns.Print(L["Usage: /flf dump stats, fdj, questie, crafts, items, pawn, scores, status, sets or all"])
+        ns.Print(L["Usage: /flf dump stats, fdj, questie, crafts, items, pawn, scores, bis, status, sets or all"])
     end
 end

@@ -35,6 +35,8 @@ L["sets with a version per role: each piece's stats and role"] =
   "комплекты с версией для каждой роли: характеристики и роль каждой части"
 L["every item: FLF's score beside Pawn's, and the bonus lines read"] =
   "все предметы: оценка FLF рядом с оценкой Pawn и прочитанные бонусы"
+L["AtlasLoot's BiS items: stats, equip lines, FLF's score beside Pawn's"] =
+  "предметы из списков БиС AtlasLoot: характеристики, строки «Если на персонаже», оценка FLF рядом с оценкой Pawn"
 
 -- Features/Favourites.lua
 L["BiS"] = "БиС"
@@ -130,8 +132,8 @@ L["Asking the game for %d Tier 0.5 and Tier 1 pieces, the dump opens when they'r
 L["Going through every item, the dump opens when it's done."] =
   "Проверяю все предметы, дамп откроется, когда всё будет готово."
 L["Scores dump"] = "Дамп оценок"
-L["Usage: /flf dump stats, fdj, questie, crafts, items, pawn, scores, status, sets or all"] =
-  "Использование: /flf dump stats, fdj, questie, crafts, items, pawn, scores, status, sets или all"
+L["Usage: /flf dump stats, fdj, questie, crafts, items, pawn, scores, bis, status, sets or all"] =
+  "Использование: /flf dump stats, fdj, questie, crafts, items, pawn, scores, bis, status, sets или all"
 
 -- Features/ImportExport.lua
 L["Not a Forever LootFinder profile string."] = "Это не строка профиля Forever LootFinder."
