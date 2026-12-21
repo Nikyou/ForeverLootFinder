@@ -7,7 +7,11 @@ ns.Dump = Dump
 
 local LOAD_TIMEOUT = 60
 
+-- what the client said about each item while it still had it: {stats, lines, pawn = {[scale] = {value, stats}}}
+local snapshot = {}
+
 local function show(title, lines)
+    wipe(snapshot)
     ns.Options:ShowDialog({
         instance = "dump",
         title = title,
@@ -41,32 +45,116 @@ local function eachSource(index, fn)
 end
 
 -- polls until nothing is pending or the timeout passes, then finishes once
-local function whenLoaded(interval, pending, finish)
+local function whenLoaded(interval, pending, finish, timeout)
     local started, ticker = GetTime(), nil
     ticker = C_Timer.NewTicker(interval, function()
         ns.Guard(function()
-            if pending() and GetTime() - started <= LOAD_TIMEOUT then return end
+            if pending() and GetTime() - started <= (timeout or LOAD_TIMEOUT) then return end
             ticker:Cancel()
             finish()
         end)
     end)
 end
 
-local function statsText(id)
+local function liveClient(id) return ns.Util.SafeCall(C_Item.IsItemDataCachedByID, id) == true end
+
+local function clientHas(id) return snapshot[id] ~= nil or liveClient(id) end
+
+local function rawStats(id)
+    if snapshot[id] then return snapshot[id].stats end
     local raw = ns.Util.SafeCall(C_Item.GetItemStats, "item:" .. id)
-    if type(raw) ~= "table" then return "" end
+    return type(raw) == "table" and raw or nil
+end
+
+local function statsText(id)
+    local raw = rawStats(id)
+    if not raw then return "" end
     local parts = {}
     for _, key in ipairs(sortedKeys(raw)) do parts[#parts + 1] = key .. "=" .. tostring(raw[key]) end
     return table.concat(parts, ",")
 end
 
-function Dump.StatsText(index)
+-- the tooltip's left-hand texts, the secret ones left out
+local function leftTexts(id)
+    if snapshot[id] then return snapshot[id].lines end
+    local out = {}
+    local data = C_TooltipInfo and ns.Util.SafeCall(C_TooltipInfo.GetItemByID, id)
+    if type(data) ~= "table" or ns.Util.IsSecret(data) or type(data.lines) ~= "table" then return out end
+    for _, line in ipairs(data.lines) do
+        local text = line.leftText
+        if type(text) == "string" and not ns.Util.IsSecret(text) then out[#out + 1] = text end
+    end
+    return out
+end
+
+local function pawnReading(id, scale)
+    local kept = snapshot[id] and snapshot[id].pawn[scale]
+    if kept then return kept[1], kept[2] end
+    if not liveClient(id) then return nil end
+    return ns.Pawn.Reading(id, scale)
+end
+
+local BATCH, BATCH_TIMEOUT = 50, 10
+
+-- the client keeps only so many items, and FLF's own data may come from the saved cache: every item is asked for
+-- in batches, and what the client says about each is kept while it has it. finish(missing): the dump's text, made
+-- from the snapshot. scale: Pawn's readings are kept too
+local function loadThen(records, scale, finish)
+    wipe(snapshot)
+    local first, missing = 1, 0
+    ns.Print(L["Loading items; the dump opens when done."])
+    local function batch()
+        if first > #records then return finish(missing) end
+        local last = math.min(first + BATCH - 1, #records)
+        for i = first, last do
+            local id = records[i].id
+            if not liveClient(id) then ns.Util.SafeCall(C_Item.RequestLoadItemDataByID, id) end
+        end
+        -- one more tick once they're all in: an equip spell's text can come a moment after the item
+        local settled = 0
+        whenLoaded(0.1, function()
+            for i = first, last do if not liveClient(records[i].id) then return true end end
+            settled = settled + 1
+            return settled < 2
+        end, function()
+            ns.Util.RunSliced(function(checkpoint)
+                for i = first, last do
+                    local id = records[i].id
+                    if liveClient(id) then
+                        local kept = {stats = rawStats(id), lines = leftTexts(id), pawn = {}}
+                        if scale then kept.pawn[scale] = {ns.Pawn.Reading(id, scale)} end
+                        snapshot[id] = kept
+                    else
+                        missing = missing + 1
+                    end
+                    checkpoint()
+                end
+            end, function(ok, err)
+                if not ok then ns.ReportError(err) end
+                first = last + 1
+                batch()
+            end)
+        end, BATCH_TIMEOUT)
+    end
+    batch()
+end
+
+local function missingLine(lines, missing)
+    lines[#lines + 1] = format("items the game didn't send within %d s: %d", BATCH_TIMEOUT, missing or 0)
+end
+
+local function itemRecords(list)
+    local records = {}
+    for _, record in ipairs(list) do if record.id and record.id > 0 then records[#records + 1] = record end end
+    table.sort(records, function(a, b) return a.id < b.id end)
+    return records
+end
+
+function Dump.StatsText(records, missing)
     local lines = {}
     header(lines, "stats")
+    missingLine(lines, missing)
     lines[#lines + 1] = "# id;equipLoc;classID;subclassID;loaded;stats"
-    local records = {}
-    for _, record in ipairs(index.records) do if record.id and record.id > 0 then records[#records + 1] = record end end
-    table.sort(records, function(a, b) return a.id < b.id end)
     local unmapped = {}
     for _, record in ipairs(records) do
         local info = ns.Items.Info(record)
@@ -82,16 +170,9 @@ end
 
 function Dump.Stats()
     local index = ns.GetIndex()
-    ns.Items.Request(index.records)
-    ns.Print(L["Loading items; the dump opens when done."])
-    whenLoaded(1, function()
-        local done, total = ns.Items.Progress()
-        return done < total
-    end, function()
-        -- a rebuild while waiting made a new one
-        local current = ns.GetIndex()
-        if current then show(L["Stat dump"], Dump.StatsText(current)) end
-    end)
+    if not index then return end
+    local records = itemRecords(index.records)
+    loadThen(records, nil, function(missing) show(L["Stat dump"], Dump.StatsText(records, missing)) end)
 end
 
 local function statusLine(status)
@@ -430,18 +511,6 @@ local function bonusText(bonuses)
     return table.concat(parts, " ")
 end
 
--- the tooltip's left-hand texts, the secret ones left out
-local function leftTexts(id)
-    local out = {}
-    local data = C_TooltipInfo and ns.Util.SafeCall(C_TooltipInfo.GetItemByID, id)
-    if type(data) ~= "table" or ns.Util.IsSecret(data) or type(data.lines) ~= "table" then return out end
-    for _, line in ipairs(data.lines) do
-        local text = line.leftText
-        if type(text) == "string" and not ns.Util.IsSecret(text) then out[#out + 1] = text end
-    end
-    return out
-end
-
 -- the tooltip's equip lines as the client gives them, to see what Pawn and FLF each read
 local function equipLineList(id)
     local equip = rawget(_G, "ITEM_SPELL_TRIGGER_ONEQUIP")
@@ -468,8 +537,6 @@ local function namesBonus(lines)
     end
     return false
 end
-
-local function clientHas(id) return ns.Util.SafeCall(C_Item.IsItemDataCachedByID, id) == true end
 
 local function addRatios(ratios, info, pawnStats)
     for key, pawnKey in pairs(RATED) do
@@ -500,7 +567,7 @@ local function pawnCompare(records, scale, lines)
     for _, record in ipairs(records) do
         local info = ns.Items.Info(record)
         local own, why = ns.Scoring.OwnScore(record.id, scale)
-        local pawn, pawnStats = ns.Pawn.Reading(record.id, scale)
+        local pawn, pawnStats = pawnReading(record.id, scale)
         addRatios(ratios, info, pawnStats)
         local differs = type(own) == "number" and type(pawn) == "number" and math.abs(own - pawn) > 0.05 * math.max(pawn, 1)
         if differs or why == "pawn" or info.bonuses then
@@ -516,28 +583,24 @@ local function pawnCompare(records, scale, lines)
     for _, row in ipairs(rows) do lines[#lines + 1] = row end
 end
 
--- every listed item the client has: FLF's score beside Pawn's for the scale picked, the bonus lines read, and equip
--- lines naming an area or creature type that gave none. Pawn reads a hidden tooltip per item: a slice a frame
-function Dump.Scores()
-    local scale, index = ns.ActiveScale(), ns.GetIndex()
-    if not (scale and index) then return ns.Print(L["Pick a scale at the top."]) end
-    ns.Print(L["Going through every item, the dump opens when it's done."])
+-- every listed item: FLF's score beside Pawn's for the scale picked, the bonus lines read, and equip lines naming an
+-- area or creature type that gave none. FLF's own work is a slice a frame
+local function scoresText(records, scale, missing)
     local ratios, apart, fallback, bonuses, missed = {}, {}, {}, {}, {}
     local counts = {listed = 0, client = 0, own = 0, pawn = 0, agree = 0}
     ns.Util.RunSliced(function(checkpoint)
-        for _, record in ipairs(index.records) do
+        for _, record in ipairs(records) do
             local id = record.id
-            local info = id and id > 0 and ns.Items.Info(record)
-            if info and info.loaded and info.slot then
+            local info = ns.Items.Info(record)
+            if info.loaded and info.slot then
                 counts.listed = counts.listed + 1
                 local own, why = ns.Scoring.OwnScore(id, scale)
                 if type(own) == "number" then counts.own = counts.own + 1 end
                 local name = tostring(info.name)
                 if info.bonuses then bonuses[#bonuses + 1] = format("%d;%s;%s", id, name, bonusText(info.bonuses)) end
-                -- asking about one the client lacks would ask the server
                 if clientHas(id) then
                     counts.client = counts.client + 1
-                    local pawn, pawnStats = ns.Pawn.Reading(id, scale)
+                    local pawn, pawnStats = pawnReading(id, scale)
                     addRatios(ratios, info, pawnStats)
                     if type(pawn) == "number" then counts.pawn = counts.pawn + 1 end
                     local equip = equipLineList(id)
@@ -563,6 +626,7 @@ function Dump.Scores()
     end, function(ok, err, ms)
         local lines = {}
         header(lines, "scores")
+        missingLine(lines, missing)
         if not ok then lines[#lines + 1] = "stopped: " .. tostring(err) end
         lines[#lines + 1] = format("scale %s; %d items listed and loaded, %d in the client; FLF scored %d, Pawn %d, the "
                                      .. "same within 5%%: %d; %.0f ms of work", tostring(scale), counts.listed, counts.client,
@@ -581,6 +645,13 @@ function Dump.Scores()
         end
         show(L["Scores dump"], lines)
     end)
+end
+
+function Dump.Scores()
+    local scale, index = ns.ActiveScale(), ns.GetIndex()
+    if not (scale and index) then return ns.Print(L["Pick a scale at the top."]) end
+    local records = itemRecords(index.records)
+    loadThen(records, scale, function(missing) scoresText(records, scale, missing) end)
 end
 
 local function ago(stamp)
@@ -843,9 +914,10 @@ function Dump.AllText(index)
 end
 
 -- the selected slot's shown items without a Pawn value, and where each is stuck
-function Dump.PawnText()
+function Dump.PawnText(missing)
     local lines = {}
     header(lines, "pawn")
+    if missing then missingLine(lines, missing) end
     lines[#lines + 1] = Dump.PawnLine()
     local scale = ns.ActiveScale()
     local slot = ns.Filters().slot
@@ -891,6 +963,11 @@ function Dump.PawnText()
     return lines
 end
 
+function Dump.Pawn()
+    local records = itemRecords(ns.MainWindow.RecordsOfSlot(ns.Filters().slot))
+    loadThen(records, ns.ActiveScale(), function(missing) show(L["Pawn dump"], Dump.PawnText(missing)) end)
+end
+
 -- the sets that come in versions (an armour slot twice: Tier 0.5's roles): every piece's raw stats, FLF's, the role
 -- picked and the tooltip's set line. then every other set FLF has data for: each piece's size read
 -- and set line. left: the Tier 0.5 and Tier 1 pieces that never came in
@@ -901,9 +978,10 @@ local function setLine(id, name)
     return ""
 end
 
-function Dump.SetsText(left)
+function Dump.SetsText(left, missing)
     local lines = {}
     header(lines, "sets")
+    if missing then missingLine(lines, missing) end
     if left and left > 0 then
         lines[#lines + 1] = format("%d Tier 0.5 and Tier 1 pieces not loaded after %d s", left, LOAD_TIMEOUT)
     end
@@ -952,18 +1030,15 @@ function Dump.SetsText(left)
 end
 
 -- other classes' pieces never load on their own (FLF shows only what the character can use): every Tier 0.5 and Tier 1
--- piece is asked for first, and the dump opens once they're all in
+-- piece and every piece of a set FLF knows is asked for first, and the dump opens once they're all in
 function Dump.Sets()
     local index = ns.GetIndex()
     if not index then return end
     local wanted = {}
     for _, record in ipairs(index.records) do
-        for _, source in ipairs(record.sources) do
-            if source.chainPage or source.token then
-                wanted[#wanted + 1] = record
-                break
-            end
-        end
+        local piece = record.id and record.id > 0 and ns.Items.Info(record).setName ~= nil
+        for _, source in ipairs(record.sources) do piece = piece or source.chainPage or source.token end
+        if piece then wanted[#wanted + 1] = record end
     end
     local function waiting()
         local left = 0
@@ -974,8 +1049,10 @@ function Dump.Sets()
         return left
     end
     ns.Items.Request(wanted, true)
-    ns.Print(format(L["Asking the game for %d Tier 0.5 and Tier 1 pieces, the dump opens when they're in."], #wanted))
-    whenLoaded(0.5, function() return waiting() > 0 end, function() show(L["Sets dump"], Dump.SetsText(waiting())) end)
+    loadThen(itemRecords(wanted), nil, function(missing)
+        whenLoaded(0.5, function() return waiting() > 0 end,
+                   function() show(L["Sets dump"], Dump.SetsText(waiting(), missing)) end)
+    end)
 end
 
 local function statList(stats)
@@ -988,55 +1065,40 @@ local function statList(stats)
 end
 
 -- one line per item on AtlasLoot's BiS lists, any class: the client's stats, FLF's, its equip lines, and FLF's score
--- beside Pawn's (with the stats Pawn read) on the scale picked. Pawn reads a hidden tooltip per item: a slice a frame
-local function bisLines(records, lists, left)
+-- beside Pawn's (with the stats Pawn read) on the scale picked
+function Dump.BiSText(records, lists, scale, missing)
     local lines = {}
     header(lines, "bis")
-    local scale = ns.ActiveScale()
+    missingLine(lines, missing)
     local pawnScale = scale and not ns.GearQuest.IsScale(scale)
-    lines[#lines + 1] = format("scale %s; %d items, %d not loaded after %d s", tostring(scale), #records, left, LOAD_TIMEOUT)
+    lines[#lines + 1] = format("scale %s; %d items", tostring(scale), #records)
     lines[#lines + 1] = "id;name;slot;lists;client stats;FLF stats;FLF bonuses;FLF;Pawn;Pawn's stats;equip lines"
-    ns.Util.RunSliced(function(checkpoint)
-        for _, record in ipairs(records) do
-            local id = record.id
-            local info = ns.Items.Info(record)
-            local own, why
-            if scale then own, why = ns.Scoring.OwnScore(id, scale) end
-            local pawn, pawnStats
-            if pawnScale and clientHas(id) then pawn, pawnStats = ns.Pawn.Reading(id, scale) end
-            lines[#lines + 1] = format("%d;%s;%s;%s;%s;%s;%s;%s;%s;%s;%s", id, tostring(info.name), tostring(info.slot),
-                                       table.concat(lists[id], " "), statsText(id), statList(info.stats), bonusText(info.bonuses),
-                                       own and format("%.2f", own) or tostring(why), pawn and format("%.2f", pawn) or "-",
-                                       statList(pawnStats), equipLines(id))
-            checkpoint()
-        end
-    end, function(ok, err)
-        if not ok then lines[#lines + 1] = "stopped: " .. tostring(err) end
-        show(L["Scores dump"], lines)
-    end)
+    for _, record in ipairs(records) do
+        local id = record.id
+        local info = ns.Items.Info(record)
+        local own, why
+        if scale then own, why = ns.Scoring.OwnScore(id, scale) end
+        local pawn, pawnStats
+        if pawnScale then pawn, pawnStats = pawnReading(id, scale) end
+        lines[#lines + 1] = format("%d;%s;%s;%s;%s;%s;%s;%s;%s;%s;%s", id, tostring(info.name), tostring(info.slot),
+                                   table.concat(lists[id], " "), statsText(id), statList(info.stats), bonusText(info.bonuses),
+                                   own and format("%.2f", own) or tostring(why), pawn and format("%.2f", pawn) or "-",
+                                   statList(pawnStats), equipLines(id))
+    end
+    return lines
 end
 
 -- other classes' items never load on their own: all are asked for first
 function Dump.BiS()
     local lists = ns.AtlasLootBiS.ItemLists()
-    local ids, records = {}, {}
-    local index = ns.GetIndex()
-    for id in pairs(lists) do ids[#ids + 1] = id end
-    table.sort(ids)
-    for _, id in ipairs(ids) do
+    local index, records = ns.GetIndex(), {}
+    for id in pairs(lists) do
         records[#records + 1] = index and index.byKey[id] or {key = id, id = id, sources = {}, noSource = true}
     end
-    local function waiting()
-        local left = 0
-        for _, record in ipairs(records) do
-            local info = ns.Items.Info(record)
-            if not (info.missing or info.loaded and info.tooltipLoaded) then left = left + 1 end
-        end
-        return left
-    end
+    records = itemRecords(records)
+    local scale = ns.ActiveScale()
     ns.Items.Request(records, true)
-    ns.Print(L["Loading items; the dump opens when done."])
-    whenLoaded(0.5, function() return waiting() > 0 end, function() bisLines(records, lists, waiting()) end)
+    loadThen(records, scale, function(missing) show(L["Scores dump"], Dump.BiSText(records, lists, scale, missing)) end)
 end
 
 function Dump.Start(arg)
@@ -1051,7 +1113,7 @@ function Dump.Start(arg)
     elseif arg == "crafts" then
         show(L["Crafted items dump"], Dump.CraftsText())
     elseif arg == "pawn" then
-        show(L["Pawn dump"], Dump.PawnText())
+        Dump.Pawn()
     elseif arg == "scores" then
         Dump.Scores()
     elseif arg == "status" then

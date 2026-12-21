@@ -118,8 +118,6 @@ L["DungeonJournal isn't installed."] = true
 L["Pawn dump"] = true
 L["Status dump"] = true
 L["Sets dump"] = true
-L["Asking the game for %d Tier 0.5 and Tier 1 pieces, the dump opens when they're in."] = true
-L["Going through every item, the dump opens when it's done."] = true
 L["Scores dump"] = true
 L["Usage: /flf dump stats, fdj, questie, crafts, items, pawn, scores, bis, status, sets or all"] = true
 

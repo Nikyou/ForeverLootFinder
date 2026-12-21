@@ -127,10 +127,6 @@ L["DungeonJournal isn't installed."] = "DungeonJournal не установлен
 L["Pawn dump"] = "Дамп Pawn"
 L["Status dump"] = "Дамп состояния"
 L["Sets dump"] = "Дамп комплектов"
-L["Asking the game for %d Tier 0.5 and Tier 1 pieces, the dump opens when they're in."] =
-  "Запрашиваю у игры части Tier 0.5 и Tier 1 (%d), дамп откроется, когда они загрузятся."
-L["Going through every item, the dump opens when it's done."] =
-  "Проверяю все предметы, дамп откроется, когда всё будет готово."
 L["Scores dump"] = "Дамп оценок"
 L["Usage: /flf dump stats, fdj, questie, crafts, items, pawn, scores, bis, status, sets or all"] =
   "Использование: /flf dump stats, fdj, questie, crafts, items, pawn, scores, bis, status, sets или all"
