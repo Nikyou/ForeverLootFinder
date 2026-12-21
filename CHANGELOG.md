@@ -1,3 +1,7 @@
+#### 1.7.7
+##### Fixed
+* The drop alert shows the item in its quality colour.
+
 #### 1.7.6
 ##### New
 * The Favourites tab shows icons, a card per tier. Tick List view for the rows.

@@ -20,7 +20,8 @@ end
 function DropAlert.LinksIn(text)
     local links = {}
     if type(text) ~= "string" or isSecret(text) then return links end
-    for link in text:gmatch("|c%x+|Hitem:.-|h.-|h|r") do links[#links + 1] = link end
+    -- newer clients colour links by quality name ("|cnIQ4:"), not hex
+    for link in text:gmatch("|c[^|]+|Hitem:.-|h.-|h|r") do links[#links + 1] = link end
     if #links == 0 then for link in text:gmatch("|Hitem:.-|h.-|h") do links[#links + 1] = link end end
     return links
 end
@@ -69,6 +70,10 @@ function DropAlert.Check(link)
     -- one the character already has isn't news
     if not value or ns.Owned.Where(id) then return end
     if not DropAlert.ShouldAlert(seen, id, GetTime()) then return end
+    if not link:find("^|c") then
+        local quality = C_Item.GetItemQualityByID and ns.Util.SafeCall(C_Item.GetItemQualityByID, id)
+        if type(quality) == "number" and not isSecret(quality) then link = ns.Labels.QualityHex(quality) .. link .. "|r" end
+    end
     local settings = ns.addon.db.profile.dropAlert
     if settings.toast then showToast(link, value, id) end
     if settings.chat then ns.Print(format(L["Favourite dropped: %s (%s)"], link, ns.Favourites.TiersText(value))) end
