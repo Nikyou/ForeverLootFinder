@@ -637,7 +637,7 @@ function FilterBar.Create(parent, width)
         col.label("|cffffd100" .. group.label .. "|r")
         local line = {}
         for _, stat in ipairs(ns.StatMap.STATS) do
-            if stat.group == group.key then
+            if stat.group == group.key and not stat.hidden then
                 local button = statButton(body, stat.key, half)
                 controls.stats[stat.key] = button
                 line[#line + 1] = {button, #line == 0 and 0 or half}

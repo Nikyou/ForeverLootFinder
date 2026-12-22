@@ -30,7 +30,7 @@ function FilterBar.Summary(f, ctx)
           or format(L["%d weapon types"], #weapons))
     local wants, excludes = {}, {}
     for _, stat in ipairs(ns.StatMap.STATS) do
-        local mode = f.stats[stat.key]
+        local mode = not stat.hidden and f.stats[stat.key]
         if mode == 1 then wants[#wants + 1] = Labels.Stat(stat.key) end
         if mode == -1 then excludes[#excludes + 1] = Labels.Stat(stat.key) end
     end

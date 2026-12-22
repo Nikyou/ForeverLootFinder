@@ -147,7 +147,7 @@ local function sortItems()
     items[#items + 1] = {value = "quality", text = L["Quality"]}
     items[#items + 1] = {header = true, text = L["One stat"]}
     for _, stat in ipairs(ns.StatMap.STATS) do
-        items[#items + 1] = {value = "stat:" .. stat.key, text = ns.Labels.Stat(stat.key)}
+        if not stat.hidden then items[#items + 1] = {value = "stat:" .. stat.key, text = ns.Labels.Stat(stat.key)} end
     end
     return items
 end

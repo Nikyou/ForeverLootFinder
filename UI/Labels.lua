@@ -193,7 +193,10 @@ local SKIP = {ARMOR = true, DPS = true}
 function Labels.StatLine(stats, count)
     if not stats then return nil end
     local list = {}
-    for key, value in pairs(stats) do if not SKIP[key] and value ~= 0 then list[#list + 1] = {key = key, value = value} end end
+    for key, value in pairs(stats) do
+        local stat = ns.StatMap.BY_KEY[key]
+        if stat and not stat.hidden and not SKIP[key] and value ~= 0 then list[#list + 1] = {key = key, value = value} end
+    end
     table.sort(list, function(a, b)
         if a.value ~= b.value then return a.value > b.value end
         return ns.StatMap.BY_KEY[a.key].order < ns.StatMap.BY_KEY[b.key].order
