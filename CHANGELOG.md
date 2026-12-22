@@ -1,6 +1,10 @@
 #### 1.7.7
+##### Changed
+* Scores count "+N Weapon Damage": on a weapon for its own hits, on other gear for the weapons you wear.
+
 ##### Fixed
 * The drop alert shows the item in its quality colour.
+* Scores count crit for melee and ranged attacks or for spells only (Blackhand's Breadth, Eye of the Beast), ranged hit and off-hand hit, by how much your scale values attacks and spells.
 
 #### 1.7.6
 ##### New
