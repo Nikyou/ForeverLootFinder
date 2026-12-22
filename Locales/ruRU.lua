@@ -236,7 +236,6 @@ L["Name"] = "Название"
 L["Unique: already equipped"] = "Уникальный: уже надет"
 L["Unique: already owned"] = "Уникальный: уже есть"
 L["Slot empty."] = "Ячейка пуста."
-L["Pawn (%s): %.1f"] = "Pawn (%s): %.1f"
 L["Item data still loading."] = "Данные предмета ещё загружаются."
 L["Not in the game data yet"] = "Пока нет в данных игры"
 L["Price"] = "Цена"
@@ -274,7 +273,6 @@ L["Scores count base stats only; the bonus is random."] =
   "Оценка учитывает только базовые характеристики, бонус случаен."
 L["Scored with its best bonus: %s."] = "Оценка с лучшим бонусом: %s."
 L["Scored as yours: %s."] = "Оценка вашего предмета: %s."
-L["Best bonus: %s, %.1f."] = "Лучший бонус: %s, %.1f."
 L["Scores don't count set bonuses."] = "Оценка не учитывает бонусы комплекта."
 L["Not scored yet."] = "Ещё не оценён."
 L["Source unknown: no addon lists where it comes from."] =
@@ -289,6 +287,8 @@ L["No off-hand in your bags or bank."] = "В сумках и банке нет �
 L["No main hand in your bags or bank."] = "В сумках и банке нет оружия для правой руки."
 L["Neither worn trinket has anything the scale scores."] =
   "Ни в одном надетом аксессуаре нет ничего, что учитывает шкала."
+L["Pawn (%s): %s"] = "Pawn (%s): %s"
+L["Best bonus: %s, %s."] = "Лучший бонус: %s, %s."
 
 -- UI/Menu.lua
 L["Remove from favourites"] = "Убрать из избранного"

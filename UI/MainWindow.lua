@@ -116,6 +116,7 @@ function MainWindow.RowOptions(charKey, slot, ctx)
     local scale = ns.ActiveScale()
     return {
         pawn = scale ~= nil,
+        scale = scale,
         scaleColor = scale and ns.Scoring.Color(scale) or "",
         chance = index and index.hasChance or false,
         dungeonByKey = index and index.dungeonByKey or {},

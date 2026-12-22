@@ -364,7 +364,7 @@ function Row.Bind(button, data, opts)
         end
     end
     if opts.pawn then
-        cells.pawn:SetText(data.pawn and (opts.scaleColor .. format("%.1f", data.pawn) .. "|r") or "")
+        cells.pawn:SetText(data.pawn and (opts.scaleColor .. ns.Scoring.Text(data.pawn, opts.scale) .. "|r") or "")
         cells.upgrade:SetText(upgradeText(data))
     end
     button:SetAlpha((data.status == "unknown" or data.status == "missing" or data.filteredOut) and 0.55 or 1)
@@ -473,10 +473,10 @@ local function compareLines(tooltip, row, opts)
         local label = ns.Scoring.Color(scale) .. ns.Scoring.Label(scale) .. "|r"
         if value then
             local upgrade = upgradeText({compare = compare, upgrade = compare.upgrade})
-            local text = ns.Scoring.UsesPawn(scale) and format(L["Pawn (%s): %.1f"], label, value)
-                           or format("%s: %.1f", label, value)
+            local shown = ns.Scoring.Text(value, scale)
+            local text = ns.Scoring.UsesPawn(scale) and format(L["Pawn (%s): %s"], label, shown) or label .. ": " .. shown
             tooltip:AddDoubleLine(text, upgrade, 1, 1, 1)
-            local with = compare.pairValue and ns.Tooltip.WithText(compare, format("%.1f", compare.pairValue))
+            local with = compare.pairValue and ns.Tooltip.WithText(compare, ns.Scoring.Text(compare.pairValue, scale))
             if with then tooltip:AddLine(with, 1, 1, 1, true) end
             if compare.alone then
                 local note = compare.alone == "off" and L["No off-hand in your bags or bank."]
@@ -496,7 +496,8 @@ local function compareLines(tooltip, row, opts)
             if best and base ~= nil then
                 local withBest = (base or 0) + ns.Scoring.BestRoll(record.id, scale) + ns.Scoring.Bonus(record.id, scale)
                                    + ns.Scoring.CharacterValue(record.id, scale)
-                tooltip:AddLine(format(L["Best bonus: %s, %.1f."], best.label, withBest), 0.7, 0.7, 0.7, true)
+                withBest = ns.Scoring.Text(withBest, scale)
+                tooltip:AddLine(format(L["Best bonus: %s, %s."], best.label, withBest), 0.7, 0.7, 0.7, true)
             end
         elseif best then
             tooltip:AddLine(format(L["Scored with its best bonus: %s."], best.label), 0.7, 0.7, 0.7, true)

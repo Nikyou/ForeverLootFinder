@@ -1,9 +1,11 @@
 #### 1.7.8
 ##### Changed
 * Questie's quests, vendors and drops update when another addon corrects Questie's data, without a reload.
+* GearQuest scores show as whole numbers, and Pawn scores in the item list show as many decimals as Pawn does.
 
 ##### Fixed
 * Ticking or unticking Pawn's "Normalize values" on your scale now changes your worn gear's scores too, so upgrades stay right, and FLF picks it up without reopening its window.
+* Scores no longer show 0.1 apart from Pawn's for the same item.
 
 #### 1.7.7
 ##### Changed

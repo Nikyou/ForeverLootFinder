@@ -516,21 +516,18 @@ function Tooltip.ScoreLines(id, info, link, worn)
         scales[1] = ns.ActiveScale()
     end
     local pawnSettings = Pawn.TooltipSettings()
-    -- Pawn prints tostring(value) through its format: 11.6499999 shows as 11.7, not 11.6
-    local numberFormat = "%." .. (pawnSettings and pawnSettings.digits or 1) .. "f"
-    local function shown(value) return format(numberFormat, tostring(value)) end
     local character = ns.Character()
     local withOn = settings.withPartner ~= false
     local lines = {}
     for _, scale in ipairs(scales) do
+        local function shown(value) return Scoring.Text(value, scale) end
         local base = copy and Scoring.LinkValue(id, copy, scale) or Scoring.ScoreNow(id, scale)
         local bonus = Scoring.Bonus(id, scale)
         -- the weapons worn and the talents: part of the item's own score here, Pawn never counts them
         base = (type(base) == "number" and base or 0) + Scoring.CharacterValue(id, scale)
         local text = shown(base)
         local pawnValue = pawnValues[scale]
-        -- FLF keeps two decimals, so a hundredth apart is the same score
-        local differs = pawnValue == nil or math.abs(base - pawnValue) >= 0.01 and shown(pawnValue) ~= text
+        local differs = pawnValue == nil or shown(pawnValue) ~= text
         local showUpgrade = not pawnSettings or pawnSettings.upgrades
         local compare
         if not worn and (showUpgrade or withOn) then

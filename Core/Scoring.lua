@@ -331,6 +331,9 @@ function Scoring.Compute(id, scale)
     return value
 end
 
+-- decimals kept: few keep the saved file small
+local KEEP = 10000
+
 -- changes with the weights, so saved values of an edited scale aren't used
 local function hash(text)
     local h = 5381
@@ -354,13 +357,31 @@ function Scoring.Signature(scale)
             text = text .. ";flf=" .. Score.VERSION .. "/" .. table.concat(known, ",")
         end
     end
-    return text and hash(text) or nil
+    -- values saved with fewer decimals start over
+    return text and hash(text .. ";keep=" .. KEEP) or nil
 end
 
--- two decimals are plenty and keep the saved file small
+-- Pawn shows tostring(value) to its decimals: a kept value that shows another (16.95 for 16.951 shows 16.9, Pawn's
+-- 17.0) moves a step toward the real one. each number of decimals rounds at other points, so one step fits them all
 local function round(value)
     if type(value) ~= "number" then return value end
-    return math.floor(value * 100 + 0.5) / 100
+    local kept = math.floor(value * KEEP + 0.5) / KEEP
+    for digits = 0, 3 do
+        local shown = "%." .. digits .. "f"
+        if format(shown, kept) ~= format(shown, tostring(value)) then return kept + (value > kept and 1 or -1) / KEEP end
+    end
+    return kept
+end
+
+-- a score as it's shown: a Pawn scale's with Pawn's decimals, through tostring as Pawn does (11.6499999 is 11.7);
+-- GearQuest's whole, as GearQuest shows its numbers, and its weights make the tenths noise
+function Scoring.Text(value, scale)
+    local digits = 0
+    if not isGearQuest(scale) then
+        local settings = Pawn.TooltipSettings()
+        digits = settings and settings.digits or 1
+    end
+    return format("%." .. digits .. "f", tostring(value))
 end
 
 local function scaleValues(scale)

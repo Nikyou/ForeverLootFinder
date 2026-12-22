@@ -219,7 +219,6 @@ L["Name"] = true
 L["Unique: already equipped"] = true
 L["Unique: already owned"] = true
 L["Slot empty."] = true
-L["Pawn (%s): %.1f"] = true
 L["Item data still loading."] = true
 L["Not in the game data yet"] = true
 L["Price"] = true
@@ -254,7 +253,6 @@ L["Pick a scale at the top."] = true
 L["Scores count base stats only; the bonus is random."] = true
 L["Scored with its best bonus: %s."] = true
 L["Scored as yours: %s."] = true
-L["Best bonus: %s, %.1f."] = true
 L["Scores don't count set bonuses."] = true
 L["Not scored yet."] = true
 L["Source unknown: no addon lists where it comes from."] = true
@@ -266,6 +264,8 @@ L["Random bonuses: %s"] = true
 L["No off-hand in your bags or bank."] = true
 L["No main hand in your bags or bank."] = true
 L["Neither worn trinket has anything the scale scores."] = true
+L["Pawn (%s): %s"] = true
+L["Best bonus: %s, %s."] = true
 
 -- UI/Menu.lua
 L["Remove from favourites"] = true

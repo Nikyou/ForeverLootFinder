@@ -219,7 +219,6 @@ if not L then return end
 -- L["Unique: already equipped"] = true -- Translation missing
 -- L["Unique: already owned"] = true -- Translation missing
 -- L["Slot empty."] = true -- Translation missing
--- L["Pawn (%s): %.1f"] = true -- Translation missing
 -- L["Item data still loading."] = true -- Translation missing
 -- L["Not in the game data yet"] = true -- Translation missing
 -- L["Price"] = true -- Translation missing
@@ -254,7 +253,6 @@ if not L then return end
 -- L["Scores count base stats only; the bonus is random."] = true -- Translation missing
 -- L["Scored with its best bonus: %s."] = true -- Translation missing
 -- L["Scored as yours: %s."] = true -- Translation missing
--- L["Best bonus: %s, %.1f."] = true -- Translation missing
 -- L["Scores don't count set bonuses."] = true -- Translation missing
 -- L["Not scored yet."] = true -- Translation missing
 -- L["Source unknown: no addon lists where it comes from."] = true -- Translation missing
@@ -266,6 +264,8 @@ if not L then return end
 -- L["No off-hand in your bags or bank."] = true -- Translation missing
 -- L["No main hand in your bags or bank."] = true -- Translation missing
 -- L["Neither worn trinket has anything the scale scores."] = true -- Translation missing
+-- L["Pawn (%s): %s"] = true -- Translation missing
+-- L["Best bonus: %s, %s."] = true -- Translation missing
 
 -- UI/Menu.lua
 -- L["Remove from favourites"] = true -- Translation missing
