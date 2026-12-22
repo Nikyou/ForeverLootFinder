@@ -4,7 +4,8 @@ local _, ns = ...
 local StatMap = {}
 ns.StatMap = StatMap
 
--- parent: counts as that stat too
+-- parent: counts as that stat too. partOf: a share of that stat, counted with it in filters and sorting. hidden: not in
+-- the filter, sort or the row's stat line
 StatMap.STATS = {
     {key = "STR", label = "ITEM_MOD_STRENGTH_SHORT", group = "primary"},
     {key = "AGI", label = "ITEM_MOD_AGILITY_SHORT", group = "primary"},
@@ -44,12 +45,24 @@ StatMap.STATS = {
     {key = "FROSTRES", label = "RESISTANCE4_NAME", group = "resist"},
     {key = "NATURERES", label = "RESISTANCE3_NAME", group = "resist"},
     {key = "SHADOWRES", label = "RESISTANCE5_NAME", group = "resist"},
+    -- equip lines GetItemStats leaves out, in rating like the rest: crit with melee and ranged attacks, or spells only,
+    -- hit with ranged weapons or the off hand only
+    {key = "MCRIT", group = "physical", partOf = "CRIT", hidden = true},
+    {key = "SCRIT", group = "spell", partOf = "CRIT", hidden = true},
+    {key = "RHIT", group = "physical", partOf = "HIT", hidden = true},
+    {key = "OHHIT", group = "physical", partOf = "HIT", hidden = true}, -- "+2 Weapon Damage": more on every weapon hit
+    {key = "WEAPONDMG", label = "ITEM_MOD_PHYSICAL_DAMAGE_DONE_SHORT", group = "physical", hidden = true},
 }
 
 StatMap.BY_KEY = {}
+local parts = {}
 for index, stat in ipairs(StatMap.STATS) do
     stat.order = index
     StatMap.BY_KEY[stat.key] = stat
+    if stat.partOf then
+        parts[stat.partOf] = parts[stat.partOf] or {}
+        table.insert(parts[stat.partOf], stat.key)
+    end
 end
 
 local RESISTS = {"ARCANERES", "FIRERES", "FROSTRES", "NATURERES", "SHADOWRES"}
@@ -103,6 +116,7 @@ StatMap.MAP = {
     ITEM_MOD_HEALTH_REGEN_SHORT = "HP5",
     ITEM_MOD_HEALTH_REGENERATION_SHORT = "HP5",
     ITEM_MOD_DAMAGE_PER_SECOND_SHORT = "DPS",
+    ITEM_MOD_PHYSICAL_DAMAGE_DONE_SHORT = "WEAPONDMG",
     RESISTANCE2_NAME = "FIRERES",
     RESISTANCE3_NAME = "NATURERES",
     RESISTANCE4_NAME = "FROSTRES",
@@ -152,5 +166,6 @@ function StatMap.Value(stats, key)
     local value = stats[key] or 0
     local stat = StatMap.BY_KEY[key]
     if stat and stat.parent then value = value + (stats[stat.parent] or 0) end
+    for _, part in ipairs(parts[key] or {}) do value = value + (stats[part] or 0) end
     return value
 end

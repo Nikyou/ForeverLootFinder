@@ -253,6 +253,51 @@ Restrictions.BONUS_WORDS = {
         },
     },
 }
+
+-- equip lines GetItemStats leaves out: crit with melee and ranged attacks or with spells only, hit with ranged weapons or
+-- the off hand only. a phrase of each, lower case, from the client's spell texts, then its stat
+local PARTS = {
+    enUS = {
+        "critical strike with melee and ranged attacks", "MCRIT", "critical strike with spells", "SCRIT",
+        "hit with ranged weapons", "RHIT", "hit with off hand attacks", "OHHIT",
+    },
+    deDE = {
+        "trefferchance mit nahkampf- und distanzangriffen", "MCRIT", "kritische trefferchance mit zaubern", "SCRIT",
+        "trefferchance mit distanzwaffen", "RHIT", "trefferchance mit angriffen mit der schildhand", "OHHIT",
+    },
+    frFR = {
+        "coup critique avec vos attaques en mêlée et à distance", "MCRIT", "coup critique avec vos sorts", "SCRIT",
+        "toucher avec les armes à distance", "RHIT", "toucher avec vos attaques à la main gauche", "OHHIT",
+    },
+    -- esMX's off hand is its own
+    esES = {
+        "golpe crítico con ataques cuerpo a cuerpo y a distancia", "MCRIT", "golpe crítico con hechizos", "SCRIT",
+        "golpear con armas a distancia", "RHIT", "golpear con ataques de mano secundaria", "OHHIT",
+        "golpear con ataques con arma de mano izquierda", "OHHIT",
+    },
+    ptBR = {
+        "acertos críticos com ataques corpo a corpo e de longo alcance", "MCRIT", "acertos críticos com feitiços", "SCRIT",
+        "acerto com armas de longo alcance", "RHIT", "acertar ataques com a mão secundária", "OHHIT",
+    },
+    ruRU = {
+        "критического удара атак в ближнем и дальнем бою", "MCRIT",
+        "критического удара заклинаний", "SCRIT", "попадания в дальнем бою",
+        "RHIT", "попадания оружием в левой руке", "OHHIT",
+    },
+    koKR = {
+        "근접 및 원거리 공격의 치명타", "MCRIT", "주문의 치명타", "SCRIT", "원거리 무기의 적중률",
+        "RHIT", "보조 장비의 적중률", "OHHIT",
+    },
+    zhCN = {
+        "近战和远程攻击造成爆击", "MCRIT", "法术造成爆击", "SCRIT", "远程武器的命中", "RHIT",
+        "副手攻击命中", "OHHIT",
+    },
+    zhTW = {
+        "近戰與遠程攻擊造成致命一擊", "MCRIT", "以法術造成致命一擊", "SCRIT", "遠程武器擊中目標",
+        "RHIT", "副手武器攻擊命中", "OHHIT",
+    },
+}
+for locale, words in pairs(PARTS) do Restrictions.BONUS_WORDS[locale].parts = words end
 Restrictions.BONUS_WORDS.esMX = Restrictions.BONUS_WORDS.esES
 
 -- FDJ's tip lines are English on every client
@@ -490,6 +535,21 @@ function Restrictions.BonusLine(left, p)
     return {kind = kind, keys = keys, stats = stats}
 end
 
+-- an equip line with a percent of crit or hit for some attacks only: its stat ("MCRIT", "SCRIT", "RHIT", "OHHIT") and
+-- the percent, or nil
+function Restrictions.PartLine(left, p)
+    local words, equip = p.bonusWords, p.equip
+    if not (words and words.parts and equip and left:sub(1, #equip) == equip) then return nil end
+    local text = Util.Lower(left:sub(#equip + 1))
+    for i = 1, #words.parts - 1, 2 do
+        if text:find(words.parts[i], 1, true) then
+            local amount = numbers(text, words)[1]
+            if amount then return words.parts[i + 1], amount end
+        end
+    end
+    return nil
+end
+
 -- lines: {{left, right, type}}
 function Restrictions.ParseLines(lines, patternSets)
     local out = {setBonuses = {}}
@@ -558,6 +618,14 @@ function Restrictions.ParseLines(lines, patternSets)
                         end
                         break
                     end
+                end
+            end
+            local part, percent = Restrictions.PartLine(left, p)
+            if part then
+                out.parts, out.partLines = out.parts or {}, out.partLines or {}
+                if not out.partLines[left] then
+                    out.partLines[left] = true
+                    out.parts[part] = (out.parts[part] or 0) + percent
                 end
             end
             -- GetItemStats has the other equip lines

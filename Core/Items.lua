@@ -316,6 +316,12 @@ local function applyParsed(info, parsed)
     info.speed, info.dps = parsed.speed, info.dps or parsed.dps
     info.minDamage, info.maxDamage = parsed.minDamage, parsed.maxDamage
     info.bonuses = parsed.bonuses
+    -- in rating, as GetItemStats gives the rest
+    for key, percent in pairs(parsed.parts or {}) do
+        local stat = ns.StatMap.BY_KEY[key].partOf
+        info.stats = info.stats or {}
+        info.stats[key] = percent * ns.Score.PER_PERCENT[stat]
+    end
     info.hasUse, info.hasProc = parsed.hasUse or nil, parsed.hasProc or nil
     info.cosmetic = info.cosmetic or parsed.cosmetic or nil
     info.setName, info.setTotal = parsed.setName, parsed.setTotal
