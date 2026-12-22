@@ -137,8 +137,7 @@ local function stockText(row)
 end
 
 -- the trainer rank that teaches a recipe, the client's word for it: up to skill 75 Apprentice, 150 Journeyman, 225
--- Expert, then Artisan (so for every gear trainer recipe forever-db knows a rank for, 169 of them, 2026-12-08). the
--- skill a trainer asks, else the recipe's
+-- Expert, then Artisan. the skill a trainer asks, else the recipe's
 local RANKS = {{75, "APPRENTICE"}, {150, "JOURNEYMAN"}, {225, "EXPERT"}, {math.huge, "ARTISAN"}}
 local function trainerRank(source)
     local skill = source.trainerSkill or source.skill

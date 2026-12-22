@@ -128,7 +128,7 @@ local function patterns()
             local value = rawget(_G, key)
             if type(value) == "string" and not isSecret(value) then G[key] = value end
         end
-        -- PVP_RANK_5_0 to PVP_RANK_19_1, both sides' names. AtlasLoot reads them the same way
+        -- PVP_RANK_5_0 to PVP_RANK_19_1, both sides' names
         G.PVP_RANKS = {}
         for rank = 1, 30 do
             for side = 0, 1 do

@@ -264,8 +264,7 @@ function Filter.SkillEnough(rank, needed)
     return not (type(needed) == "number" and type(rank) == "number" and rank < needed)
 end
 
--- withSkill: its skill and specialisation too. with no specialisations saved yet, or none known for the recipe, it
--- passes
+-- withSkill: its skill and specialisation too. passes with no specialisations saved yet, or none known for the recipe
 function Filter.CanCraft(ctx, source, withSkill)
     local rank = ctx.professions and ctx.professions[source.profession]
     if not rank then return false end

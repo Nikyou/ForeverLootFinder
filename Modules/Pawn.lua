@@ -1,5 +1,4 @@
--- the only file that calls Pawn, read only. everything in pcall, Pawn prints chat errors on misuse. scores are
--- Core/Scoring.lua's
+-- the only file that calls Pawn, read only. everything in pcall, Pawn prints chat errors on misuse. Core/Scoring.lua scores
 local _, ns = ...
 
 local Pawn = {}

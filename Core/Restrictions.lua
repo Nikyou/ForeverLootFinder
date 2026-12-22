@@ -24,11 +24,11 @@ for _, creature in ipairs(Restrictions.CREATURES) do
     end
 end
 
--- equip spells that give more against a creature type or in some areas have no format string: "+30 Attack Power,
--- doubled against Mechanical units.", "This effect is tripled in Forest and Grassland areas.", "Gain an additional 4
--- to all Resistances in ...", "doubled at Night". their words in each language, lower case, from the client's spell texts.
--- areas, times and creatures: a word stem, then its type. stats: the first whose words are all in the text wins; damage and healing
--- with two numbers is healing then damage in every language
+-- equip spells that give more against a creature type, in some areas or at a time of day have no format string: "+30
+-- Attack Power, doubled against Mechanical units.", "This effect is tripled in Forest and Grassland areas.", "doubled at
+-- Night". their words in each language, lower case, from the client's spell texts. areas, times and creatures: a word
+-- stem, then its type. stats: the first whose words are all in the text wins; damage and healing with two numbers is
+-- healing then damage in every language
 Restrictions.BONUS_WORDS = {
     enUS = {
         areas = {
@@ -535,8 +535,7 @@ function Restrictions.BonusLine(left, p)
     return {kind = kind, keys = keys, stats = stats}
 end
 
--- an equip line with a percent of crit or hit for some attacks only: its stat ("MCRIT", "SCRIT", "RHIT", "OHHIT") and
--- the percent, or nil
+-- an equip line with a percent of crit or hit for some attacks only: its stat ("MCRIT", "SCRIT", "RHIT", "OHHIT") and percent
 function Restrictions.PartLine(left, p)
     local words, equip = p.bonusWords, p.equip
     if not (words and words.parts and equip and left:sub(1, #equip) == equip) then return nil end

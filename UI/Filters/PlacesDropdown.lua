@@ -22,7 +22,6 @@ function PlacesDropdown.Places(field)
     return list, index
 end
 
--- nil for all
 function PlacesDropdown.Count(set)
     if set == nil then return nil end
     return ns.Util.Count(set)

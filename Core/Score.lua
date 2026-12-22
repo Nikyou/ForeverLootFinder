@@ -152,8 +152,7 @@ function Score.SharesOf(weights)
     return Score.Shares(number(weights.Ap), number(weights.Rap), spell)
 end
 
--- crit or hit for some attacks only: the share of the scale's crit or hit weight it gets. the off hand's is the
--- character's (Scoring)
+-- crit or hit for some attacks only: the share of the scale's crit or hit weight it gets. Scoring has the off hand's
 local PARTS = {
     MCRIT = {"CRIT", "CritRating", "physical"},
     SCRIT = {"CRIT", "CritRating", "spell"},

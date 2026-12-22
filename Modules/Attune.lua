@@ -1,5 +1,5 @@
--- Attune's quest rewards, taken from Wowhead's Forever pages. a fallback: QuestieDB and FDJ win wherever they have
--- the same quest, Attune fills the few they miss (Catacomb Cloak, Lightning's Grasp). read-only
+-- Attune's quest rewards, a fallback: QuestieDB and FDJ win wherever they have the same quest, Attune fills the few
+-- they miss (Catacomb Cloak, Lightning's Grasp). read-only
 local _, ns = ...
 local L = ns.L
 

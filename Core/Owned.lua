@@ -263,8 +263,7 @@ function Owned.CompareWith(env, record, info)
         candidates = {MAIN_HAND}
         partnerHand = info.slot == "OFFHAND" and "main" or "off"
     elseif info.slot == "ONEHAND" and env.dualWield then
-        -- Pawn weighs a one-hander against the weaker hand, so on its off-hand scale a fast junk dagger beat the main
-        -- hand's sword
+        -- Pawn weighs a one-hander against the weaker hand: on its off-hand scale a fast junk dagger beat the main hand's sword
         candidates = env.offHandScale and {OFF_HAND} or {MAIN_HAND, OFF_HAND}
     else
         candidates = slots
@@ -285,13 +284,12 @@ function Owned.CompareWith(env, record, info)
         else
             local va, vb = env.slotValue(candidates[1]), env.slotValue(candidates[2])
             if type(va) == "number" and type(vb) == "number" then
-                -- Pawn shows no trinket upgrades at all, a "Use:" one is worth 0 to it. with two worn there's nothing to
-                -- weigh against
+                -- Pawn shows no trinket upgrades, a "Use:" one is worth 0 to it: with two worn there's nothing to weigh against
                 if info.slot == "TRINKET" and va == 0 and vb == 0 then result.unscored = true end
                 local low, high = candidates[1], candidates[2]
                 if vb < va then low, high = high, low end
-                -- as Pawn 2.14.11: one worth 0 (a main hand on "Rogue: Off Hand", a "Use:" trinket) is worn for
-                -- something the scale can't see, so the other is the one to beat
+                -- as in Pawn, one worth 0 (a main hand on "Rogue: Off Hand", a "Use:" trinket) is worn for something the
+                -- scale can't see, so the other is the one to beat
                 chosen = {math.min(va, vb) == 0 and high or low}
             else
                 chosen = {(first.ilvl or 0) <= (second.ilvl or 0) and candidates[1] or candidates[2]}

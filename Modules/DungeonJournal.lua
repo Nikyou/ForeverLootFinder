@@ -24,8 +24,7 @@ local KNOWN = {
 -- a stand-in for FDJ's "extremely rare" note when it has no number (Spellshock Leggings was 1/440, Bloodletter
 -- Scalpel 1/611 in its notes)
 DungeonJournal.RARE_DROP_CHANCE = 0.2
--- on the loot row itself, in case FDJ ever puts it there. 2.0.11 had FDJ.DROP_RATES instead, 2.0.12 took it out
--- for now
+-- on the loot row itself, in case FDJ ever puts it there
 DungeonJournal.CHANCE_KEYS = {"chance", "dropChance", "dropRate", "rate", "pct"}
 local QUEST_REWARD_FIELDS = {"rewardItems", "additionalRewardItems", "noteRewardItems"}
 
@@ -89,7 +88,7 @@ end
 
 local function count(map, key) map[key] = (map[key] or 0) + 1 end
 
--- FDJ.DROP_RATES[dungeon][boss][itemID] = %, from Wowhead Forever's kill counts. only in FDJ 2.0.11, read if it's back
+-- FDJ.DROP_RATES[dungeon][boss][itemID] = %: an older FDJ had it, read in case it's back
 local function chanceOf(entry, rates, base)
     for _, key in ipairs(DungeonJournal.CHANCE_KEYS) do
         local value = entry[key]
@@ -277,7 +276,7 @@ local function readPvP(fdj, add)
     end
 end
 
--- FDJ 3.0's Tier 0.5 page isn't in ORDER: its quests are each class's and side's last step, QUEST_PREREQ_CHAINS has
+-- FDJ's Tier 0.5 page isn't in ORDER: its quests are each class's and side's last step, QUEST_PREREQ_CHAINS has
 -- the steps before it, their rewards are in PREREQ_REWARD_ITEMS_FALLBACK and a box's pieces in BOX_CONTENTS. a step
 -- every class shares gets no class. chainPage keeps the lines off the Quests tab
 local function readChain(fdj, add)
@@ -347,7 +346,7 @@ local function readChain(fdj, add)
     end
 end
 
--- FDJ 3.0.9's Tier 1 tokens: TIER1_TOKENS[slot][group], TIER1_GROUP[class] = group, TIER1_SETS[class] = sets with one
+-- FDJ's Tier 1 tokens: TIER1_TOKENS[slot][group], TIER1_GROUP[class] = group, TIER1_SETS[class] = sets with one
 -- piece per slot. a token gives each class of its group that slot's piece
 function DungeonJournal.TokenMap(fdj)
     local tokens = type(fdj.TIER1_TOKENS) == "table" and fdj.TIER1_TOKENS or {}
@@ -400,8 +399,8 @@ function DungeonJournal.TierRole(itemID)
 end
 
 -- every token gets a line with no boss, which Index drops where another line names the token. Loren Ravenlock's
--- quests (TIER1Q_PAGE, not in ORDER) take the token. Index turns both into the pieces' lines. since FDJ 3.0.12 each
--- class has its own quest, for its own pieces; an ID below 0 stands in for one FDJ learns in game
+-- quests (TIER1Q_PAGE, not in ORDER) take the token. Index turns both into the pieces' lines. each class
+-- has its own quest, for its own pieces; an ID below 0 stands in for one FDJ learns in game
 local function readTokens(fdj, add, entries)
     local map = DungeonJournal.TokenMap(fdj)
     local sets = type(fdj.TIER1_SETS) == "table" and fdj.TIER1_SETS or {}
@@ -474,10 +473,10 @@ function DungeonJournal.ReadData(fdj)
     end
     local shared = type(fdj.SHARED_BY_BOSS) == "table" and fdj.SHARED_BY_BOSS or {}
     local rates = type(fdj.DROP_RATES) == "table" and fdj.DROP_RATES or nil
-    -- FDJ 2.1.8 keeps fullItemsTBD but stopped showing its note, so its own answer counts when it has one
+    -- FDJ keeps fullItemsTBD but no longer shows its note, so its own answer counts when it has one
     local showsTBD = type(fdj.ShowsItemsTBD) == "function" and fdj.ShowsItemsTBD
 
-    -- FDJ 3.0's raid pages aren't in ORDER: its Raids tab lists them
+    -- FDJ's raid pages aren't in ORDER: its Raids tab lists them
     local keys, raids = {}, {}
     for _, key in ipairs(fdj.ORDER) do keys[#keys + 1] = key end
     for key, page in pairs(fdj.DB) do

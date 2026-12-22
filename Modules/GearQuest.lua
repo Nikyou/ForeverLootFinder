@@ -17,8 +17,7 @@ local HEALERS = {
     SHAMAN = {restoration = true},
     PRIEST = {holy = true, discipline = true},
 }
--- its weight keys to Data/StatMap.lua's. ranged attack power counts only by its own weight (hunters'), as in
--- GearQuest 1.4.3's Compare.lua
+-- its weight keys to Data/StatMap.lua's. ranged attack power counts only by its own weight (hunters'), as GearQuest does
 local STATS = {
     str = {"STR"},
     agi = {"AGI"},
@@ -347,8 +346,8 @@ local PACKED_ROW = "(%d+) (%d+) (%d+) (%d+) (%d+) (%d+) (%S+) (%d+)\n"
 -- rows for both sides
 local NO_SIDE = "_"
 
--- pure, for tests: the level 60 gear GearQuest took from the Wowhead Forever guide, a list per spec. place is the
--- guide's order in that slot, best is its first pick (two for rings and trinkets)
+-- pure, for tests: the level 60 gear in GearQuest's guide, a list per spec. place is the guide's order in that slot,
+-- best is its first pick (two for rings and trinkets)
 function GearQuest.GuideListsFrom(data, classFile, faction)
     local key = classFile:lower()
     local packed, facts = data[key .. "PicksPacked"], data[key .. "ItemFacts"]

@@ -6,10 +6,9 @@ ns.Sets = Sets
 local L = ns.L
 local SCHOOLS = {"SPELLDMG", "ARCANEDMG", "FIREDMG", "FROSTDMG", "HOLYDMG", "NATUREDMG", "SHADOWDMG"}
 
--- Forever's Tier 0.5 comes in a version per role under one set, told apart by what every piece of a version has
--- (the game's stats of all 112 role pieces, /flf dump sets 2026-12-06): Defense the tank's, healing above damage the
--- healer's (a damage-and-healing line is both), Strength, Agility or attack power melee's even beside spell power
--- (Enhancement and Retribution have both), spell damage alone the caster's
+-- Forever's Tier 0.5 comes in a version per role under one set, told apart by what every piece of a version has:
+-- Defense the tank's, healing above damage the healer's (a damage-and-healing line is both), Strength, Agility or attack
+-- power melee's even beside spell power (Enhancement and Retribution have both), spell damage alone the caster's
 local function roleOf(info)
     local stats = info.stats
     if type(stats) ~= "table" then return nil end
@@ -40,8 +39,7 @@ local SPECS = {
 local CLIENT_LOCALE = {enGB = "enUS"}
 
 -- a talent tree's name and icon from the game where it knows the tree (C_SpecializationInfo, by its tab, the same ID
--- back); Forever 1.60.1 answers with the class itself (1489 "Shaman"), so Data/Specs.lua's name in the client's
--- language
+-- back). Forever answers with the class itself (1489 "Shaman"), so then Data/Specs.lua's name in the client's language
 local function tree(id)
     local data = ns.TALENT_TREES and ns.TALENT_TREES[id]
     if not data then return nil end

@@ -1,5 +1,4 @@
--- Blizzard's icon popup, the macro window's, made to edit a tier: its name and its icon, with a search box and the
--- icons' tooltips added
+-- Blizzard's icon popup, the macro window's, made to edit a tier's name and icon, plus a search box and icon tooltips
 local _, ns = ...
 local L = ns.L
 local W, Util = ns.Widgets, ns.Util
@@ -46,8 +45,7 @@ local function iconNames()
     return names or nil
 end
 
--- the popup asks it for icons by index, like Blizzard's provider. the first is the coloured star; a search replaces
--- the rest
+-- the popup asks it for icons by index, like Blizzard's provider. the first is the coloured star, a search replaces the rest
 local provider = {types = {spell = true, item = true}}
 
 function provider:Build()

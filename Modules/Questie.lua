@@ -21,8 +21,8 @@ local WORLD_ZONES = 4
 -- QuestieDB's Forever data has joke drops: Sulfuras on a levelless "Super Hogger", Molten Core rings on level 5
 -- boars. item level is capped at 60 so Naxxramas (92 from level 63 bosses) stays
 local DROP_REQ_GAP, DROP_ILVL_GAP, DROP_ILVL_CAP = 10, 20, 60
--- the Molten Core copies (288890-288931, Bonereaver's Edge, Band of Sulfuras) mostly have no level of their own, so
--- they're judged by the original. Wowhead lists them as not available to players
+-- the Molten Core copies (288890-288931, Bonereaver's Edge, Band of Sulfuras) can't be got. most have no level of
+-- their own, so they're judged by the original
 local ORIGINAL_LAST = 25000
 local SKIPPED_SAMPLES = 25
 -- QuestieDB still has SoD's NPCs (rune brokers, Mokvar, guards selling SoD gear). skip those unless a Forever quest
@@ -32,7 +32,7 @@ local SOD_QUEST_FIRST, FOREVER_QUEST_FIRST = 70000, 90000
 local FOREVER_ITEM_FIRST = 245000
 local SOD_SAMPLES = 30
 -- SoD gear also drops from old-world creatures in QuestieDB (Dyadic Icon from Bristleback Shaman) and the server
--- still knows it, so only the source can tell. checked against Wowhead's Forever pages
+-- still knows it, so only the source can tell
 local SOD_ITEM_FIRST, SOD_ITEM_LAST = 190000, 244999
 
 local Util = ns.Util
@@ -247,11 +247,11 @@ local function questieModules()
     return corrections, events
 end
 
--- Questie hides these as Classic's, but Forever has them: 7668 is the rare Darkreaver quest beside 8258 (ATT, players)
+-- Questie hides these as Classic's, but Forever has them: 7668 is the rare Darkreaver quest beside 8258
 local SHOWN = {[7668] = true}
 
 -- Questie's own rule: "HIDE_ON_MAP" quests are only kept off its map, and a holiday's quests sit in the hidden
--- list all year (Questie shows them while the holiday runs). Other addons' quest lines go through this too
+-- list all year (Questie shows them while the holiday runs). other addons' quest lines go through this too
 function Questie.HiddenQuest(questID)
     if SHOWN[questID] then return false end
     local fixes, holidays = questieModules()

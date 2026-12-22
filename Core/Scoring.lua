@@ -137,8 +137,7 @@ local function scoreItem(id, info)
     }
 end
 
--- FLF's score of a Pawn scale. nil and why: "wait" till the item is built, "pawn" for Pawn's own (a rating with no
--- known percent yet)
+-- FLF's score of a Pawn scale. nil and why: "wait" till the item is built, "pawn" for Pawn's own (a rating with no percent)
 local function ownValue(id, scale, now)
     local info = infoOf(id, now)
     if not (info and info.loaded and info.tooltipLoaded) or info.partial then return nil, "wait" end

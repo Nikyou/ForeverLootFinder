@@ -10,8 +10,7 @@ Index.SLOTS = {
 }
 Index.SLOT_ORDER = {}
 for i, slot in ipairs(Index.SLOTS) do Index.SLOT_ORDER[slot] = i end
--- kinds: boss, rare, trash, shared, probable, combine, quest, zoneQuest, craft, reputation, pvp, event, world, vendor,
--- npcDrop.
+-- kinds: boss, rare, trash, shared, probable, combine, quest, zoneQuest, craft, reputation, pvp, event, world, vendor, npcDrop
 -- a QuestieDB creature drop inside a dungeon or raid becomes boss, rare or trash with creature = true
 Index.DROP_KINDS = {boss = true, rare = true, trash = true, shared = true, probable = true}
 function Index.IsQuest(source) return source.kind == "quest" or source.kind == "zoneQuest" end

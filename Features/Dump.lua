@@ -968,9 +968,6 @@ function Dump.Pawn()
     loadThen(records, ns.ActiveScale(), function(missing) show(L["Pawn dump"], Dump.PawnText(missing)) end)
 end
 
--- the sets that come in versions (an armour slot twice: Tier 0.5's roles): every piece's raw stats, FLF's, the role
--- picked and the tooltip's set line. then every other set FLF has data for: each piece's size read
--- and set line. left: the Tier 0.5 and Tier 1 pieces that never came in
 -- the tooltip line naming the set, as the client gives it: the set's name with "(x/y)" after it
 local function setLine(id, name)
     if not name then return "" end
@@ -978,6 +975,9 @@ local function setLine(id, name)
     return ""
 end
 
+-- the sets that come in versions (an armour slot twice: Tier 0.5's roles): every piece's raw stats, FLF's, the role
+-- picked and the tooltip's set line. then every other set FLF has data for: each piece's size read and set line. left:
+-- the Tier 0.5 and Tier 1 pieces that never came in
 function Dump.SetsText(left, missing)
     local lines = {}
     header(lines, "sets")
