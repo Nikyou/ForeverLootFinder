@@ -737,7 +737,11 @@ function Scoring.CheckScales()
             changed = true
         end
     end
-    if changed then dropDerived() end
+    if changed then
+        -- the worn items too, or upgrades compare new scores with old ones ("Normalize values" toggled)
+        wipe(slotValues)
+        dropDerived()
+    end
     return changed
 end
 

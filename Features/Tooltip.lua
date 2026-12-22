@@ -579,6 +579,7 @@ local SETTERS = {
 local COMPARE = {{"ShoppingTooltip1", "ShoppingTooltip2"}, {"ItemRefShoppingTooltip1", "ItemRefShoppingTooltip2"}}
 local pendingScores = setmetatable({}, {__mode = "k"})
 local settersHooked = false
+local scalesChecked = 0
 
 local function isCompare(tooltip)
     for _, pair in ipairs(COMPARE) do if tooltip == rawget(_G, pair[1]) or tooltip == rawget(_G, pair[2]) then return true end end
@@ -599,6 +600,11 @@ local function addScores(tooltip, worn)
         _, link = util.GetDisplayedItem(tooltip)
     end
     if isSecret(link) then link = nil end
+    -- Pawn has no event for an edited scale, and its window can be open beside FLF's
+    if GetTime() - scalesChecked > 1 then
+        scalesChecked = GetTime()
+        if ns.Scoring.CheckScales() then ns.FireChange("pawn") end
+    end
     local lines = Tooltip.ScoreLines(id, ns.Items.Info({key = id, id = id}, true), link, worn)
     for _, line in ipairs(lines) do
         if line.right then

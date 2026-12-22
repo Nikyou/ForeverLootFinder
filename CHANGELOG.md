@@ -2,6 +2,9 @@
 ##### Changed
 * Questie's quests, vendors and drops update when another addon corrects Questie's data, without a reload.
 
+##### Fixed
+* Ticking or unticking Pawn's "Normalize values" on your scale now changes your worn gear's scores too, so upgrades stay right, and FLF picks it up without reopening its window.
+
 #### 1.7.7
 ##### Changed
 * Scores count "+N Weapon Damage": on a weapon for its own hits, on other gear for the weapons you wear.
