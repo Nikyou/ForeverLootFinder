@@ -1,3 +1,7 @@
+#### 1.7.8
+##### Changed
+* Questie's quests, vendors and drops update when another addon corrects Questie's data, without a reload.
+
 #### 1.7.7
 ##### Changed
 * Scores count "+N Weapon Damage": on a weapon for its own hits, on other gear for the weapons you wear.

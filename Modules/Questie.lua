@@ -6,6 +6,7 @@ ns.Questie = Questie
 
 local FRAME_BUDGET_MS = 6 -- QuestieDB decodes rows on first read, so budget by time, not rows
 local ALONE_DELAY = 5 -- QuestieDB without Questie
+local RESCAN_DELAY = 1
 local QUEST_FIELDS = {
     "name", "requiredLevel", "questLevel", "requiredRaces", "requiredClasses", "zoneOrSort", "startedBy", "objectives",
     "sourceItemId",
@@ -964,12 +965,31 @@ local function scan()
     run()
 end
 
+-- another addon changed QuestieDB's data after the scan read it. Questie's own corrections land before it's ready,
+-- and an addon may send a few in a row
+local rescanQueued
+local function correctionsChanged()
+    wipe(spawnCache)
+    wipe(recipeCache)
+    if rescanQueued or status.state == "off" or status.state == "waiting" then return end
+    rescanQueued = true
+    C_Timer.After(RESCAN_DELAY, function()
+        rescanQueued = nil
+        if Questie.Enabled() then ns.Guard(scan) end
+    end)
+end
+
 function Questie.Init()
     if not Questie.Installed() or not Questie.Enabled() then
         status.state = "off"
         return
     end
     status.state = "waiting"
+    -- QuestieDB 1.1.16 (contract 7); the library is the same table for contract 6
+    local lib = db()
+    if lib and type(lib.RegisterCorrectionsChangedCallback) == "function" then
+        Util.SafeCall(lib.RegisterCorrectionsChangedCallback, ADDON_NAME, correctionsChanged)
+    end
     local function ready() ns.Guard(scan) end
     local addon = questie()
     if addon and type(addon.API.RegisterOnReady) == "function" then
