@@ -6,7 +6,7 @@ local Score = {}
 ns.Score = Score
 
 -- bump when a score would come out different: the saved values of every scale start over
-Score.VERSION = 2
+Score.VERSION = 3
 
 -- rating per 1% (defense: per point of "Increased Defense +5"). Forever's "%" equip spells divide by these in their own
 -- text (hit /10, crit /14, block /5, expertise /10); parry, dodge and defense from GetItemStats on items with such a
@@ -114,6 +114,7 @@ local HANDS = {
     INVTYPE_RANGED = "Ranged",
     INVTYPE_RANGEDRIGHT = "Ranged",
 }
+Score.HANDS = HANDS
 local FLAGS = {INVTYPE_WEAPONOFFHAND = "IsOffHand", INVTYPE_HOLDABLE = "IsFrill", INVTYPE_RELIC = "IsRelic"}
 local SPEEDS = {
     Speed = true,
@@ -129,25 +130,65 @@ local UNUSABLE = -1000000
 
 local function add(stats, key, amount) if amount and amount ~= 0 then stats[key] = (stats[key] or 0) + amount end end
 
+-- the share of a scale's value melee and ranged attacks, ranged attacks alone and spells give, by its attack power,
+-- ranged attack power and best spell weight (a school's or healing). none of them: each counts in full
+function Score.Shares(ap, rap, spell)
+    ap, rap, spell = math.max(ap or 0, 0), math.max(rap or 0, 0), math.max(spell or 0, 0)
+    local physical = math.max(ap, rap)
+    local total = physical + spell
+    if total <= 0 then return {physical = 1, ranged = 1, spell = 1} end
+    return {physical = physical / total, ranged = rap / total, spell = spell / total}
+end
+
+local SPELL_WEIGHTS = {
+    "SpellDamage", "Healing", "ArcaneSpellDamage", "FireSpellDamage", "FrostSpellDamage", "HolySpellDamage", "NatureSpellDamage",
+    "ShadowSpellDamage",
+}
+local function number(value) return type(value) == "number" and value or 0 end
+
+function Score.SharesOf(weights)
+    local spell = 0
+    for _, key in ipairs(SPELL_WEIGHTS) do spell = math.max(spell, number(weights[key])) end
+    return Score.Shares(number(weights.Ap), number(weights.Rap), spell)
+end
+
+-- crit or hit for some attacks only: the share of the scale's crit or hit weight it gets. the off hand's is the
+-- character's (Scoring)
+local PARTS = {
+    MCRIT = {"CRIT", "CritRating", "physical"},
+    SCRIT = {"CRIT", "CritRating", "spell"},
+    RHIT = {"HIT", "HitRating", "ranged"},
+}
+Score.PARTS = PARTS
+
+-- "+2 Weapon Damage" on a weapon is more on its own hits
+local function damageOf(item)
+    local extra = item.stats and item.stats.WEAPONDMG or 0
+    local low, high = item.minDamage, item.maxDamage
+    if extra ~= 0 and (low or high) then low, high = (low or 0) + extra, (high or 0) + extra end
+    return low, high
+end
+
 -- Pawn works DPS out from the tooltip's whole damage numbers; GetItemStats' DPS comes from the exact ones
 local function pawnDps(item)
-    if item.speed and item.speed > 0 and (item.minDamage or item.maxDamage) then
-        return ((item.minDamage or 0) + (item.maxDamage or 0)) / item.speed / 2
-    end
+    local low, high = damageOf(item)
+    if item.speed and item.speed > 0 and (low or high) then return ((low or 0) + (high or 0)) / item.speed / 2 end
     return item.dps
 end
 
 local function weapon(stats, prefix, item)
+    local low, high = damageOf(item)
     add(stats, prefix .. "Dps", pawnDps(item))
     add(stats, prefix .. "Speed", item.speed)
-    add(stats, prefix .. "MinDamage", item.minDamage)
-    add(stats, prefix .. "MaxDamage", item.maxDamage)
+    add(stats, prefix .. "MinDamage", low)
+    add(stats, prefix .. "MaxDamage", high)
 end
 
--- item: {stats, equipLoc, classID, subclassID, speed, dps, minDamage, maxDamage}. nil and the stat when one of its
--- ratings has no known percent
-function Score.PawnStats(item)
+-- item: {stats, equipLoc, classID, subclassID, speed, dps, minDamage, maxDamage}. weights: the scale's, for the stats
+-- that count only in part. nil and the stat when one of its ratings has no known percent
+function Score.PawnStats(item, weights)
     local out = {}
+    local shares
     for key, amount in pairs(item.stats or {}) do
         if PLAIN[key] then
             add(out, PLAIN[key], amount)
@@ -157,6 +198,10 @@ function Score.PawnStats(item)
             for _, name in ipairs(RATED[key]) do add(out, name, amount / per) end
         elseif PERCENT[key] then
             for _, name in ipairs(PERCENT[key]) do add(out, name, amount) end
+        elseif PARTS[key] then
+            local part = PARTS[key]
+            shares = shares or (weights and Score.SharesOf(weights) or Score.Shares())
+            add(out, part[2], amount / Score.PER_PERCENT[part[1]] * shares[part[3]])
         end
     end
     local equipLoc = item.equipLoc
@@ -177,11 +222,29 @@ end
 function Score.DamageValue(item, weights, normalization, total)
     local hand = HANDS[item.equipLoc]
     if not hand or hand == "Ranged" or not item.dps then return 0 end
-    local damage, stats = {dps = pawnDps(item), minDamage = item.minDamage, maxDamage = item.maxDamage}, {}
+    local low, high = damageOf(item)
+    local damage, stats = {dps = pawnDps(item), minDamage = low, maxDamage = high}, {}
     weapon(stats, "", damage)
     weapon(stats, hand, damage)
     weapon(stats, "Melee", damage)
     return Score.Value(stats, weights, normalization, total)
+end
+
+-- "+2 Weapon Damage" on armour: that much more on every hit of the weapons worn. weapons: {{equipLoc, speed, share}},
+-- share the part of its damage a weapon deals (an off hand's)
+function Score.FlatDamageValue(amount, weapons, weights, normalization, total)
+    local sum = 0
+    for _, worn in ipairs(weapons) do
+        local hand = HANDS[worn.equipLoc]
+        if hand and worn.speed and worn.speed > 0 then
+            local damage, stats = {dps = amount / worn.speed, minDamage = amount, maxDamage = amount}, {}
+            weapon(stats, "", damage)
+            weapon(stats, hand, damage)
+            if hand ~= "Ranged" then weapon(stats, "Melee", damage) end
+            sum = sum + (worn.share or 1) * Score.Value(stats, weights, normalization, total)
+        end
+    end
+    return sum
 end
 
 function Score.WeightTotal(weights)

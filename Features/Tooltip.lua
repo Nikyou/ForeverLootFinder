@@ -525,7 +525,8 @@ function Tooltip.ScoreLines(id, info, link, worn)
     for _, scale in ipairs(scales) do
         local base = copy and Scoring.LinkValue(id, copy, scale) or Scoring.ScoreNow(id, scale)
         local bonus = Scoring.Bonus(id, scale)
-        base = type(base) == "number" and base or 0
+        -- the weapons worn and the talents: part of the item's own score here, Pawn never counts them
+        base = (type(base) == "number" and base or 0) + Scoring.CharacterValue(id, scale)
         local text = shown(base)
         local pawnValue = pawnValues[scale]
         -- FLF keeps two decimals, so a hundredth apart is the same score

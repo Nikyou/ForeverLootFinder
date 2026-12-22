@@ -540,8 +540,10 @@ local function bestPartner(env, hand, exclude)
     return nil, found.waiting
 end
 
+function Owned.DualWields(class, level) return DUAL_WIELD[class] ~= nil and (level or 1) >= DUAL_WIELD[class] end
+
 function Owned.Env(scale, class, level)
-    local dualWield = DUAL_WIELD[class] ~= nil and (level or 1) >= DUAL_WIELD[class]
+    local dualWield = Owned.DualWields(class, level)
     local Scoring = ns.Scoring
     local creature, areas, time
     if scale then creature, areas, time = Scoring.Target() end

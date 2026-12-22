@@ -150,6 +150,20 @@ local function weightsFor(scale)
     return row, HEALERS[class] ~= nil and HEALERS[class][spec] == true, spec
 end
 
+local SPELL_KEYS = {"sp", "spArcane", "spFire", "spFrost", "spHoly", "spNature", "spShadow"}
+
+local function sharesOf(row, healer)
+    local spell = healer and tonumber(row.weights.heal) or 0
+    for _, key in ipairs(SPELL_KEYS) do spell = math.max(spell, tonumber(row.weights[key]) or 0) end
+    return ns.Score.Shares(tonumber(row.weights.ap), tonumber(row.weights.rap), spell)
+end
+
+-- the share of its value melee and ranged attacks, ranged attacks alone and spells give, as Core/Score.lua's
+function GearQuest.Shares(scale)
+    local row, healer = weightsFor(scale)
+    return row and sharesOf(row, healer) or nil
+end
+
 function GearQuest.Score(stats, equipLoc, scale)
     local row, healer = weightsFor(scale)
     if not row or type(stats) ~= "table" then return nil end
@@ -158,6 +172,16 @@ function GearQuest.Score(stats, equipLoc, scale)
         local weight = tonumber(row.weights[key])
         if weight and weight ~= 0 and (key ~= "heal" or healer) then
             for _, stat in ipairs(keys) do total = total + weight * (tonumber(stats[stat]) or 0) end
+        end
+    end
+    -- crit or hit for some attacks only
+    local shares
+    for key, part in pairs(ns.Score.PARTS) do
+        local amount = tonumber(stats[key])
+        local weight = tonumber(row.weights[part[1]:lower()])
+        if amount and weight then
+            shares = shares or sharesOf(row, healer)
+            total = total + weight * amount * shares[part[3]]
         end
     end
     local dpsWeight = tonumber(RANGED[equipLoc] and row.dpsWeightRanged or row.dpsWeight)

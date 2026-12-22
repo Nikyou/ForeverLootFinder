@@ -495,6 +495,7 @@ local function compareLines(tooltip, row, opts)
             local base = ns.Scoring.Lookup(record.id, scale)
             if best and base ~= nil then
                 local withBest = (base or 0) + ns.Scoring.BestRoll(record.id, scale) + ns.Scoring.Bonus(record.id, scale)
+                                   + ns.Scoring.CharacterValue(record.id, scale)
                 tooltip:AddLine(format(L["Best bonus: %s, %.1f."], best.label, withBest), 0.7, 0.7, 0.7, true)
             end
         elseif best then

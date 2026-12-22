@@ -144,9 +144,9 @@ local function ownValue(id, scale, now)
     if not (info and info.loaded and info.tooltipLoaded) or info.partial then return nil, "wait" end
     if info.tooltipMissing then return nil, "pawn" end
     local clock = Util.Clock()
-    local stats = Score.PawnStats(scoreItem(id, info))
-    local scaleWeights = stats and weightsOf(scale)
-    if not scaleWeights then
+    local scaleWeights = weightsOf(scale)
+    local stats = scaleWeights and Score.PawnStats(scoreItem(id, info), scaleWeights.weights)
+    if not stats then
         Scoring.timing.toPawn = Scoring.timing.toPawn + 1
         return nil, "pawn"
     end
@@ -159,7 +159,7 @@ end
 local function extraValue(stats, scale)
     if isGearQuest(scale) then return GearQuest.Score(Score.AsRatings(stats), nil, scale) or 0 end
     local scaleWeights = weightsOf(scale)
-    local pawnStats = scaleWeights and Score.PawnStats({stats = stats})
+    local pawnStats = scaleWeights and Score.PawnStats({stats = stats}, scaleWeights.weights)
     if not pawnStats then return 0 end
     return Score.Value(pawnStats, scaleWeights.weights, scaleWeights.normalization, scaleWeights.total)
 end
@@ -172,6 +172,58 @@ function Scoring.Bonus(id, scale)
     local stats = info and Score.Bonus(info.bonuses, creature, areas, time)
     if not stats then return 0 end
     return extraValue(stats, scale)
+end
+
+local MAIN_HAND, OFF_HAND, RANGED_SLOT = 16, 17, 18
+
+-- the weapons worn: {equipLoc, speed, share}, an off hand's share the part of its damage it deals
+local function wornWeapons(offShare)
+    local list = {}
+    for _, slot in ipairs({MAIN_HAND, OFF_HAND, RANGED_SLOT}) do
+        local link = GetInventoryItemLink("player", slot)
+        local id = link and not isSecret(link) and Util.ItemIDFromLink(link)
+        local info = id and infoOf(id)
+        local equipLoc = id and select(4, Util.SafeCall(C_Item.GetItemInfoInstant, id))
+        if info and info.loaded and info.speed and Score.HANDS[equipLoc] and (slot ~= OFF_HAND or info.dps) then
+            list[#list + 1] = {equipLoc = equipLoc, speed = info.speed, share = slot == OFF_HAND and offShare or 1}
+        end
+    end
+    return list
+end
+
+-- what an item adds through the character, so not saved: "+2 Weapon Damage" on armour on the weapons worn, and hit with
+-- the off hand only for one who dual-wields (the off hand's part of the damage of two like weapons). 0 for nothing
+function Scoring.CharacterValue(id, scale)
+    if not id or id <= 0 or not scale or not Scoring.Exists(scale) then return 0 end
+    local info = infoOf(id)
+    local stats = info and info.loaded and info.stats
+    if not (stats and (stats.WEAPONDMG or stats.OHHIT)) then return 0 end
+    local equipLoc = select(4, Util.SafeCall(C_Item.GetItemInfoInstant, id))
+    local flat = not Score.HANDS[equipLoc] and stats.WEAPONDMG or nil
+    local character = ns.Character()
+    local offShare = ns.Owned.OffHandShare(character.class)
+    local offHit = stats.OHHIT and ns.Owned.DualWields(character.class, character.level) and stats.OHHIT * offShare
+                     / (1 + offShare) or nil
+    if not (flat or offHit) then return 0 end
+    local value = 0
+    if isGearQuest(scale) then
+        if offHit then
+            value = value + (GearQuest.Score({HIT = offHit * GearQuest.Shares(scale).physical}, nil, scale) or 0)
+        end
+        for _, worn in ipairs(flat and wornWeapons(offShare) or {}) do
+            value = value + worn.share * (GearQuest.Score({DPS = flat / worn.speed}, worn.equipLoc, scale) or 0)
+        end
+        return value
+    end
+    local scaleWeights = weightsOf(scale)
+    if not scaleWeights then return 0 end
+    local weights, normalization, total = scaleWeights.weights, scaleWeights.normalization, scaleWeights.total
+    if offHit then
+        local hit = {HitRating = offHit / Score.PER_PERCENT.HIT * Score.SharesOf(weights).physical}
+        value = value + Score.Value(hit, weights, normalization, total)
+    end
+    if flat then value = value + Score.FlatDamageValue(flat, wornWeapons(offShare), weights, normalization, total) end
+    return value
 end
 
 -- GearQuest's rolls give dodge and block as percents
@@ -227,6 +279,34 @@ local function clientHas(id)
     return not ok or result == true
 end
 
+-- the stats the client leaves out (equip lines read off the tooltip) and a weapon's own extra damage as DPS, for
+-- GearQuest's weights
+local function gearQuestExtras(info, equipLoc)
+    local extras = {}
+    for key in pairs(Score.PARTS) do extras[key] = info.stats and info.stats[key] end
+    local flat = info.stats and info.stats.WEAPONDMG
+    if flat and Score.HANDS[equipLoc] and info.speed and info.speed > 0 then extras.DPS = flat / info.speed end
+    return extras
+end
+
+-- what GearQuest's own reading of a link (GetItemStats) leaves out
+local function gearQuestExtra(id, info, scale)
+    local equipLoc = select(4, Util.SafeCall(C_Item.GetItemInfoInstant, id))
+    local extras = gearQuestExtras(info, equipLoc)
+    if not next(extras) then return 0 end
+    return GearQuest.Score(extras, equipLoc, scale) or 0
+end
+
+local function gearQuestValue(id, info, scale)
+    local equipLoc = select(4, Util.SafeCall(C_Item.GetItemInfoInstant, id))
+    local stats = {}
+    for key, amount in pairs(info.stats) do stats[key] = amount end
+    stats.DPS = (stats.DPS or 0) + (gearQuestExtras(info, equipLoc).DPS or 0)
+    local value = GearQuest.Score(stats, equipLoc, scale)
+    if value == nil then return nil end
+    return value > 0 and value or false
+end
+
 -- nil: not scored yet (the client lacks it, or Pawn got nothing). false: no stats to score
 function Scoring.Compute(id, scale)
     if not Scoring.Exists(scale) then return nil end
@@ -235,6 +315,13 @@ function Scoring.Compute(id, scale)
         local value, why = ownValue(id, scale)
         if value ~= nil then return value end
         if why == "wait" then return nil, "uncached" end
+    end
+    if isGearQuest(scale) then
+        local info = infoOf(id)
+        if info and info.loaded and info.tooltipLoaded and not info.partial and info.stats then
+            local value = gearQuestValue(id, info, scale)
+            if value ~= nil then return value end
+        end
     end
     if not clientHas(id) then return nil, "uncached" end
     if isGearQuest(scale) then return GearQuest.Value(id, scale) end
@@ -356,6 +443,8 @@ function Scoring.LinkValue(id, link, scale)
     local value
     if isGearQuest(scale) then
         value = GearQuest.SlotValue(link, scale)
+        local info = infoOf(id)
+        if value and info and info.loaded then value = value + gearQuestExtra(id, info, scale) end
     else
         if not Scoring.UsesPawn(scale) then
             local info, scaleWeights = infoOf(id), weightsOf(scale)
@@ -363,7 +452,8 @@ function Scoring.LinkValue(id, link, scale)
             if info and info.loaded and scaleWeights and type(raw) == "table" then
                 local item = scoreItem(id, info)
                 item.stats = ns.StatMap.Convert(raw)
-                local stats = Score.PawnStats(item)
+                for key in pairs(Score.PARTS) do item.stats[key] = info.stats and info.stats[key] end
+                local stats = Score.PawnStats(item, scaleWeights.weights)
                 if stats then
                     value = Score.Value(stats, scaleWeights.weights, scaleWeights.normalization, scaleWeights.total)
                 end
@@ -405,7 +495,7 @@ function Scoring.Total(id, scale)
         end
     end
     if value == nil then return nil end
-    local bonus = Scoring.Bonus(id, scale)
+    local bonus = Scoring.Bonus(id, scale) + Scoring.CharacterValue(id, scale)
     if bonus == 0 then return value end
     return (value or 0) + bonus
 end
@@ -461,6 +551,9 @@ function Scoring.SlotValue(invSlot, scale)
     end
     if isGearQuest(scale) then
         local value = GearQuest.SlotValue(Util.WithoutEnchant(link), scale)
+        local id = Util.ItemIDFromLink(link)
+        local info = id and infoOf(id)
+        if value and info and info.loaded then value = value + gearQuestExtra(id, info, scale) end
         if value ~= nil then slotValues[scale][invSlot] = value end
         return value
     end
@@ -494,7 +587,7 @@ function Scoring.SlotTotal(invSlot, scale)
     if type(value) ~= "number" then return value end
     local link = GetInventoryItemLink("player", invSlot)
     local id = not isSecret(link) and Util.ItemIDFromLink(link) or nil
-    return value + (id and Scoring.Bonus(id, scale) or 0)
+    return value + (id and Scoring.Bonus(id, scale) + Scoring.CharacterValue(id, scale) or 0)
 end
 
 local function notify()
