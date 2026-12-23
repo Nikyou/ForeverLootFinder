@@ -285,6 +285,8 @@ if not L then return end
 -- L["Recipe"] = true -- Translation missing
 -- L["Recipe: %s"] = true -- Translation missing
 -- L["Link recipe to chat"] = true -- Translation missing
+-- L["Don't notify"] = true -- Translation missing
+-- L["No dungeon reminder or drop alert for it."] = true -- Translation missing
 
 -- UI/SetPanel.lua
 -- L["Favourite all pieces"] = true -- Translation missing
@@ -541,7 +543,6 @@ if not L then return end
 -- L["Import FDJ favourites"] = true -- Translation missing
 -- L["Copies this character's Dungeon Journal favourites once, as \"Nice to have\"."] = true -- Translation missing
 -- L["%d of %d favourites shown"] = true -- Translation missing
--- L["No favourites yet. Click an item to add it."] = true -- Translation missing
 -- L["No favourites match the filters."] = true -- Translation missing
 -- L["Favourites"] = true -- Translation missing
 -- L["Other"] = true -- Translation missing
@@ -552,6 +553,7 @@ if not L then return end
 -- L["Any wearable item, even one no addon lists. It shows only here."] = true -- Translation missing
 -- L["Use filters"] = true -- Translation missing
 -- L["Off: every favourite shows, whatever the filters say. The search box still works."] = true -- Translation missing
+-- L["No favourites yet. Right-click an item to add it."] = true -- Translation missing
 
 -- Options/GeneralTab.lua
 -- L["Rare"] = true -- Translation missing
@@ -613,20 +615,21 @@ if not L then return end
 -- L["Characters are added on login. The current one can't be deleted."] = true -- Translation missing
 -- L["Share"] = true -- Translation missing
 -- L["The selected character's favourites and tiers, as a string."] = true -- Translation missing
--- L["Click adds items with this tier:"] = true -- Translation missing
 -- L["It has no lists for your class yet."] = true -- Translation missing
 -- L["AtlasLoot BiS lists"] = true -- Translation missing
 -- L["Makes two tiers for a list, its BiS and its Nice to have: each slot's best item goes in the first, the rest in the second. Nothing is imported until you click."] = true -- Translation missing
 -- L["Import BiS list"] = true -- Translation missing
 -- L["Delete the tier \"%s\"? Its items stay in their other tiers, or stop being favourites."] = true -- Translation missing
 -- L["Colour"] = true -- Translation missing
--- L["BiS, Must have and Nice to have are every character's, the rest the selected one's own. An item can be in several: right-click it."] = true -- Translation missing
 -- L["Adding"] = true -- Translation missing
--- L["Click: choose an icon"] = true -- Translation missing
 -- L["Click: rename it or choose an icon"] = true -- Translation missing
 -- L["GearQuest guide lists"] = true -- Translation missing
 -- L["The Wowhead Forever guide's gear for a spec. Its first pick in each slot starts as \"BiS\", the rest as \"Nice to have\": change any before adding."] = true -- Translation missing
 -- L["Choose items..."] = true -- Translation missing
+-- L["Move down"] = true -- Translation missing
+-- L["Move up"] = true -- Translation missing
+-- L["BiS, Must have and Nice to have are every character's, the rest the selected one's own. An item can be in several: right-click it. The first of its tiers colours its star."] = true -- Translation missing
+-- L["New favourites go in this tier:"] = true -- Translation missing
 
 -- Options/ProfilesTab.lua
 -- L["Current profile"] = true -- Translation missing

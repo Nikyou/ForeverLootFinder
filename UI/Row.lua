@@ -367,7 +367,7 @@ function Row.Bind(button, data, opts)
         cells.pawn:SetText(data.pawn and (opts.scaleColor .. ns.Scoring.Text(data.pawn, opts.scale) .. "|r") or "")
         cells.upgrade:SetText(upgradeText(data))
     end
-    button:SetAlpha((data.status == "unknown" or data.status == "missing" or data.filteredOut) and 0.55 or 1)
+    button:SetAlpha((data.status == "unknown" or data.status == "missing" or data.filteredOut or data.quiet) and 0.55 or 1)
     refreshTooltip(button)
 end
 
@@ -595,12 +595,8 @@ function Row.OnClick(button, mouse)
     local record = row.record
     local link = ns.Items.Link(record)
     if link and IsModifiedClick() and HandleModifiedItemClick(link) then return end
-    local charKey = optionsOf(button, row).charKey
-    if mouse == "RightButton" then
-        ns.Menu.Row(button, record, row, charKey)
-    elseif record.id and record.id > 0 then
-        ns.Favourites.Toggle(record.id, charKey)
-    end
+    -- favourites only from the menu: a stray click shouldn't add or drop one
+    if mouse == "RightButton" then ns.Menu.Row(button, record, row, optionsOf(button, row).charKey) end
 end
 
 -- the tooltip and click handling every list row and card icon shares

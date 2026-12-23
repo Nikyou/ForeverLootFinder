@@ -308,6 +308,9 @@ L["New tier..."] = "Новый приоритет..."
 L["Recipe"] = "Рецепт"
 L["Recipe: %s"] = "Рецепт: %s"
 L["Link recipe to chat"] = "Ссылка на рецепт в чат"
+L["Don't notify"] = "Не оповещать"
+L["No dungeon reminder or drop alert for it."] =
+  "Без напоминания в подземелье и оповещения о добыче."
 
 -- UI/SetPanel.lua
 L["Favourite all pieces"] = "Весь комплект в избранное"
@@ -581,8 +584,6 @@ L["Import FDJ favourites"] = "Импорт из FDJ"
 L["Copies this character's Dungeon Journal favourites once, as \"Nice to have\"."] =
   "Однократно копирует избранное Dungeon Journal этого персонажа как «Желательно»."
 L["%d of %d favourites shown"] = "Показано избранного: %d из %d"
-L["No favourites yet. Click an item to add it."] =
-  "Избранного пока нет. Щёлкните предмет, чтобы добавить."
 L["No favourites match the filters."] = "Нет избранного под эти фильтры."
 L["Favourites"] = "Избранное"
 L["Other"] = "Другое"
@@ -595,6 +596,8 @@ L["Any wearable item, even one no addon lists. It shows only here."] =
 L["Use filters"] = "Учитывать фильтры"
 L["Off: every favourite shows, whatever the filters say. The search box still works."] =
   "Выключено: видно всё избранное, что бы ни говорили фильтры. Поиск по-прежнему работает."
+L["No favourites yet. Right-click an item to add it."] =
+  "Избранного пока нет. Щёлкните предмет правой кнопкой, чтобы добавить."
 
 -- Options/GeneralTab.lua
 L["Rare"] = "Редкий"
@@ -664,7 +667,6 @@ L["Characters are added on login. The current one can't be deleted."] =
 L["Share"] = "Обмен"
 L["The selected character's favourites and tiers, as a string."] =
   "Избранное и приоритеты выбранного персонажа в виде строки."
-L["Click adds items with this tier:"] = "Щелчок добавляет с приоритетом:"
 L["It has no lists for your class yet."] = "Для вашего класса списков пока нет."
 L["AtlasLoot BiS lists"] = "Списки БиС из AtlasLoot"
 L["Makes two tiers for a list, its BiS and its Nice to have: each slot's best item goes in the first, the rest in the second. Nothing is imported until you click."] =
@@ -673,15 +675,17 @@ L["Import BiS list"] = "Импорт списка БиС"
 L["Delete the tier \"%s\"? Its items stay in their other tiers, or stop being favourites."] =
   "Удалить приоритет «%s»? Его предметы останутся в других приоритетах или уйдут из избранного."
 L["Colour"] = "Цвет"
-L["BiS, Must have and Nice to have are every character's, the rest the selected one's own. An item can be in several: right-click it."] =
-  "«БиС», «Обязательно» и «Желательно» есть у всех персонажей, остальные — только у выбранного. Предмет может быть в нескольких: щёлкните по нему правой кнопкой."
 L["Adding"] = "Добавление"
-L["Click: choose an icon"] = "Щелчок — выбрать значок"
 L["Click: rename it or choose an icon"] = "Щелчок — переименовать или выбрать значок"
 L["GearQuest guide lists"] = "Списки из гайда GearQuest"
 L["The Wowhead Forever guide's gear for a spec. Its first pick in each slot starts as \"BiS\", the rest as \"Nice to have\": change any before adding."] =
   "Снаряжение специализации из гайда Wowhead Forever. Первый вариант в каждом слоте сначала стоит как «БиС», остальные как «Желательно»: перед добавлением можно поменять любой."
 L["Choose items..."] = "Выбрать предметы..."
+L["Move down"] = "Ниже"
+L["Move up"] = "Выше"
+L["BiS, Must have and Nice to have are every character's, the rest the selected one's own. An item can be in several: right-click it. The first of its tiers colours its star."] =
+  "«БиС», «Обязательно» и «Желательно» есть у всех персонажей, остальные — только у выбранного. Предмет может быть в нескольких: щёлкните по нему правой кнопкой. Цвет звезды — от первого из его приоритетов."
+L["New favourites go in this tier:"] = "Новое избранное получает приоритет:"
 
 -- Options/ProfilesTab.lua
 L["Current profile"] = "Текущий профиль"

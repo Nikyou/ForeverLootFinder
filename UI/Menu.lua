@@ -131,6 +131,14 @@ function Menu.Row(owner, record, row, charKey)
             end
             root:CreateButton(L["New tier..."], function() ns.Options:NewTier(charKey, id) end)
             if ns.Favourites.Get(id, charKey) then
+                local function isQuiet() return ns.Favourites.Quiet(id, charKey) end
+                local quiet = root:CreateCheckbox(L["Don't notify"], isQuiet,
+                                                  function() ns.Favourites.SetQuiet(id, not isQuiet(), charKey) end)
+                if quiet and quiet.SetTooltip then
+                    quiet:SetTooltip(function(tooltip)
+                        tooltip:AddLine(L["No dungeon reminder or drop alert for it."], 1, 1, 1, true)
+                    end)
+                end
                 root:CreateButton(L["Remove from favourites"], function() ns.Favourites.Set(id, nil, charKey) end)
             end
             root:CreateDivider()

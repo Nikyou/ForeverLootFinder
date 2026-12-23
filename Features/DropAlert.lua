@@ -68,7 +68,7 @@ function DropAlert.Check(link)
     if not id then return end
     local value = ns.Favourites.Value(id)
     -- one the character already has isn't news
-    if not value or ns.Owned.Where(id) then return end
+    if not value or ns.Favourites.Quiet(id) or ns.Owned.Where(id) then return end
     if not DropAlert.ShouldAlert(seen, id, GetTime()) then return end
     if not link:find("^|c") then
         local quality = C_Item.GetItemQualityByID and ns.Util.SafeCall(C_Item.GetItemQualityByID, id)

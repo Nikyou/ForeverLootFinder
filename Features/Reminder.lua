@@ -9,14 +9,14 @@ local CHECK_DELAY = 2 -- the map and instance info settle after the loading scre
 local MAX_ROWS = 14
 local CHAT_WAIT = 5 -- the chat lines wait for their items' links, this long at most
 
--- pure. one group per wing, without the favourites the character already has
-function Reminder.Collect(index, favourites, keys, doable, owned)
+-- pure. one group per wing, without the favourites the character already has or doesn't want to hear about
+function Reminder.Collect(index, favourites, keys, doable, owned, quiet)
     local groups = {}
     for _, key in ipairs(keys) do
         local group = {dungeon = key, items = {}}
         for id, tier in pairs(favourites) do
             local record = index.byKey[id]
-            if record and not (owned and owned[id]) then
+            if record and not (owned and owned[id]) and not (quiet and quiet(id)) then
                 local bosses, seen = {}, {}
                 local sources = doable(record.sources)
                 for _, source in ipairs(sources) do
@@ -35,8 +35,8 @@ function Reminder.Collect(index, favourites, keys, doable, owned)
             end
         end
         table.sort(group.items, function(a, b)
-            local ta = (ns.Favourites.Tier(ns.Favourites.Keys(a.tier)[1]) or {order = 999}).order
-            local tb = (ns.Favourites.Tier(ns.Favourites.Keys(b.tier)[1]) or {order = 999}).order
+            local ta = ns.Favourites.Rank(ns.Favourites.Keys(a.tier)[1])
+            local tb = ns.Favourites.Rank(ns.Favourites.Keys(b.tier)[1])
             if ta ~= tb then return ta < tb end
             return (a.record.name or "") < (b.record.name or "")
         end)
@@ -227,7 +227,8 @@ function Reminder.Check(isReload)
     if not keys then keys = Reminder.MatchPlace(index, name) end
     if not keys then return end
     local groups = Reminder.Collect(index, ns.Favourites.List(), keys,
-                                    function(sources) return ns.DoableSources(sources, nil, true) end, ns.Owned.Set())
+                                    function(sources) return ns.DoableSources(sources, nil, true) end, ns.Owned.Set(),
+                                    ns.Favourites.Quiet)
     if #groups == 0 then return end
     local wanted = {}
     for _, group in ipairs(groups) do for _, entry in ipairs(group.items) do wanted[#wanted + 1] = entry.record end end

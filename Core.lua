@@ -147,6 +147,9 @@ local defaults = {
         favouriteTiers = {},
         favouriteTierNext = 1,
         favouriteIcons = {}, -- [BIS, MUST or NICE] = file ID or path; own tiers keep theirs with them
+        favouriteNames = {}, -- [BIS, MUST or NICE] = the name given to it
+        favouriteOrder = {}, -- ["Name-Realm"] = tier keys as the character ordered them
+        favouriteQuiet = {}, -- ["Name-Realm"] = {[itemID] = true}: no reminder or drop alert
         tradeSkills = {}, -- [skill line] = {[itemID] = spell or true}, from profession windows
         vendors = {}, -- [npcID] = {name, faction, map, x, y, items = {[itemID] = true}}, from merchant windows
     },

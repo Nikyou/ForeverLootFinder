@@ -11,7 +11,7 @@ Favourites.TIERS = {
 }
 Favourites.BY_TIER = {}
 for index, tier in ipairs(Favourites.TIERS) do
-    tier.order = index
+    tier.order, tier.default = index, tier.label
     Favourites.BY_TIER[tier.key] = tier
 end
 Favourites.IMPORT_TIER = "NICE"
@@ -55,15 +55,45 @@ local function changedTiers()
     ns.FireChange("favourites")
 end
 
-function Favourites.Tier(key) return Favourites.BY_TIER[key] or (key and ownTiers()[key]) or nil end
+-- the three can be renamed too, for the whole account
+local function builtIn(key)
+    local tier = Favourites.BY_TIER[key]
+    if not tier then return nil end
+    local names = global().favouriteNames
+    tier.label = names and names[key] or tier.default
+    return tier
+end
 
--- the three, then the character's own in the order they were made
+function Favourites.Tier(key) return builtIn(key) or (key and ownTiers()[key]) or nil end
+
+-- in the character's order: the three, then its own as they were made, until it moves one
 function Favourites.TiersFor(charKey)
+    charKey = charKey or ns.charKey
     local list = {}
-    for _, tier in ipairs(Favourites.TIERS) do list[#list + 1] = tier end
+    for _, tier in ipairs(Favourites.TIERS) do list[#list + 1] = builtIn(tier.key) end
     local saved = global().favouriteTiers
-    for _, tier in ipairs(saved and saved[charKey or ns.charKey] or {}) do list[#list + 1] = Favourites.Tier(tier.key) end
+    for _, tier in ipairs(saved and saved[charKey] or {}) do list[#list + 1] = Favourites.Tier(tier.key) end
+    local placed = (global().favouriteOrder or {})[charKey]
+    if not placed then return list end
+    local rank = {}
+    for i, key in ipairs(placed) do rank[key] = rank[key] or i end
+    -- a tier made after the last move goes at the end
+    for i, tier in ipairs(list) do rank[tier.key] = rank[tier.key] or 1000 + i end
+    table.sort(list, function(a, b) return rank[a.key] < rank[b.key] end)
     return list
+end
+
+-- key -> place in the character's order. another character's tier comes after all of them
+local function ranks(charKey)
+    local out = {}
+    for i, tier in ipairs(Favourites.TiersFor(charKey)) do out[tier.key] = i end
+    return out
+end
+
+function Favourites.Rank(key, charKey)
+    local tier = Favourites.Tier(key)
+    if not tier then return 9999 end
+    return ranks(charKey)[key] or 1000 + tier.order
 end
 
 function Favourites.TierColor(tier)
@@ -105,13 +135,8 @@ function Favourites.Keys(value)
     return keys
 end
 
-local function order(key)
-    local tier = Favourites.Tier(key)
-    return tier and tier.order or 999
-end
-
--- known keys only, each once, in tier order. nil when none is left
-local function join(keys)
+-- known keys only, each once, in the character's tier order. nil when none is left
+local function join(keys, charKey)
     local list, seen = {}, {}
     for _, key in ipairs(keys) do
         if Favourites.Tier(key) and not seen[key] then
@@ -120,7 +145,8 @@ local function join(keys)
         end
     end
     if #list == 0 then return nil end
-    table.sort(list, function(a, b) return order(a) < order(b) end)
+    local rank = ranks(charKey)
+    table.sort(list, function(a, b) return (rank[a] or 9999) < (rank[b] or 9999) end)
     return table.concat(list, ",")
 end
 
@@ -141,7 +167,7 @@ end
 
 -- tier: a key or several ("BIS,c3"); an unknown one is dropped, nil removes the item
 function Favourites.SetIn(store, charKey, id, tier)
-    local value = tier ~= nil and join(Favourites.Keys(tier)) or nil
+    local value = tier ~= nil and join(Favourites.Keys(tier), charKey) or nil
     if tier ~= nil and value == nil then return end
     store[charKey] = store[charKey] or {}
     store[charKey][id] = value
@@ -206,9 +232,27 @@ function Favourites.Has(id, tier, charKey)
     return false
 end
 
+-- "don't notify": no dungeon reminder or drop alert for it
+function Favourites.Quiet(id, charKey)
+    charKey = charKey or ns.charKey
+    local quiet = (global().favouriteQuiet or {})[charKey]
+    return quiet and quiet[id] and Favourites.Value(id, charKey) ~= nil or false
+end
+
+function Favourites.SetQuiet(id, on, charKey)
+    charKey = charKey or ns.charKey
+    local saved = global().favouriteQuiet
+    saved[charKey] = saved[charKey] or {}
+    saved[charKey][id] = on or nil
+    ns.FireChange("favourites")
+end
+
 -- replaces its tiers
 function Favourites.Set(id, tier, charKey)
-    Favourites.SetIn(global().favourites, charKey or ns.charKey, id, tier)
+    charKey = charKey or ns.charKey
+    Favourites.SetIn(global().favourites, charKey, id, tier)
+    local quiet = (global().favouriteQuiet or {})[charKey]
+    if tier == nil and quiet then quiet[id] = nil end
     ns.FireChange("favourites")
 end
 
@@ -217,7 +261,7 @@ function Favourites.SetTier(id, tier, on, charKey)
     local keys = {}
     for _, key in ipairs(Favourites.Keys(Favourites.Value(id, charKey))) do if key ~= tier then keys[#keys + 1] = key end end
     if on then keys[#keys + 1] = tier end
-    Favourites.SetIn(global().favourites, charKey or ns.charKey, id, join(keys))
+    Favourites.SetIn(global().favourites, charKey or ns.charKey, id, join(keys, charKey))
     ns.FireChange("favourites")
 end
 
@@ -226,14 +270,6 @@ function Favourites.DefaultTier(charKey)
     local tier = Favourites.Tier(ns.addon.db.profile.favourites.defaultTier)
     if tier and (not tier.charKey or tier.charKey == (charKey or ns.charKey)) then return tier.key end
     return "MUST"
-end
-
-function Favourites.Toggle(id, charKey)
-    if Favourites.Get(id, charKey) then
-        Favourites.Set(id, nil, charKey)
-    else
-        Favourites.Set(id, Favourites.DefaultTier(charKey), charKey)
-    end
 end
 
 function Favourites.OwnTiers(charKey)
@@ -262,11 +298,34 @@ local function ownTier(key)
     end
 end
 
+-- one of the three goes back to its own name when emptied
 function Favourites.RenameTier(key, label)
     label = strtrim(label or "")
+    local default = Favourites.BY_TIER[key] and Favourites.BY_TIER[key].default
+    if default then
+        global().favouriteNames[key] = label ~= "" and label ~= default and label or nil
+        return changedTiers()
+    end
     local tier = ownTier(key)
     if not tier or label == "" then return end
     tier.label = label
+    changedTiers()
+end
+
+-- one place up (-1) or down (1) in the character's order. its items' tiers are saved in the new order, so the
+-- first one stays the star's
+function Favourites.MoveTier(key, step, charKey)
+    charKey = charKey or ns.charKey
+    local keys = {}
+    for i, tier in ipairs(Favourites.TiersFor(charKey)) do keys[i] = tier.key end
+    local from
+    for i, k in ipairs(keys) do if k == key then from = i end end
+    local to = from and from + step
+    if not to or to < 1 or to > #keys then return end
+    keys[from], keys[to] = keys[to], keys[from]
+    global().favouriteOrder[charKey] = keys
+    local items = global().favourites[charKey] or {}
+    for id, value in pairs(items) do items[id] = join(Favourites.Keys(value), charKey) end
     changedTiers()
 end
 
@@ -299,7 +358,7 @@ function Favourites.DeleteTier(key)
     for id, value in pairs(items) do
         local keys = {}
         for _, k in ipairs(Favourites.Keys(value)) do if k ~= key then keys[#keys + 1] = k end end
-        items[id] = join(keys)
+        items[id] = join(keys, charKey)
     end
     changedTiers()
 end
@@ -340,6 +399,8 @@ function Favourites.DeleteCharacter(charKey)
     global().characters[charKey] = nil
     global().favourites[charKey] = nil
     global().favouriteTiers[charKey] = nil
+    global().favouriteOrder[charKey] = nil
+    global().favouriteQuiet[charKey] = nil
     own = nil
     if ns.InvalidateCharacters then ns.InvalidateCharacters() end
     ns.FireChange("favourites")

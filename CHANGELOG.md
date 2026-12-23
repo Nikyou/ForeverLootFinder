@@ -1,3 +1,12 @@
+#### 1.8.0
+##### New
+* Favourites can skip the dungeon reminder and drop alert: right-click one and tick "Don't notify". It shows faded on the Favourites tab.
+* Tiers can be put in any order in Settings > Favourites, each character its own. An item's star takes the colour of its first tier.
+* BiS, Must have and Nice to have can be renamed: click their star in Settings > Favourites.
+
+##### Changed
+* A left click on an item no longer adds or removes a favourite: use the right-click menu.
+
 #### 1.7.8
 ##### Changed
 * Questie's quests, vendors and drops update when another addon corrects Questie's data, without a reload.

@@ -77,7 +77,21 @@ local function characterItems()
     return items
 end
 
--- buttons right to left: Delete, Colour. the star opens Blizzard's icon popup, which renames an own tier too
+-- the chat frame's scroll arrows: every client has them, with a greyed state
+local function arrow(parent, dir, step, tip)
+    local button = CreateFrame("Button", nil, parent)
+    button:SetSize(20, 20)
+    local path = "Interface\\ChatFrame\\UI-ChatIcon-Scroll" .. dir
+    button:SetNormalTexture(path .. "-Up")
+    button:SetPushedTexture(path .. "-Down")
+    button:SetDisabledTexture(path .. "-Disabled")
+    button:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+    button:SetScript("OnClick", function() F().MoveTier(parent.key, step, selected) end)
+    W.AddTooltip(button, function(tooltip) tooltip:AddLine(tip) end)
+    return button
+end
+
+-- buttons right to left: down, up, Delete, Colour. the star opens Blizzard's icon popup, which renames the tier too
 local function tierRow(parent)
     local row = CreateFrame("Frame", nil, parent)
     row:SetSize(Options.COLUMN, 24)
@@ -87,10 +101,7 @@ local function tierRow(parent)
     row.icon:SetPoint("LEFT", 0, 0)
     row.icon:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
     row.icon:SetScript("OnClick", function() ns.IconPicker.EditTier(row.key) end)
-    W.AddTooltip(row.icon, function(tooltip)
-        local tier = F().Tier(row.key)
-        tooltip:AddLine(tier and tier.charKey and L["Click: rename it or choose an icon"] or L["Click: choose an icon"])
-    end)
+    W.AddTooltip(row.icon, function(tooltip) tooltip:AddLine(L["Click: rename it or choose an icon"]) end)
     row.icon:SetEnabled(ns.IconPicker.Available())
     row.star = row.icon:CreateTexture(nil, "ARTWORK")
     row.star:SetAllPoints()
@@ -99,8 +110,12 @@ local function tierRow(parent)
                                F().TierLabel(row.key)),
                         {{label = L["Delete"], onClick = function() F().DeleteTier(row.key) end}, {label = L["Cancel"]}})
     end)
+    row.down = arrow(row, "Down", 1, L["Move down"])
+    row.down:SetPoint("RIGHT", -20, 0)
+    row.up = arrow(row, "Up", -1, L["Move up"])
+    row.up:SetPoint("RIGHT", row.down, "LEFT", 0, 0)
     delete:FitWidth(16)
-    delete:SetPoint("RIGHT", -20, 0)
+    delete:SetPoint("RIGHT", row.up, "LEFT", -4, 0)
     -- the star changes as you pick
     local colour = W.Button(row, L["Colour"], nil, 20, function()
         Options.PickColour(F().Tier(row.key).color, function(r, g, b) F().SetTierColour(row.key, r, g, b) end)
@@ -136,6 +151,8 @@ local function refresh()
             -- the three are everyone's
             for _, button in ipairs(row.buttons) do button:SetShown(tier.charKey ~= nil) end
             row.buttons[2]:SetShown(tier.charKey ~= nil and Options.HasColourPicker())
+            row.up:SetEnabled(i > 1)
+            row.down:SetEnabled(i < #tiers)
         end
     end
     controls.newTier:SetEnabled(#tiers - #F().TIERS < F().MAX_OWN)
@@ -171,7 +188,7 @@ local function create(parent)
 
     left.title(L["Tiers"])
     left.help(
-      L["BiS, Must have and Nice to have are every character's, the rest the selected one's own. An item can be in several: right-click it."],
+      L["BiS, Must have and Nice to have are every character's, the rest the selected one's own. An item can be in several: right-click it. The first of its tiers colours its star."],
       0)
     -- rows are made as the character's tiers need them
     controls.tiers, controls.shownTiers = {}, 0
@@ -182,7 +199,7 @@ local function create(parent)
 
     local right = W.Column(parent, Options.RIGHT, Options.COLUMN)
     right.title(L["Adding"])
-    right.label(L["Click adds items with this tier:"])
+    right.label(L["New favourites go in this tier:"])
     controls.defaultTier = W.Dropdown(parent, 220, tierItems,
                                       function(value) ns.addon.db.profile.favourites.defaultTier = value end)
     right.place(controls.defaultTier, 34)

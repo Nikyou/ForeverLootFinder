@@ -274,9 +274,10 @@ function IconPicker.EditTier(key)
     open({
         label = tier.label,
         icon = F.TierIcon(key),
-        renamable = tier.charKey ~= nil,
+        renamable = true,
         done = function(name, icon)
-            if tier.charKey and name ~= "" and name ~= tier.label then F.RenameTier(key, name) end
+            -- one of the three emptied goes back to its own name
+            if name ~= tier.label and (name ~= "" or not tier.charKey) then F.RenameTier(key, name) end
             F.SetTierIcon(key, icon)
         end,
     })

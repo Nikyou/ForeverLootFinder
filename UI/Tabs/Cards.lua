@@ -176,7 +176,7 @@ function Cards.Create(parent, top)
                     item.row, item.chance, item.quest = row, group.chances and group.chances[n], group.quests and group.quests[n]
                     ns.Marks.Apply(b, marks.corners, item, marks)
                     local faded = (look.fadeLoading ~= false and (row.status == "unknown" or row.status == "missing"))
-                                    or (look.fadeFiltered ~= false and row.filteredOut and row.filteredOut ~= "level")
+                                    or (look.fadeFiltered ~= false and row.filteredOut and row.filteredOut ~= "level") or row.quiet
                     b:SetAlpha(faded and 0.5 or 1)
                     local r, g, blue = ns.Owned.Tint(row.record.id)
                     if r then b.tint:SetColorTexture(r, g, blue, 0.35) end

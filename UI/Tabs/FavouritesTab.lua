@@ -195,6 +195,7 @@ local function refresh(ctx, kinds)
                     local copy = {}
                     for k, v in pairs(row) do copy[k] = v end
                     copy.starTier = tier.key
+                    copy.quiet = ns.Favourites.Quiet(row.record.id, key)
                     list[#list + 1] = copy
                     copies[#copies + 1] = copy
                 end
@@ -207,7 +208,7 @@ local function refresh(ctx, kinds)
     end
     ns.MainWindow.shownCount = #rows
     ns.MainWindow.shownText = format(L["%d of %d favourites shown"], #rows, total)
-    local empty = total == 0 and L["No favourites yet. Click an item to add it."] or L["No favourites match the filters."]
+    local empty = total == 0 and L["No favourites yet. Right-click an item to add it."] or L["No favourites match the filters."]
     local asList = ns.addon.db.profile.favouritesTab.list == true
     ui.asList:SetChecked(asList)
     local toTop = (kinds and kinds.tab) or ui.shownKey ~= key or ui.shownAsList ~= asList

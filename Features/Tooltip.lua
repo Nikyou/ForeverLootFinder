@@ -408,7 +408,7 @@ function Tooltip.Lines(record, dungeonByKey, opts)
             local tier = ns.Favourites.Tier(key)
             if tier then tiers[#tiers + 1] = tier end
         end
-        table.sort(tiers, function(a, b) return a.order < b.order end)
+        table.sort(tiers, function(a, b) return ns.Favourites.Rank(a.key) < ns.Favourites.Rank(b.key) end)
         for _, tier in ipairs(tiers) do
             local names = opts.who[tier.key]
             local text = ns.Favourites.IconText(tier.key) .. " " .. tier.label

@@ -285,6 +285,8 @@ L["New tier..."] = true
 L["Recipe"] = true
 L["Recipe: %s"] = true
 L["Link recipe to chat"] = true
+L["Don't notify"] = true
+L["No dungeon reminder or drop alert for it."] = true
 
 -- UI/SetPanel.lua
 L["Favourite all pieces"] = true
@@ -540,7 +542,6 @@ L["Export"] = true
 L["Import FDJ favourites"] = true
 L["Copies this character's Dungeon Journal favourites once, as \"Nice to have\"."] = true
 L["%d of %d favourites shown"] = true
-L["No favourites yet. Click an item to add it."] = true
 L["No favourites match the filters."] = true
 L["Favourites"] = true
 L["Other"] = true
@@ -551,6 +552,7 @@ L["Add item"] = true
 L["Any wearable item, even one no addon lists. It shows only here."] = true
 L["Use filters"] = true
 L["Off: every favourite shows, whatever the filters say. The search box still works."] = true
+L["No favourites yet. Right-click an item to add it."] = true
 
 -- Options/GeneralTab.lua
 L["Rare"] = true
@@ -612,7 +614,6 @@ L["Delete"] = true
 L["Characters are added on login. The current one can't be deleted."] = true
 L["Share"] = true
 L["The selected character's favourites and tiers, as a string."] = true
-L["Click adds items with this tier:"] = true
 L["It has no lists for your class yet."] = true
 L["AtlasLoot BiS lists"] = true
 L["Makes two tiers for a list, its BiS and its Nice to have: each slot's best item goes in the first, the rest in the second. Nothing is imported until you click."] =
@@ -620,15 +621,17 @@ L["Makes two tiers for a list, its BiS and its Nice to have: each slot's best it
 L["Import BiS list"] = true
 L["Delete the tier \"%s\"? Its items stay in their other tiers, or stop being favourites."] = true
 L["Colour"] = true
-L["BiS, Must have and Nice to have are every character's, the rest the selected one's own. An item can be in several: right-click it."] =
-  true
 L["Adding"] = true
-L["Click: choose an icon"] = true
 L["Click: rename it or choose an icon"] = true
 L["GearQuest guide lists"] = true
 L["The Wowhead Forever guide's gear for a spec. Its first pick in each slot starts as \"BiS\", the rest as \"Nice to have\": change any before adding."] =
   true
 L["Choose items..."] = true
+L["Move down"] = true
+L["Move up"] = true
+L["BiS, Must have and Nice to have are every character's, the rest the selected one's own. An item can be in several: right-click it. The first of its tiers colours its star."] =
+  true
+L["New favourites go in this tier:"] = true
 
 -- Options/ProfilesTab.lua
 L["Current profile"] = true
