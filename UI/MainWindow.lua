@@ -332,7 +332,7 @@ local BAR_STEPS = {
 local function layoutBar()
     local bar = frame.bar
     local pawn = frame.pawn:IsShown()
-    local right = frame.filtersToggle:GetWidth() + frame.reset:GetWidth() + frame.settings:GetWidth() + 24
+    local right = frame.filtersToggle:GetWidth() + frame.settings:GetWidth() + 26
     local function need(step)
         local width = 6 + step.search + 14 + step.dropdown
         if step.labels then width = width + frame.sortLabel:GetStringWidth() + 6 end
@@ -558,15 +558,21 @@ local function create()
         MainWindow.Refresh({window = true})
     end)
     frame.filtersToggle:FitWidth()
-    frame.filtersToggle:SetPoint("RIGHT", -2, 0)
-    frame.reset = W.Button(bar, L["Reset"], nil, 22, function() ns.ResetFilters() end)
-    frame.reset:FitWidth()
-    frame.reset:SetPoint("RIGHT", frame.filtersToggle, "LEFT", -6, 0)
+    frame.filtersToggle:SetPoint("RIGHT", -10, 0)
+    -- the auction house's clear button: there only while a filter is off its default
+    frame.clearFilters = CreateFrame("Button", nil, frame.filtersToggle)
+    frame.clearFilters:SetSize(23, 23)
+    frame.clearFilters:SetPoint("CENTER", frame.filtersToggle, "TOPRIGHT", -3, 0)
+    frame.clearFilters:SetNormalAtlas("auctionhouse-ui-filter-redx")
+    frame.clearFilters:SetHighlightAtlas("auctionhouse-ui-filter-redx", "ADD")
+    frame.clearFilters:GetHighlightTexture():SetAlpha(0.4)
+    frame.clearFilters:SetScript("OnClick", function() ns.ResetFilters() end)
+    frame.clearFilters:Hide()
+    W.AddTooltip(frame.clearFilters, function(tooltip) tooltip:AddLine(L["Reset filters to class defaults"]) end)
     -- the title bar gear is easy to miss
     frame.settings = W.Button(bar, L["Settings"], nil, 22, function() ns.Options:Toggle() end)
     frame.settings:FitWidth()
-    frame.settings:SetPoint("RIGHT", frame.reset, "LEFT", -6, 0)
-    W.AddTooltip(frame.reset, function(tooltip) tooltip:AddLine(L["Reset filters to class defaults"]) end)
+    frame.settings:SetPoint("RIGHT", frame.filtersToggle, "LEFT", -6, 0)
     bar:SetScript("OnSizeChanged", function() layoutBar() end)
 
     frame.summary = W.Label(frame.Inset, "", 11, Style.MUTED)
@@ -764,6 +770,7 @@ function MainWindow.Refresh(kinds)
     local ctx = ns.FilterContext(charKey)
     if wants(kinds, PANEL_KINDS) then
         frame.summary:SetText(ns.FilterBar.Summary(MainWindow.Filters(), ctx))
+        frame.clearFilters:SetShown(not ns.Filter.IsDefault(ns.Filters(), ctx.class, ctx.level))
         if frame.panel:IsShown() then ns.FilterBar.Refresh(ctx) end
     end
     if tab and tab.Refresh then tab.Refresh(ctx, kinds) end

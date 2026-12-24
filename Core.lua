@@ -410,10 +410,11 @@ function ns.Filters() return addon.db.char.filters end
 
 function ns.ResetFilters()
     local filters = addon.db.char.filters
-    local keep = {slot = filters.slot, dungeonSlot = filters.dungeonSlot}
+    local keep = {}
+    for key in pairs(ns.Filter.KEPT_ON_RESET) do keep[key] = filters[key] end
     for key in pairs(filters) do filters[key] = nil end
     for key, value in pairs(ns.Filter.Defaults()) do filters[key] = value end
-    filters.slot, filters.dungeonSlot = keep.slot, keep.dungeonSlot
+    for key, value in pairs(keep) do filters[key] = value end
     ns.FireChange("filters")
 end
 
