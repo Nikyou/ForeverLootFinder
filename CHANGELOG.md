@@ -1,5 +1,9 @@
 #### 1.8.1
+##### New
+* Filters: a new "Other slots" section hides cloaks, necks, rings or trinkets outside By slot. Shields, off-hand items and relics moved there too.
+
 ##### Changed
+* Reset is now a red X on the Filters button, shown only when a filter is changed. It keeps your search.
 * Area: Forest and Grassland, Marsh and Swamp, and Cavernous or Underground are one choice each, as items name them.
 
 ##### Fixed
