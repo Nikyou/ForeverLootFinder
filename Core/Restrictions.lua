@@ -28,13 +28,14 @@ end
 -- Attack Power, doubled against Mechanical units.", "This effect is tripled in Forest and Grassland areas.", "doubled at
 -- Night". their words in each language, lower case, from the client's spell texts. areas, times and creatures: a word
 -- stem, then its type. stats: the first whose words are all in the text wins; damage and healing with two numbers is
--- healing then damage in every language
+-- healing then damage in every language. the client's area groups pair some types ("Cavernous or Underground", "Marsh and
+-- Swamp", "Forest and Grassland"): both words give the group's type
 Restrictions.BONUS_WORDS = {
     enUS = {
         areas = {
-            "forest", "FOREST", "grassland", "GRASSLAND", "snowy", "SNOWY", "mountainous", "MOUNTAINOUS", "desert", "DESERT",
-            "wasteland", "WASTELAND", "haunted", "HAUNTED", "volcanic", "VOLCANIC", "swamp", "SWAMP", "marsh", "MARSH",
-            "cavernous", "CAVERNOUS", "underground", "UNDERGROUND", "stronghold", "STRONGHOLDS", "on water", "WATER",
+            "forest", "FOREST", "grassland", "FOREST", "snowy", "SNOWY", "mountainous", "MOUNTAINOUS", "desert", "DESERT",
+            "wasteland", "WASTELAND", "haunted", "HAUNTED", "volcanic", "VOLCANIC", "swamp", "SWAMP", "marsh", "SWAMP",
+            "cavernous", "CAVERNOUS", "underground", "CAVERNOUS", "stronghold", "STRONGHOLDS", "on water", "WATER",
         },
         creatures = {
             "undead", "UNDEAD", "demon", "DEMON", "beast", "BEAST", "dragonkin", "DRAGONKIN", "elemental", "ELEMENTAL",
@@ -56,9 +57,9 @@ Restrictions.BONUS_WORDS = {
     },
     deDE = {
         areas = {
-            "wäld", "FOREST", "grünland", "GRASSLAND", "schneereich", "SNOWY", "berg", "MOUNTAINOUS", "wüste", "DESERT",
-            "Ödland", "WASTELAND", "heimgesucht", "HAUNTED", "vulkanisch", "VOLCANIC", "sumpf", "SWAMP", "marsch", "MARSH",
-            "höhle", "CAVERNOUS", "untergrund", "UNDERGROUND", "festung", "STRONGHOLDS", "dem wasser", "WATER",
+            "wäld", "FOREST", "grünland", "FOREST", "schneereich", "SNOWY", "berg", "MOUNTAINOUS", "wüste", "DESERT",
+            "Ödland", "WASTELAND", "heimgesucht", "HAUNTED", "vulkanisch", "VOLCANIC", "sumpf", "SWAMP", "marsch", "SWAMP",
+            "höhle", "CAVERNOUS", "untergrund", "CAVERNOUS", "festung", "STRONGHOLDS", "dem wasser", "WATER",
         },
         creatures = {
             "untot", "UNDEAD", "dämon", "DEMON", "wildtier", "BEAST", "drachkin", "DRAGONKIN", "elementar", "ELEMENTAL",
@@ -80,10 +81,10 @@ Restrictions.BONUS_WORDS = {
     },
     frFR = {
         areas = {
-            "forêt", "FOREST", "prairie", "GRASSLAND", "enneigée", "SNOWY", "montagneuse", "MOUNTAINOUS", "de désert",
-            "DESERT", "zones désertiques", "DESERT", "déserts", "DESERT", "terres désertiques", "WASTELAND", "hantée",
-            "HAUNTED", "volcanique", "VOLCANIC", "marécageuse", "SWAMP", "marécageuse", "MARSH", "caverneuse", "CAVERNOUS",
-            "souterraine", "UNDERGROUND", "bastions", "STRONGHOLDS", "sur l’eau", "WATER", "sur l'eau", "WATER",
+            "forêt", "FOREST", "prairie", "FOREST", "enneigée", "SNOWY", "montagneuse", "MOUNTAINOUS", "de désert", "DESERT",
+            "zones désertiques", "DESERT", "déserts", "DESERT", "terres désertiques", "WASTELAND", "hantée", "HAUNTED",
+            "volcanique", "VOLCANIC", "marécageuse", "SWAMP", "caverneuse", "CAVERNOUS", "souterraine", "CAVERNOUS", "bastions",
+            "STRONGHOLDS", "sur l’eau", "WATER", "sur l'eau", "WATER",
         },
         creatures = {
             "morts-vivants", "UNDEAD", "démon", "DEMON", "bête", "BEAST", "draconien", "DRAGONKIN", "élémentaire",
@@ -105,10 +106,10 @@ Restrictions.BONUS_WORDS = {
     },
     esES = {
         areas = {
-            "bosque", "FOREST", "pradera", "GRASSLAND", "nevada", "SNOWY", "montañosa", "MOUNTAINOUS", "desértic", "DESERT",
+            "bosque", "FOREST", "pradera", "FOREST", "nevada", "SNOWY", "montañosa", "MOUNTAINOUS", "desértic", "DESERT",
             "desierto", "DESERT", "páramo", "WASTELAND", "encantad", "HAUNTED", "embrujad", "HAUNTED", "volcánica", "VOLCANIC",
-            "pantano", "SWAMP", "marisma", "MARSH", "cavern", "CAVERNOUS", "subterráne", "UNDERGROUND", "bastiones",
-            "STRONGHOLDS", "fortalezas y ciudades", "STRONGHOLDS", "el agua", "WATER",
+            "pantano", "SWAMP", "marisma", "SWAMP", "cavern", "CAVERNOUS", "subterráne", "CAVERNOUS", "bastiones", "STRONGHOLDS",
+            "fortalezas y ciudades", "STRONGHOLDS", "el agua", "WATER",
         },
         creatures = {
             "no-muerto", "UNDEAD", "demonio", "DEMON", "bestia", "BEAST", "dragonante", "DRAGONKIN", "elemental", "ELEMENTAL",
@@ -130,9 +131,9 @@ Restrictions.BONUS_WORDS = {
     },
     ptBR = {
         areas = {
-            "floresta", "FOREST", "campina", "GRASSLAND", "nevada", "SNOWY", "montanhosa", "MOUNTAINOUS", "desértic", "DESERT",
+            "floresta", "FOREST", "campina", "FOREST", "nevada", "SNOWY", "montanhosa", "MOUNTAINOUS", "desértic", "DESERT",
             "deserto", "DESERT", "ermas", "WASTELAND", "assombrad", "HAUNTED", "vulcânica", "VOLCANIC", "pântano", "SWAMP",
-            "brejo", "MARSH", "cavernosa", "CAVERNOUS", "subterrânea", "UNDERGROUND", "fortalezas", "STRONGHOLDS", "baluartes",
+            "brejo", "SWAMP", "cavernosa", "CAVERNOUS", "subterrânea", "CAVERNOUS", "fortalezas", "STRONGHOLDS", "baluartes",
             "STRONGHOLDS", "d'água", "WATER",
         },
         creatures = {
@@ -155,9 +156,9 @@ Restrictions.BONUS_WORDS = {
     },
     ruRU = {
         areas = {
-            "лес", "FOREST", "поля", "GRASSLAND", "заснежен", "SNOWY", "горн", "MOUNTAINOUS", "пустын",
+            "лес", "FOREST", "поля", "FOREST", "заснежен", "SNOWY", "горн", "MOUNTAINOUS", "пустын",
             "DESERT", "пустош", "WASTELAND", "проклят", "HAUNTED", "вулканич", "VOLCANIC", "болот",
-            "SWAMP", "топях", "MARSH", "пещер", "CAVERNOUS", "подземел", "UNDERGROUND", "крепост",
+            "SWAMP", "топях", "SWAMP", "пещер", "CAVERNOUS", "подземел", "CAVERNOUS", "крепост",
             "STRONGHOLDS", "воде", "WATER",
         },
         creatures = {
@@ -182,9 +183,9 @@ Restrictions.BONUS_WORDS = {
     },
     koKR = {
         areas = {
-            "숲", "FOREST", "초원", "GRASSLAND", "설원", "SNOWY", "산악", "MOUNTAINOUS", "사막", "DESERT", "황무지",
-            "WASTELAND", "원혼", "HAUNTED", "화산", "VOLCANIC", "늪", "SWAMP", "습지", "MARSH", "동굴", "CAVERNOUS",
-            "지하", "UNDERGROUND", "요새", "STRONGHOLDS", "물속", "WATER", "물 위", "WATER",
+            "숲", "FOREST", "초원", "FOREST", "설원", "SNOWY", "산악", "MOUNTAINOUS", "사막", "DESERT", "황무지",
+            "WASTELAND", "원혼", "HAUNTED", "화산", "VOLCANIC", "늪", "SWAMP", "습지", "SWAMP", "동굴", "CAVERNOUS",
+            "지하", "CAVERNOUS", "요새", "STRONGHOLDS", "물속", "WATER", "물 위", "WATER",
         },
         creatures = {
             "언데드", "UNDEAD", "악마", "DEMON", "야수", "BEAST", "용족", "DRAGONKIN", "정령", "ELEMENTAL",
@@ -206,10 +207,9 @@ Restrictions.BONUS_WORDS = {
     },
     zhCN = {
         areas = {
-            "森林", "FOREST", "草地", "GRASSLAND", "雪地", "SNOWY", "山地", "MOUNTAINOUS", "山区", "MOUNTAINOUS",
-            "沙漠", "DESERT", "废土", "WASTELAND", "闹鬼", "HAUNTED", "魂萦", "HAUNTED", "火山", "VOLCANIC", "沼泽",
-            "SWAMP", "泥沼", "MARSH", "洞穴", "CAVERNOUS", "地下", "UNDERGROUND", "据点", "STRONGHOLDS", "水中",
-            "WATER",
+            "森林", "FOREST", "草地", "FOREST", "雪地", "SNOWY", "山地", "MOUNTAINOUS", "山区", "MOUNTAINOUS", "沙漠",
+            "DESERT", "废土", "WASTELAND", "闹鬼", "HAUNTED", "魂萦", "HAUNTED", "火山", "VOLCANIC", "沼泽", "SWAMP",
+            "泥沼", "SWAMP", "洞穴", "CAVERNOUS", "地下", "CAVERNOUS", "据点", "STRONGHOLDS", "水中", "WATER",
         },
         creatures = {
             "亡灵", "UNDEAD", "恶魔", "DEMON", "野兽", "BEAST", "龙类", "DRAGONKIN", "元素生物", "ELEMENTAL",
@@ -230,10 +230,9 @@ Restrictions.BONUS_WORDS = {
     },
     zhTW = {
         areas = {
-            "森林", "FOREST", "草地", "GRASSLAND", "雪地", "SNOWY", "山區", "MOUNTAINOUS", "山巒", "MOUNTAINOUS",
-            "沙漠", "DESERT", "廢土", "WASTELAND", "鬧鬼", "HAUNTED", "火山", "VOLCANIC", "沼澤", "SWAMP", "沼地",
-            "MARSH", "洞穴", "CAVERNOUS", "地底", "UNDERGROUND", "要塞", "STRONGHOLDS", "水中", "WATER", "水上",
-            "WATER",
+            "森林", "FOREST", "草地", "FOREST", "雪地", "SNOWY", "山區", "MOUNTAINOUS", "山巒", "MOUNTAINOUS", "沙漠",
+            "DESERT", "廢土", "WASTELAND", "鬧鬼", "HAUNTED", "火山", "VOLCANIC", "沼澤", "SWAMP", "沼地", "SWAMP",
+            "洞穴", "CAVERNOUS", "地底", "CAVERNOUS", "要塞", "STRONGHOLDS", "水中", "WATER", "水上", "WATER",
         },
         creatures = {
             "不死", "UNDEAD", "惡魔", "DEMON", "野獸", "BEAST", "龍類", "DRAGONKIN", "元素生物", "ELEMENTAL",
@@ -491,7 +490,7 @@ local function sentenceStart(text, at)
 end
 
 -- what an equip line adds against a creature type, in some areas or at a time of day: {kind = "area", "time" or
--- "creature", keys = {"FOREST", "GRASSLAND"}, stats = {SPELLDMG = 16, HEAL = 16}}, or nil. p: from BuildPatterns
+-- "creature", keys = {"FOREST"}, stats = {SPELLDMG = 16, HEAL = 16}}, or nil. p: from BuildPatterns
 function Restrictions.BonusLine(left, p)
     for _, entry in ipairs(p.versus or {}) do
         local amount = number(left:match(entry.pattern))

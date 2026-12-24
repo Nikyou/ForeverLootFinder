@@ -157,7 +157,7 @@ local defaults = {
 ns.DEFAULTS = defaults
 
 -- MIGRATIONS[scope][n] upgrades from version n - 1
-local SCHEMA = {profile = 6, char = 2, global = 1}
+local SCHEMA = {profile = 6, char = 3, global = 1}
 local MIGRATIONS = {
     profile = {
         [1] = function() end,
@@ -217,6 +217,14 @@ local MIGRATIONS = {
             local target = char.target
             if type(target) == "table" and type(target.area) == "string" then target.areas = {[target.area] = true} end
             if type(target) == "table" then target.area = nil end
+        end,
+        -- the paired areas became one each
+        [3] = function(char)
+            local areas = type(char.target) == "table" and char.target.areas
+            if type(areas) ~= "table" then return end
+            for old, new in pairs({GRASSLAND = "FOREST", MARSH = "SWAMP", UNDERGROUND = "CAVERNOUS"}) do
+                if areas[old] then areas[new], areas[old] = true, nil end
+            end
         end,
     },
     global = {[1] = function() end},

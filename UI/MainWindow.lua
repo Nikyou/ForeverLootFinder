@@ -190,18 +190,15 @@ local CREATURE_NAMES = {
     UNDEAD = L["Undead"],
 }
 local AREA_NAMES = {
-    FOREST = L["Forest"],
-    GRASSLAND = L["Grassland"],
+    FOREST = L["Forest and Grassland"],
     SNOWY = L["Snowy"],
     MOUNTAINOUS = L["Mountainous"],
     DESERT = L["Desert"],
     WASTELAND = L["Wasteland"],
     HAUNTED = L["Haunted"],
     VOLCANIC = L["Volcanic"],
-    SWAMP = L["Swamp"],
-    MARSH = L["Marsh"],
-    CAVERNOUS = L["Cavernous"],
-    UNDERGROUND = L["Underground"],
+    SWAMP = L["Marsh and Swamp"],
+    CAVERNOUS = L["Cavernous or Underground"],
     STRONGHOLDS = L["Strongholds and Cities"],
     WATER = L["Water"],
 }

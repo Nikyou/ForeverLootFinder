@@ -70,7 +70,7 @@ end
 
 local function list(names) return names and table.concat(names, ",") or "" end
 
--- "area:FOREST+GRASSLAND:HEAL=16+SPELLDMG=16;creature:UNDEAD:AP=78+RAP=78"
+-- "area:FOREST:HEAL=16+SPELLDMG=16;creature:UNDEAD:AP=78+RAP=78"
 local function bonusText(bonuses)
     local parts = {}
     for _, bonus in ipairs(bonuses or {}) do
