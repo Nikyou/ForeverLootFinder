@@ -523,13 +523,19 @@ function ForeverDB.Read(D, opt)
         return trained[spell]
     end
 
+    -- skt has the skill a recipe is learned at; older copies only have sla's, where it turns yellow (300 recipes at 320)
+    local function skillOf(spell)
+        local skillRow = list(list(D.sla and D.sla[spell])[1])
+        return skillRow[1], tonumber(list(D.skt and D.skt[spell])[2]) or tonumber(skillRow[3])
+    end
+
     local function craft(spell, id, recipe)
-        local skillRow = list(list(D.sla[spell])[1])
+        local profession, skill = skillOf(spell)
         local entry = {
             id = id,
             kind = "craft",
-            profession = skillRow[1],
-            skill = tonumber(skillRow[3]),
+            profession = profession,
+            skill = skill,
             spell = spell,
             recipe = recipe,
             -- no recipe item teaches it
@@ -541,9 +547,8 @@ function ForeverDB.Read(D, opt)
         counts.crafts = counts.crafts + 1
     end
     local function craftable(spell)
-        local skillRow = list(list(D.sla and D.sla[spell])[1])
-        local skill = tonumber(skillRow[3])
-        return opt.professions[skillRow[1]] and (not skill or skill <= MAX_SKILL)
+        local profession, skill = skillOf(spell)
+        return opt.professions[profession] and (not skill or skill <= MAX_SKILL)
     end
     -- a dungeon creature's map is often the zone outside, or none
     local function placeOf(info)
@@ -788,15 +793,15 @@ function ForeverDB.Prune()
     extra = {provider = "foreverdb", entries = kept, areas = extra.areas, instances = extra.instances}
 end
 
--- SkillUp and ATT know the skill each recipe is learned at on Forever, ForeverDB only when it turns yellow
+-- SkillUp and ATT know the skill each recipe is learned at on Forever; an older ForeverDB only when it turns yellow
 function ForeverDB.ApplySkills()
     local learned = ns.ATT.State() .. tostring(ns.ATT.Enabled()) .. ns.SkillUp.State() .. tostring(ns.SkillUp.Enabled())
     if learnedFor == learned then return end
     learnedFor = learned
     for _, entry in ipairs(extra.entries) do
         if entry.kind == "craft" and entry.spell then
-            entry.yellow = entry.yellow or entry.skill
-            entry.skill = ns.SkillUp.LearnedAt(entry.spell) or entry.yellow
+            entry.ownSkill = entry.ownSkill or entry.skill
+            entry.skill = ns.SkillUp.LearnedAt(entry.spell) or entry.ownSkill
         end
     end
 end

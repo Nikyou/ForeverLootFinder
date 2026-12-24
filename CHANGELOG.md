@@ -1,3 +1,7 @@
+#### 1.8.1
+##### Fixed
+* Gear crafted at skill 300, such as the crafted Tier 1 pieces, now shows how to make it when forever-db is your only addon with crafting data.
+
 #### 1.8.0
 ##### New
 * Favourites can skip the dungeon reminder and drop alert: right-click one and tick "Don't notify". It shows faded on the Favourites tab.
