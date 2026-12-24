@@ -20,6 +20,7 @@ local MISC_CLASS = 15 -- raid tokens
 local SOD_NPC_FIRST, SOD_NPC_LAST = 200000, 244999
 local SOD_QUEST_FIRST, FOREVER_QUEST_FIRST = 70000, 90000
 local SOD_ITEM_FIRST, SOD_ITEM_LAST = 190000, 244999
+local function sodRange(item) return item >= SOD_ITEM_FIRST and item <= SOD_ITEM_LAST end
 local DUNGEON_MAP = 4
 local CONTINENTS = {[0] = true, [1] = true} -- Eastern Kingdoms and Kalimdor, every other spawn map is an instance
 local RARE_RANKS = {[2] = true, [4] = true}
@@ -456,7 +457,8 @@ function ForeverDB.Read(D, opt)
             if row[5] == RECIPE_CLASS then
                 for _, effect in ipairs(list(D.ieff and D.ieff[id])) do
                     if type(effect) == "table" and effect[2] == LEARN_TRIGGER and type(effect[1]) == "number" then
-                        recipes[effect[1]] = recipes[effect[1]] or id
+                        local known = recipes[effect[1]]
+                        if not known or sodRange(known) then recipes[effect[1]] = id end
                     end
                 end
             elseif opt.equippable(id) and not (opt.testItem and opt.testItem(row[1])) then
@@ -600,10 +602,24 @@ function ForeverDB.Read(D, opt)
         return found
     end
 
+    -- smake has what a spell makes. SoD's remade recipes (Plans: Sulfuron Hammer) share a classic item's name, and
+    -- their SoD item only counts when its recipe comes from somewhere on Forever
+    local function madeItem(spell, ids, recipe)
+        local id = D.smake and D.smake[spell]
+        if id then
+            if not gear[id] then return nil end
+        else
+            id = pick(ids, spell)
+        end
+        if id and sodRange(id) and not (recipe and recipeFrom(recipe)) then return nil end
+        return id
+    end
     local made = {}
     for spell, recipe in pairs(recipes) do
         local recipeRow = D.item[recipe]
-        local id = craftable(spell) and pick(byName[madeName(recipeRow and recipeRow[1])], spell)
+        -- likewise a SoD copy of a classic recipe (Schematic: Gnomish Battle Chicken): trainers may teach the spell
+        local lost = sodRange(recipe) and not recipeFrom(recipe)
+        local id = not lost and craftable(spell) and madeItem(spell, byName[madeName(recipeRow and recipeRow[1])], recipe)
         if id then
             made[spell] = true
             craft(spell, id, recipe)
@@ -630,12 +646,11 @@ function ForeverDB.Read(D, opt)
             end
         end
     end
-    gear = nil
     if opt.spellName then
         for spell in pairs(D.sla or {}) do
             if type(spell) == "number" and not made[spell] and craftable(spell) then
                 local name = opt.spellName(spell)
-                local id = name and pick(names[(opt.lower or string.lower)(name)], spell)
+                local id = name and madeItem(spell, names[(opt.lower or string.lower)(name)], nil)
                 if id then
                     craft(spell, id, nil)
                     counts.trainer = counts.trainer + 1
@@ -644,6 +659,7 @@ function ForeverDB.Read(D, opt)
             checkpoint()
         end
     end
+    gear = nil
     for map, keys in pairs(instances) do if not keys then instances[map] = nil end end
     return out, counts, areas, instances, byItem, bySpell
 end

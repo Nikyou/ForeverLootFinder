@@ -1,6 +1,8 @@
 #### 1.8.1
 ##### Fixed
 * Gear crafted at skill 300, such as the crafted Tier 1 pieces, now shows how to make it when forever-db is your only addon with crafting data.
+* Sulfuron Hammer, the Golden Scale pieces and other crafted gear no longer list a second recipe from Season of Discovery, and Onyxia Scale Cloak and Thorium Leggings show their recipe on the right item.
+* Season of Discovery copies that can't be crafted on Forever, such as its Sulfuron Hammer, no longer show up as crafted gear.
 
 #### 1.8.0
 ##### New

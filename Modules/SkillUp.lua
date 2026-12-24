@@ -9,6 +9,7 @@ local Util = ns.Util
 local ADDON = "SkillUpForever"
 -- its API is there once ForeverCore has started it (at login, or after combat) and its saved data is loaded
 local POLL, POLL_FOR = 2, 120
+local SOD_ITEM_FIRST, SOD_ITEM_LAST = 190000, 244999
 
 local status = Util.NewStatus("skillup", {recipes = 0, items = 0, skills = 0, ms = 0})
 local stats = status.counts
@@ -29,7 +30,21 @@ function SkillUp.Enabled() return ns.addon.db.profile.skillup ~= false end
 function SkillUp.State() return status.state end
 function SkillUp.Status() return status end
 function SkillUp.Stats() return stats end
-function SkillUp.Entries() return SkillUp.Enabled() and extra or EMPTY end
+-- its recipes still have SoD's (Plans: Sulfuron Hammer). a SoD item counts once forever-db, Questie or a vendor the
+-- player saw has its recipe item on Forever; each rebuilds the index when it's done
+local function onForever(entry)
+    if entry.id < SOD_ITEM_FIRST or entry.id > SOD_ITEM_LAST then return true end
+    local item = entry.recipe
+    if not item then return false end
+    return (ns.ForeverDB.RecipeSources(item) or ns.Questie.RecipeSources(item) or ns.Visited.RecipeVendors(item)) ~= nil
+end
+
+function SkillUp.Entries()
+    if not SkillUp.Enabled() then return EMPTY end
+    local kept = {}
+    for _, entry in ipairs(extra.entries) do if onForever(entry) then kept[#kept + 1] = entry end end
+    return {provider = "skillup", entries = kept}
+end
 
 -- recipe items: SkillUp's, from the client. trainer recipes: ATT's, which is Forever's, before SkillUp's guess
 function SkillUp.LearnedAt(spell)
