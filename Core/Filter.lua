@@ -14,6 +14,7 @@ function Filter.Defaults()
         dungeonSlot = "ALL",
         armor = nil, -- nil follows the class and level, a table once the player picks
         weapons = nil,
+        hiddenSlots = {}, -- [slot] = true: cloaks, necks, rings, trinkets out of every tab but By slot
         stats = {}, -- [STAT] = 1 want, -1 exclude
         statMode = "ANY",
         randomRolls = true, -- a random-bonus item passes the stats only with a bonus that fits
@@ -73,6 +74,36 @@ function Filter.Defaults()
         pawnUpgradesOnly = false,
         pawnUpgradesSame = false,
     }
+end
+
+-- what Reset leaves alone, and the clear button doesn't look at
+Filter.KEPT_ON_RESET = {slot = true, dungeonSlot = true, search = true}
+
+-- nil is the default everywhere. an empty default is a set (stats, hidden slots), anything in it is a change; otherwise
+-- only the default's own keys count, so a switch an older version left behind changes nothing
+local function sameAsDefault(value, default)
+    if value == nil then return true end
+    if type(value) ~= "table" or type(default) ~= "table" then return value == default end
+    if next(default) == nil then return next(value) == nil end
+    for key, inner in pairs(default) do if not sameAsDefault(value[key], inner) then return false end end
+    return true
+end
+
+local function sameSet(set, preset)
+    for key, value in pairs(set) do if (value and true or false) ~= (preset[key] == true) then return false end end
+    for key in pairs(preset) do if not set[key] then return false end end
+    return true
+end
+
+-- armor and weapons ticked back to the class's own picks count as untouched
+function Filter.IsDefault(state, class, level)
+    for key, default in pairs(Filter.Defaults()) do
+        if not Filter.KEPT_ON_RESET[key] and not sameAsDefault(state[key], default) then return false end
+    end
+    if state.dungeons or state.raids then return false end
+    if state.armor and not sameSet(state.armor, Classes.ArmorPreselect(class, level)) then return false end
+    if state.weapons and not sameSet(state.weapons, Classes.WeaponPreselect(class)) then return false end
+    return true
 end
 
 local ARMOR_SLOTS = {
@@ -501,6 +532,10 @@ function Filter.Evaluate(record, info, state, ctx, ignoreSlot, skipUpgrade)
     if not info.slot then return "fail", nil, "not equippable" end
     if not ignoreSlot and ctx.slot and info.slot ~= ctx.slot then return "fail", nil, "slot" end
     if ctx.hidden[record.key] then return "fail", nil, "hidden" end
+    -- By slot (ignoreSlot) and a slot picked in a card tab always show them
+    if not ignoreSlot and not ctx.slot and state.hiddenSlots and state.hiddenSlots[info.slot] then
+        return "fail", nil, "slot kind"
+    end
     if info.missing and not ctx.showMissing then return "fail", nil, "missing" end
     local other = Filter.ForOtherClass(record, info, ctx)
     if other then return "fail", nil, "class: " .. other end

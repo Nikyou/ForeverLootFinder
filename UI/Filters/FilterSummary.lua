@@ -25,9 +25,21 @@ function FilterBar.Summary(f, ctx)
 
     local armor = typeNames(ctx.armor, ns.Classes.ARMOR_TYPES)
     add(#armor > 0 and table.concat(armor, ", ") or L["no armor"])
-    local weapons = typeNames(ctx.weapons, ns.Classes.WEAPON_TYPES)
+    local weaponTypes = {}
+    for _, key in ipairs(ns.Classes.WEAPON_TYPES) do
+        if not FilterBar.OTHER_TYPES[key] then weaponTypes[#weaponTypes + 1] = key end
+    end
+    local weapons = typeNames(ctx.weapons, weaponTypes)
     add(#weapons <= 3 and (#weapons > 0 and table.concat(weapons, ", ") or L["no weapons"])
           or format(L["%d weapon types"], #weapons))
+    if ns.MainWindow.ActiveTab() ~= "slot" then
+        for _, kind in ipairs(FilterBar.SLOT_KINDS) do if (f.hiddenSlots or {})[kind.key] then add(kind.summary) end end
+    end
+    -- another class's libram isn't news
+    for _, key in ipairs(ns.Classes.WEAPON_TYPES) do
+        local text = FilterBar.OTHER_TYPES[key]
+        if text and not ctx.weapons[key] and ns.Classes.CanEverUse(ctx.class, key) then add(text) end
+    end
     local wants, excludes = {}, {}
     for _, stat in ipairs(ns.StatMap.STATS) do
         local mode = not stat.hidden and f.stats[stat.key]

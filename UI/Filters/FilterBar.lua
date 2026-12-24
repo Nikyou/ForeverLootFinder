@@ -384,6 +384,21 @@ FilterBar.CHECK_ORDER = {
 }
 FilterBar.CHECKS = CHECKS
 
+-- the auction house's Armor > Miscellaneous, more or less
+FilterBar.SLOT_KINDS = {
+    {key = "BACK", label = L["Cloaks"], summary = L["no cloaks"]}, {key = "NECK", label = L["Necks"], summary = L["no necks"]},
+    {key = "FINGER", label = L["Rings"], summary = L["no rings"]},
+    {key = "TRINKET", label = L["Trinkets"], summary = L["no trinkets"]},
+}
+-- still weapon types underneath (class picks, By slot too), shown with the slots they go in
+FilterBar.OTHER_TYPES = {
+    SHIELD = L["no shields"],
+    HELD = L["no off-hand items"],
+    LIBRAM = L["no librams"],
+    IDOL = L["no idols"],
+    TOTEM = L["no totems"],
+}
+
 local GROUP_DEFAULTS = {
     chance = function() return {on = false, min = 5, keepUnknown = true} end,
     price = function() return {only = false, maxOn = false, max = 50} end,
@@ -621,10 +636,33 @@ function FilterBar.Create(parent, width)
 
     section("armor", L["Armor type"])
     controls.armor = pair(typeList(ns.Classes.ARMOR_TYPES, "armor"))
-    col.help(L["Cloaks, rings, necks and trinkets always show."], 0)
+
+    section("slots", L["Other slots"])
+    local slotList = {}
+    for _, kind in ipairs(FilterBar.SLOT_KINDS) do
+        slotList[#slotList + 1] = {
+            key = kind.key,
+            label = kind.label,
+            onChange = function(value)
+                local f = filters()
+                f.hiddenSlots = f.hiddenSlots or {}
+                f.hiddenSlots[kind.key] = not value or nil
+                changed()
+            end,
+        }
+    end
+    controls.slots = pair(slotList)
+    for _, kind in ipairs(FilterBar.SLOT_KINDS) do addWhyTooltip(controls.slots[kind.key], kind.label) end
+    col.help(L["Armor types don't hide these. They always show in By slot, or when picked in a tab's Slot list."], 0)
+    local weaponTypes, otherTypes = {}, {}
+    for _, key in ipairs(ns.Classes.WEAPON_TYPES) do
+        table.insert(FilterBar.OTHER_TYPES[key] and otherTypes or weaponTypes, key)
+    end
+    controls.otherTypes = pair(typeList(otherTypes, "weapons"))
 
     section("weapons", L["Weapon type"])
-    controls.weapons = pair(typeList(ns.Classes.WEAPON_TYPES, "weapons"))
+    controls.weapons = pair(typeList(weaponTypes, "weapons"))
+    for key, box in pairs(controls.otherTypes) do controls.weapons[key] = box end
 
     section("stats", L["Stats"])
     controls.statMode = W.Dropdown(body, inner, statModeItems, function(value)
@@ -854,6 +892,11 @@ function FilterBar.Refresh(ctx)
     controls.doneHelp:SetShown(controls.checks.hideCompleted:IsShown())
     for key, box in pairs(controls.armor) do box:SetChecked(ctx.armor[key] == true) end
     for key, box in pairs(controls.weapons) do box:SetChecked(ctx.weapons[key] == true) end
+    local bySlot = ns.MainWindow.ActiveTab() == "slot"
+    for key, box in pairs(controls.slots) do
+        box:SetChecked(not (f.hiddenSlots or {})[key])
+        setUsable(box, not bySlot, {reason = L["Always shown in this tab."]})
+    end
     controls.statMode:SetValue(f.statMode)
     for key, button in pairs(controls.stats) do button:SetMode(f.stats[key]) end
 

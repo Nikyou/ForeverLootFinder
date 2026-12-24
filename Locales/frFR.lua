@@ -310,7 +310,6 @@ if not L then return end
 -- L["All dungeons"] = true -- Translation missing
 -- L["None"] = true -- Translation missing
 -- L["Armor type"] = true -- Translation missing
--- L["Cloaks, rings, necks and trinkets always show."] = true -- Translation missing
 -- L["Weapon type"] = true -- Translation missing
 -- L["Stats"] = true -- Translation missing
 -- L["Has a Use or proc effect"] = true -- Translation missing
@@ -443,6 +442,21 @@ if not L then return end
 -- L["any random bonus"] = true -- Translation missing
 -- L["Same score too"] = true -- Translation missing
 -- L["same score too"] = true -- Translation missing
+-- L["Cloaks"] = true -- Translation missing
+-- L["no cloaks"] = true -- Translation missing
+-- L["Necks"] = true -- Translation missing
+-- L["no necks"] = true -- Translation missing
+-- L["Rings"] = true -- Translation missing
+-- L["no rings"] = true -- Translation missing
+-- L["Trinkets"] = true -- Translation missing
+-- L["no trinkets"] = true -- Translation missing
+-- L["Other slots"] = true -- Translation missing
+-- L["Armor types don't hide these. They always show in By slot, or when picked in a tab's Slot list."] = true -- Translation missing
+-- L["no shields"] = true -- Translation missing
+-- L["no off-hand items"] = true -- Translation missing
+-- L["no librams"] = true -- Translation missing
+-- L["no idols"] = true -- Translation missing
+-- L["no totems"] = true -- Translation missing
 
 -- UI/MainWindow.lua
 -- L["Item level"] = true -- Translation missing
