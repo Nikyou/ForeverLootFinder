@@ -1,11 +1,11 @@
 #### 1.8.1
 ##### Changed
-* The Area picker joins Forest and Grassland, Marsh and Swamp, and Cavernous or Underground into one choice each, as the game's item lines name them.
+* Area: Forest and Grassland, Marsh and Swamp, and Cavernous or Underground are one choice each, as items name them.
 
 ##### Fixed
-* Gear crafted at skill 300, such as the crafted Tier 1 pieces, now shows how to make it when forever-db is your only addon with crafting data.
-* Sulfuron Hammer, the Golden Scale pieces and other crafted gear no longer list a second recipe from Season of Discovery, and Onyxia Scale Cloak and Thorium Leggings show their recipe on the right item.
-* Season of Discovery copies that can't be crafted on Forever, such as its Sulfuron Hammer, no longer show up as crafted gear.
+* Gear crafted at skill 300, such as the Tier 1 pieces, shows its recipe when forever-db is your only crafting addon.
+* Crafted gear no longer lists Season of Discovery recipes or copies that can't be made on Forever.
+* Onyxia Scale Cloak and Thorium Leggings show their recipe on the right item.
 
 #### 1.8.0
 ##### New
