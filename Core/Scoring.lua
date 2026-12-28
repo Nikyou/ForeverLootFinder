@@ -334,12 +334,7 @@ end
 local KEEP = 10000
 
 -- changes with the weights, so saved values of an edited scale aren't used
-local function hash(text)
-    local h = 5381
-    -- %x takes a 32-bit long on Windows
-    for i = 1, #text do h = (h * 33 + text:byte(i)) % 2147483647 end
-    return format("%d-%08x", #text, h)
-end
+local hash = Util.Hash
 
 function Scoring.Signature(scale)
     if not Scoring.Exists(scale) then return nil end
@@ -750,6 +745,7 @@ end
 
 -- Pawn has no event for edited weights
 function Scoring.CheckScales()
+    if ns.Owned then ns.Owned.FollowRenamedScales() end
     local changed = false
     for scale, signature in pairs(signatures) do
         if Scoring.Signature(scale) ~= signature then

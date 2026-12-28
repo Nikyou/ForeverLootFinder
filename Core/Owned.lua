@@ -541,6 +541,70 @@ end
 
 local function skipped() return ns.addon.db.char.skipPairs end
 
+-- pure. Pawn has no rename event, it moves the scale's table to the new name: a list whose scale went since the last
+-- look follows the one new scale with the same weights, unless another scale with them went or came too.
+-- seen: [name] = hash of its weights then. now: [name] = false for a read-only scale. returns {[old] = new}
+function Owned.Renamed(lists, weights, seen, now, textOf)
+    local hash = Util.Hash
+    local went = {}
+    for name, h in pairs(seen) do if now[name] == nil then went[h] = (went[h] or 0) + 1 end end
+    local gone = {}
+    for scale in pairs(lists) do
+        local text = weights[scale]
+        if now[scale] == nil and type(text) == "string" and text ~= "" and seen[scale] == hash(text) and went[seen[scale]] == 1 then
+            gone[text] = scale
+        end
+    end
+    local moves = {}
+    if next(gone) == nil then return moves end
+    local fresh = {}
+    for name, renamable in pairs(now) do
+        if renamable and not seen[name] then
+            local text = textOf(name)
+            if text and gone[text] then fresh[text] = (fresh[text] == nil and not lists[name]) and name or false end
+        end
+    end
+    for text, old in pairs(gone) do if fresh[text] then moves[old] = fresh[text] end end
+    return moves
+end
+
+-- nil until Pawn is ready: an empty list would forget every scale
+local function pawnScales()
+    local Pawn = ns.Pawn
+    if not Pawn.IsReady() then return nil end
+    local list = Pawn.Scales()
+    if #list == 0 then return nil end
+    local now = {}
+    for _, scale in ipairs(list) do now[scale.name] = not Pawn.IsReadOnly(scale.name) end
+    return now
+end
+
+local function remember(now)
+    local char = ns.addon.db.char
+    wipe(char.scalesSeen)
+    for name in pairs(now) do
+        local text = ns.Pawn.WeightsText(name)
+        char.scalesSeen[name] = text and Util.Hash(text) or true
+    end
+    local weights = char.skipWeights
+    for scale in pairs(weights) do if not char.skipPairs[scale] then weights[scale] = nil end end
+    for scale in pairs(char.skipPairs) do if now[scale] then weights[scale] = ns.Pawn.WeightsText(scale) end end
+end
+
+function Owned.FollowRenamedScales()
+    local char = ns.addon.db.char
+    if next(char.skipPairs) == nil then return false end
+    local now = pawnScales()
+    if not now then return false end
+    local moves = Owned.Renamed(char.skipPairs, char.skipWeights, char.scalesSeen, now, ns.Pawn.WeightsText)
+    for old, new in pairs(moves) do char.skipPairs[new], char.skipPairs[old] = char.skipPairs[old], nil end
+    remember(now)
+    if next(moves) == nil then return false end
+    wipe(envCache)
+    ns.FireChange("owned")
+    return true
+end
+
 -- carried items never put beside another on a scale, this character only: a shield kept for another spec
 function Owned.SkipsPair(scale, id)
     local list = scale and id and skipped()[scale]
@@ -548,10 +612,14 @@ function Owned.SkipsPair(scale, id)
 end
 
 function Owned.SetSkipPair(scale, id, skip)
+    -- first: a renamed scale with a list of its own can't take the old one
+    Owned.FollowRenamedScales()
     local all = skipped()
     all[scale] = all[scale] or {}
     all[scale][id] = skip and true or nil
     if not next(all[scale]) then all[scale] = nil end
+    local now = pawnScales()
+    if now then remember(now) end
     wipe(envCache)
     ns.FireChange("owned")
 end
@@ -563,7 +631,6 @@ function Owned.SkippedPairs(scale)
     return list
 end
 
--- whether it can go beside a weapon in either hand
 function Owned.CanPair(id)
     local equipLoc = select(4, Util.SafeCall(C_Item.GetItemInfoInstant, id))
     return OFF_PARTNER[equipLoc] ~= nil or MAIN_PARTNER[equipLoc] ~= nil

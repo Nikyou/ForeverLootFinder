@@ -14,6 +14,14 @@ local function results(ok, ...)
 end
 
 -- nil on error, never the error message
+-- the same every session, for saved files
+function Util.Hash(text)
+    local h = 5381
+    -- %x takes a 32-bit long on Windows
+    for i = 1, #text do h = (h * 33 + text:byte(i)) % 2147483647 end
+    return format("%d-%08x", #text, h)
+end
+
 function Util.SafeCall(fn, ...)
     if type(fn) ~= "function" then return nil end
     return results(pcall(fn, ...))

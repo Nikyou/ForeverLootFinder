@@ -96,8 +96,8 @@ function Pawn.Weights(scale)
     return weights, normalizationOf(scale)
 end
 
--- what Pawn's values depend on: the weights, the normalization and Pawn's version
-function Pawn.SignatureText(scale)
+-- the weights and normalization: a renamed scale keeps them
+function Pawn.WeightsText(scale)
     local weights, normalization = Pawn.Weights(scale)
     if not weights then return nil end
     local keys = {}
@@ -106,8 +106,20 @@ function Pawn.SignatureText(scale)
     local parts = {}
     for i, key in ipairs(keys) do parts[i] = key .. "=" .. weights[key] end
     if normalization then parts[#parts + 1] = "norm=" .. normalization end
-    parts[#parts + 1] = "pawn=" .. tostring(rawget(_G, "PawnVersion"))
     return table.concat(parts, ";")
+end
+
+-- what Pawn's values depend on: the weights, the normalization and Pawn's version
+function Pawn.SignatureText(scale)
+    local text = Pawn.WeightsText(scale)
+    if not text then return nil end
+    return (text == "" and "" or text .. ";") .. "pawn=" .. tostring(rawget(_G, "PawnVersion"))
+end
+
+-- a provider's scale ("Classic") can't be renamed. unclear counts as read-only, so nothing follows it
+function Pawn.IsReadOnly(scale)
+    local ok, readOnly = call("PawnScaleIsReadOnly", scale)
+    return not (ok and readOnly == false)
 end
 
 -- base value, drops have no enchants

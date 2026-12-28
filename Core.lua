@@ -135,6 +135,8 @@ local defaults = {
         target = {}, -- creature, areas = {[area] = true}, time: picked beside the scale
         hidden = {}, -- [item key] = true
         skipPairs = {}, -- [scale] = {[itemID] = true}: never a partner on that scale
+        skipWeights = {}, -- [scale] = its weights text, to find it again after a rename
+        scalesSeen = {}, -- [name] = hash of its weights, at the last look
         bank = {items = {}, links = {}, seen = false}, -- links: copies with a random bonus
         reminder = {}, -- the instance it last showed for
         fdjHint = false,
