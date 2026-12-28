@@ -1,3 +1,7 @@
+#### 1.8.2
+##### Changed
+* GearQuest scales use GearQuest's own level 60 weights at level 60, so scores match its tooltip.
+
 #### 1.8.1
 ##### New
 * Filters: a new "Other slots" section hides cloaks, necks, rings or trinkets outside By slot. Shields, off-hand items and relics moved there too.

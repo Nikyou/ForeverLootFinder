@@ -492,7 +492,7 @@ local HANDLERS = {
             ns.InvalidateCharacters()
         end
         ns.FireChange("level")
-        -- GearQuest's scales change set at talent level
+        -- GearQuest's scales change set at talent level and at 60
         if ns.Scoring.CheckScales() then ns.FireChange("pawn") end
     end,
     PLAYER_TALENT_UPDATE = talentsChanged,

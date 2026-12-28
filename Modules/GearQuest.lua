@@ -9,7 +9,7 @@ local ADDON = "GearQuestForever"
 local PREFIX = "gq:"
 local COLOR = "|cff66ccff" -- GearQuest's own, as in its chat lines
 -- before talents GearQuest has one set for the whole class (GQ.Spec.TALENT_LEVEL), so each spec's scale uses it
-local LEVELLING, TALENT_LEVEL = "levelling_1_9", 10
+local LEVELLING, TALENT_LEVEL, MAX_LEVEL = "levelling_1_9", 10, 60
 -- damage specs don't count healing (GearQuest's Compare.lua)
 local HEALERS = {
     PALADIN = {holy = true},
@@ -75,12 +75,15 @@ function GearQuest.IsScale(scale) return type(scale) == "string" and scale:sub(1
 
 local function specOf(scale) return GearQuest.IsScale(scale) and scale:sub(#PREFIX + 1) or nil end
 
--- the character's class only: a scale is a spec of it
+-- the character's class only: a scale is a spec of it. at 60 GearQuest has its own sets (ScoringWeights60), chosen by
+-- the level viewed there; the character's here
 local function classWeights()
     local gq = addon()
     if not gq then return nil end
-    local class = ns.Character().class
-    local byClass = class and gq.ScoringWeights[class]
+    local char = ns.Character()
+    local class = char.class
+    local at60 = (char.level or 1) >= MAX_LEVEL and type(gq.ScoringWeights60) == "table" and gq.ScoringWeights60
+    local byClass = class and (at60 and at60[class] or gq.ScoringWeights[class])
     return type(byClass) == "table" and byClass or nil, class, gq
 end
 
