@@ -1,6 +1,12 @@
 #### 1.8.2
+##### New
+* Right-click a row to stop pairing a shield or weapon you don't use. Each scale keeps its own list in Settings, General.
+
 ##### Changed
-* GearQuest scales use GearQuest's own level 60 weights at level 60, so scores match its tooltip.
+* At level 60, GearQuest scales use its level 60 weights, so scores match its tooltip.
+
+##### Fixed
+* A long list of bosses in the dungeon reminder no longer runs past the edge of its window.
 
 #### 1.8.1
 ##### New
