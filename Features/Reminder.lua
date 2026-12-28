@@ -7,6 +7,7 @@ ns.Reminder = Reminder
 
 local CHECK_DELAY = 2 -- the map and instance info settle after the loading screen
 local MAX_ROWS = 14
+local MAX_WIDTH = 640
 local CHAT_WAIT = 5 -- the chat lines wait for their items' links, this long at most
 
 -- pure. one group per wing, without the favourites the character already has or doesn't want to hear about
@@ -103,7 +104,7 @@ local function itemButton(n)
     b:SetHeight(ICON)
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetSize(ICON, ICON)
-    b.icon:SetPoint("LEFT")
+    b.icon:SetPoint("TOPLEFT")
     b.border = b:CreateTexture(nil, "OVERLAY")
     b.border:SetTexture("Interface\\Common\\WhiteIconFrame")
     b.border:SetAllPoints(b.icon)
@@ -126,36 +127,19 @@ function Reminder.ShowWindow(groups, wings)
         b:Hide()
         b.data = nil
     end
-    local y, used, items, width = 32, 0, 0, 320
+    local shown, width = {}, 320
     local function add(text, header, entry)
-        used = used + 1
-        local line = frame.lines[used]
+        local line = frame.lines[#shown + 1]
         if not line then
             line = W.Label(frame, "")
-            frame.lines[used] = line
+            frame.lines[#shown + 1] = line
         end
         line:SetFontObject(header and "GameFontNormal" or "GameFontHighlight")
-        line:ClearAllPoints()
-        local left = header and 12 or 20
-        if entry then
-            items = items + 1
-            local b = itemButton(items)
-            local info = ns.Items.Info(entry.record)
-            b.data = {record = entry.record, info = info, sources = entry.sources}
-            b.opts.charKey = ns.charKey
-            b.icon:SetTexture(info.icon or 134400)
-            b.border:SetVertexColor(ns.Labels.QualityRGB(info.quality))
-            b:ClearAllPoints()
-            b:SetPoint("TOPLEFT", left, -y + 1)
-            b:SetPoint("RIGHT", -12, 0)
-            b:Show()
-            left = left + ICON + 6
-        end
-        line:SetPoint("TOPLEFT", left, -y)
+        line:SetWidth(0)
         line:SetText(text)
-        line:Show()
+        local left = (header and 12 or 20) + (entry and ICON + 6 or 0)
         width = math.max(width, left + line:GetStringWidth() + 20)
-        y = y + (entry and ICON + 2 or 16)
+        shown[#shown + 1] = {line = line, left = left, entry = entry}
     end
     local rows = 0
     for _, group in ipairs(groups) do
@@ -167,7 +151,35 @@ function Reminder.ShowWindow(groups, wings)
         end
     end
     if rows > MAX_ROWS then add(format(L["and %d more"], rows - MAX_ROWS)) end
-    frame:SetSize(math.min(width, 640), y + 12)
+    width = math.min(width, MAX_WIDTH)
+    local y, items = 32, 0
+    for _, row in ipairs(shown) do
+        local line, left = row.line, row.left
+        line:ClearAllPoints()
+        line:SetPoint("TOPLEFT", left, -y)
+        -- an item a whole wing drops names six bosses: wrap them, don't run out of the window
+        line:SetWidth(width - left - 12)
+        line:Show()
+        local height = line:GetStringHeight()
+        if row.entry then
+            items = items + 1
+            local b = itemButton(items)
+            local info = ns.Items.Info(row.entry.record)
+            b.data = {record = row.entry.record, info = info, sources = row.entry.sources}
+            b.opts.charKey = ns.charKey
+            b.icon:SetTexture(info.icon or 134400)
+            b.border:SetVertexColor(ns.Labels.QualityRGB(info.quality))
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", left - ICON - 6, -y + 1)
+            b:SetPoint("RIGHT", -12, 0)
+            b:SetHeight(math.max(ICON, height))
+            b:Show()
+            y = y + math.max(ICON + 2, height + 4)
+        else
+            y = y + math.max(16, height + 2)
+        end
+    end
+    frame:SetSize(width, y + 12)
     frame:Show()
 end
 
