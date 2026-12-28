@@ -287,6 +287,9 @@ if not L then return end
 -- L["Link recipe to chat"] = true -- Translation missing
 -- L["Don't notify"] = true -- Translation missing
 -- L["No dungeon reminder or drop alert for it."] = true -- Translation missing
+-- L["For %s, this character only."] = true -- Translation missing
+-- L["Skip %s in pairs"] = true -- Translation missing
+-- L["Skip in pairs (%s)"] = true -- Translation missing
 
 -- UI/SetPanel.lua
 -- L["Favourite all pieces"] = true -- Translation missing
@@ -602,6 +605,9 @@ if not L then return end
 -- L["Greyed. Missing favourites always show."] = true -- Translation missing
 -- L["Favourite tier"] = true -- Translation missing
 -- L["Other characters' favourites"] = true -- Translation missing
+-- L["Skipped in pairs"] = true -- Translation missing
+-- L["Never shown beside another item in \"With:\" or counted in its upgrade. This character only."] = true -- Translation missing
+-- L["Shift-click an item, or type its ID and press Enter."] = true -- Translation missing
 
 -- Options/AlertsTab.lua
 -- L["Small window"] = true -- Translation missing

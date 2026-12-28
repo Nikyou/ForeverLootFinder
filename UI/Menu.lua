@@ -110,6 +110,32 @@ local function recipeEntries(root, row, record, charKey)
     end
 end
 
+-- on the scale picked: the item shown beside this one in "With:", and this one if it can be shown beside others
+local function pairEntries(root, row, record, info, id)
+    local scale = ns.ActiveScale()
+    if not scale then return end
+    local Owned = ns.Owned
+    local character = ns.Character()
+    local compare = row and row.compare or Owned.Compare(record, info, scale, character.class, character.level)
+    local partner = compare and compare.partner
+    local own = id and (Owned.SkipsPair(scale, id) or Owned.Where(id)) and Owned.CanPair(id)
+    if not (partner or own) then return end
+    local scaleName = ns.Scoring.Color(scale) .. ns.Scoring.Label(scale) .. "|r"
+    local function tip(tooltip) tooltip:AddLine(format(L["For %s, this character only."], scaleName), 1, 1, 1, true) end
+    root:CreateDivider()
+    if partner then
+        local text = format(L["Skip %s in pairs"], ns.Tooltip.ItemText(partner.id, partner.link))
+        local button = root:CreateButton(text, function() Owned.SetSkipPair(scale, partner.id, true) end)
+        if button and button.SetTooltip then button:SetTooltip(tip) end
+    end
+    if own then
+        local function isSkipped() return Owned.SkipsPair(scale, id) end
+        local box = root:CreateCheckbox(format(L["Skip in pairs (%s)"], scaleName), isSkipped,
+                                        function() Owned.SetSkipPair(scale, id, not isSkipped()) end)
+        if box and box.SetTooltip then box:SetTooltip(tip) end
+    end
+end
+
 -- charKey: an alt picked on the Favourites tab
 function Menu.Row(owner, record, row, charKey)
     local info = ns.Items.Info(record)
@@ -154,5 +180,7 @@ function Menu.Row(owner, record, row, charKey)
             ns.addon.db.char.hidden[record.key] = true
             ns.FireChange("filters")
         end)
+        -- the bags and bank are the logged-in character's
+        if not charKey or charKey == ns.charKey then pairEntries(root, row, record, info, id) end
     end)
 end

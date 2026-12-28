@@ -287,6 +287,9 @@ L["Recipe: %s"] = true
 L["Link recipe to chat"] = true
 L["Don't notify"] = true
 L["No dungeon reminder or drop alert for it."] = true
+L["For %s, this character only."] = true
+L["Skip %s in pairs"] = true
+L["Skip in pairs (%s)"] = true
 
 -- UI/SetPanel.lua
 L["Favourite all pieces"] = true
@@ -601,6 +604,9 @@ L["Show items not on this server"] = true
 L["Greyed. Missing favourites always show."] = true
 L["Favourite tier"] = true
 L["Other characters' favourites"] = true
+L["Skipped in pairs"] = true
+L["Never shown beside another item in \"With:\" or counted in its upgrade. This character only."] = true
+L["Shift-click an item, or type its ID and press Enter."] = true
 
 -- Options/AlertsTab.lua
 L["Small window"] = true

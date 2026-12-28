@@ -134,6 +134,7 @@ local defaults = {
         pawnScale = nil,
         target = {}, -- creature, areas = {[area] = true}, time: picked beside the scale
         hidden = {}, -- [item key] = true
+        skipPairs = {}, -- [scale] = {[itemID] = true}: never a partner on that scale
         bank = {items = {}, links = {}, seen = false}, -- links: copies with a random bonus
         reminder = {}, -- the instance it last showed for
         fdjHint = false,

@@ -311,6 +311,9 @@ L["Link recipe to chat"] = "Ссылка на рецепт в чат"
 L["Don't notify"] = "Не оповещать"
 L["No dungeon reminder or drop alert for it."] =
   "Без напоминания в подземелье и оповещения о добыче."
+L["For %s, this character only."] = "Шкала %s, только этот персонаж."
+L["Skip %s in pairs"] = "Не ставить %s в пару"
+L["Skip in pairs (%s)"] = "Не ставить в пару (%s)"
 
 -- UI/SetPanel.lua
 L["Favourite all pieces"] = "Весь комплект в избранное"
@@ -650,6 +653,10 @@ L["Show items not on this server"] = "Показывать отсутствую�
 L["Greyed. Missing favourites always show."] = "Серым. Избранные видны всегда."
 L["Favourite tier"] = "Уровень избранного"
 L["Other characters' favourites"] = "Избранное других персонажей"
+L["Skipped in pairs"] = "Не ставить в пару"
+L["Never shown beside another item in \"With:\" or counted in its upgrade. This character only."] =
+  "Не показываются в «Вместе с:» рядом с другим предметом и не учитываются в его улучшении. Только этот персонаж."
+L["Shift-click an item, or type its ID and press Enter."] = "Shift-клик по предмету или его ID и Enter."
 
 -- Options/AlertsTab.lua
 L["Small window"] = "Небольшое окно"

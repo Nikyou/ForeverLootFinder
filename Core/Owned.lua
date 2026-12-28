@@ -491,6 +491,7 @@ local function partnersFor(env, hand)
     for id, where in pairs(carried()) do
         local _, _, _, equipLoc, _, classID, subclassID = Util.SafeCall(C_Item.GetItemInfoInstant, id)
         local fit = fits[equipLoc]
+        if env.skips and env.skips(id) then fit = nil end
         local itemType = ns.Index.TypeFromClass(classID, subclassID, equipLoc)
         if fit and (fit ~= "dual" or env.dualWield) and not (itemType and not ns.Classes.CanEverUse(env.class, itemType)) then
             local probe = {key = id, id = id}
@@ -538,6 +539,36 @@ local function bestPartner(env, hand, exclude)
     return nil, found.waiting
 end
 
+local function skipped() return ns.addon.db.char.skipPairs end
+
+-- carried items never put beside another on a scale, this character only: a shield kept for another spec
+function Owned.SkipsPair(scale, id)
+    local list = scale and id and skipped()[scale]
+    return list ~= nil and list[id] == true
+end
+
+function Owned.SetSkipPair(scale, id, skip)
+    local all = skipped()
+    all[scale] = all[scale] or {}
+    all[scale][id] = skip and true or nil
+    if not next(all[scale]) then all[scale] = nil end
+    wipe(envCache)
+    ns.FireChange("owned")
+end
+
+function Owned.SkippedPairs(scale)
+    local list = {}
+    for id in pairs(scale and skipped()[scale] or {}) do list[#list + 1] = id end
+    table.sort(list)
+    return list
+end
+
+-- whether it can go beside a weapon in either hand
+function Owned.CanPair(id)
+    local equipLoc = select(4, Util.SafeCall(C_Item.GetItemInfoInstant, id))
+    return OFF_PARTNER[equipLoc] ~= nil or MAIN_PARTNER[equipLoc] ~= nil
+end
+
 function Owned.DualWields(class, level) return DUAL_WIELD[class] ~= nil and (level or 1) >= DUAL_WIELD[class] end
 
 function Owned.Env(scale, class, level)
@@ -559,6 +590,7 @@ function Owned.Env(scale, class, level)
         dualWield = dualWield,
         class = class,
         level = level,
+        skips = function(id) return Owned.SkipsPair(scale, id) end,
     }
     if usePawn then
         local share = Owned.OffHandShare(class)
