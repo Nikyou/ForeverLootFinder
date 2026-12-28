@@ -131,7 +131,7 @@ local function create(parent)
     controls.skipList.rows = {}
     controls.skipList.height = 0
     left.row(function() return controls.skipList.height end, {{controls.skipList, 0}})
-    -- Shift-click on an item puts it here, like it would into chat
+    -- a Shift-click goes to chat's InsertLink, even with no chat box open
     local function insert(link)
         if controls.skipAdd:IsVisible() and controls.skipAdd:HasFocus() and type(link) == "string" then addSkipped(link) end
     end

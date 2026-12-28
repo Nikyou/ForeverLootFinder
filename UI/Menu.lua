@@ -110,7 +110,7 @@ local function recipeEntries(root, row, record, charKey)
     end
 end
 
--- on the scale picked: the item shown beside this one in "With:", and this one if it can be shown beside others
+-- on the scale picked: the partner in "With:", and this item if it can be one
 local function pairEntries(root, row, record, info, id)
     local scale = ns.ActiveScale()
     if not scale then return end

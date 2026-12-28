@@ -157,7 +157,7 @@ function Reminder.ShowWindow(groups, wings)
         local line, left = row.line, row.left
         line:ClearAllPoints()
         line:SetPoint("TOPLEFT", left, -y)
-        -- an item a whole wing drops names six bosses: wrap them, don't run out of the window
+        -- one item can name six bosses (23200 in Scholomance)
         line:SetWidth(width - left - 12)
         line:Show()
         local height = line:GetStringHeight()
