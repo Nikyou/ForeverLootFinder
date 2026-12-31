@@ -303,6 +303,7 @@ local function gearQuestValue(id, info, scale)
     stats.DPS = (stats.DPS or 0) + (gearQuestExtras(info, equipLoc).DPS or 0)
     local value = GearQuest.Score(stats, equipLoc, scale)
     if value == nil then return nil end
+    value = value + GearQuest.Effect(id, scale)
     return value > 0 and value or false
 end
 

@@ -193,6 +193,28 @@ function GearQuest.Score(stats, equipLoc, scale)
     return total
 end
 
+-- 1.6.1+: a Use, chance on hit or when-struck line is worth a set number per spec, below 60 and at 60
+local function effectsFor(scale)
+    local gq = addon()
+    local effects = gq and type(gq.EffectScores) == "table" and gq.EffectScores
+    local _, _, set = weightsFor(scale)
+    if not (effects and set) then return nil end
+    local char = ns.Character()
+    return effects, char.class, set, (char.level or 1) >= MAX_LEVEL and 2 or 1
+end
+
+local function effectOf(row, class, set, index)
+    local specs = type(row) == "table" and row[class]
+    local pair = type(specs) == "table" and specs[set]
+    return type(pair) == "table" and tonumber(pair[index]) or nil
+end
+
+-- an item GearQuest doesn't list scores nothing for its effect, as in GearQuest
+function GearQuest.Effect(id, scale)
+    local effects, class, set, index = effectsFor(scale)
+    return effects and id and effectOf(effects[id], class, set, index) or 0
+end
+
 local function statsOf(item)
     local stats = ns.StatMap.Convert(Util.SafeCall(C_Item.GetItemStats, item))
     local equipLoc = select(4, Util.SafeCall(C_Item.GetItemInfoInstant, item))
@@ -205,14 +227,17 @@ function GearQuest.Value(id, scale)
     local stats, equipLoc = statsOf("item:" .. id)
     local value = GearQuest.Score(stats, equipLoc, scale)
     if value == nil then return nil end
+    value = value + GearQuest.Effect(id, scale)
     return value > 0 and value or false
 end
 
 function GearQuest.SlotValue(link, scale)
     if not C_Item.GetItemInfo(link) then return nil end
     local stats, equipLoc = statsOf(link)
-    return GearQuest.Score(stats, equipLoc, scale) or 0
+    return (GearQuest.Score(stats, equipLoc, scale) or 0) + GearQuest.Effect(Util.ItemIDFromLink(link), scale)
 end
+
+local effectSums = {}
 
 -- what the values depend on: GearQuest's weights revision, the set in use (it changes at talent level) and its numbers
 function GearQuest.SignatureText(scale)
@@ -224,6 +249,20 @@ function GearQuest.SignatureText(scale)
     local parts = {"gq", tostring(addon().SCORING_WEIGHTS_REVISION), set, tostring(healer)}
     for _, key in ipairs(keys) do parts[#parts + 1] = key .. "=" .. row.weights[key] end
     parts[#parts + 1] = "dps=" .. tostring(row.dpsWeight) .. "/" .. tostring(row.dpsWeightRanged)
+    -- the effect numbers have no revision of their own: their count and sum for the spec stand in
+    local effects, class, effectSet, index = effectsFor(scale)
+    if effects then
+        local key = tostring(class) .. ";" .. effectSet .. ";" .. index
+        if not effectSums[key] then
+            local count, sum = 0, 0
+            for _, effect in pairs(effects) do
+                local value = effectOf(effect, class, effectSet, index)
+                if value then count, sum = count + 1, sum + value end
+            end
+            effectSums[key] = count .. "/" .. sum
+        end
+        parts[#parts + 1] = "effects=" .. effectSums[key]
+    end
     return table.concat(parts, ";")
 end
 

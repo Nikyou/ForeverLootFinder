@@ -1,3 +1,7 @@
+#### 1.8.3
+##### Changed
+* GearQuest scales count Use, chance on hit and when-struck effects the way GearQuest scores them.
+
 #### 1.8.2
 ##### New
 * Right-click a row to stop pairing a shield or weapon you don't use. Each scale keeps its own list in Settings, General.
