@@ -28,6 +28,8 @@ local STATS = {
     rap = {"RAP"},
     feralAp = {"FERALAP"},
     hit = {"HIT"},
+    -- Forever's hit lines cover spells and the client hands spell hit over as hit, so it counts once, by hit's weight (the same)
+    spellHit = {},
     crit = {"CRIT"},
     haste = {"HASTE"},
     expertise = {"EXPERTISE"},
